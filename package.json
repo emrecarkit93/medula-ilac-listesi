@@ -10,7 +10,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test test/rules.test.js",
-    "dist": "electron-builder --win portable zip --x64"
+    "dist": "electron-builder --win portable --x64"
   },
   "build": {
     "appId": "tr.eczane.medulailaclistesi",
@@ -24,13 +24,12 @@
     ],
     "win": {
       "target": [
-        "portable",
-        "zip"
+        "portable"
       ],
       "signAndEditExecutable": false
     },
     "portable": {
-      "artifactName": "MedulaIlacListesi-${version}-portable.exe"
+      "artifactName": "MedulaIlacListesi.exe"
     },
     "directories": {
       "output": "dist"
