@@ -293,10 +293,24 @@
     return out;
   }
 
+  // Liste sürümü artınca varsayılan listelerdeki yeni kelimeleri kayıtlı listelere ekle.
+  function listeleriGuncelle(ayar, kayitli, defaults) {
+    if ((Number(kayitli && kayitli.listeSurum) || 1) >= defaults.listeSurum) return false;
+    for (const grup of ['anahtarlar', 'atc', 'basliklar']) {
+      for (const [k, liste] of Object.entries(defaults[grup] || {})) {
+        const mevcut = Array.isArray(ayar[grup][k]) ? ayar[grup][k] : [];
+        const set = new Set(mevcut.map(norm));
+        ayar[grup][k] = mevcut.concat(liste.filter(x => !set.has(norm(x))));
+      }
+    }
+    ayar.listeSurum = defaults.listeSurum;
+    return true;
+  }
+
   const api = {
     norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
     workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, evaluate,
-    formatList, tcGecerli, mergeSettings, trUpper, KATEGORI_ADI
+    formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI
   };
   root.MedulaRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

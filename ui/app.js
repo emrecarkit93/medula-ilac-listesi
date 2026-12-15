@@ -29,6 +29,14 @@
   $('yenile').onclick = () => api.nav('yenile');
   $('ana').onclick = () => api.nav('ana');
   $('adres').addEventListener('keydown', e => { if (e.key === 'Enter') api.nav('git', $('adres').value.trim()); });
+  $('kucult').onclick = () => api.yakinlik('eksi');
+  $('buyut').onclick = () => api.yakinlik('arti');
+  $('sigdir').onclick = () => api.yakinlik('sigdir');
+  api.onYakinlik(v => {
+    $('yakinlikYuzde').textContent = '%' + v.yuzde;
+    $('sigdir').classList.toggle('aktif', v.otomatik);
+    $('sigdir').title = v.otomatik ? 'Otomatik sığdırma açık' : 'Medula sayfasını pencereye sığdır';
+  });
   api.onNav(url => { $('adres').value = url; $('navHata').textContent = ''; });
   api.onNavHata(m => { $('navHata').textContent = 'Sayfa açılamadı: ' + m; });
 
@@ -263,6 +271,11 @@
     st.kayitYolu = yol;
     $('kayitYolu').textContent = 'Kaydedildi: ' + yol;
     $('klasor').classList.remove('gizli');
+  };
+  $('yazdir').onclick = async () => {
+    const r = await api.yazdir($('cikti').textContent);
+    if (r && r.ok) durum('Liste yazıcıya gönderildi.', 'tamam');
+    else if (r && r.hata && !/cancel/i.test(r.hata)) durum('Yazdırılamadı: ' + r.hata, 'hata');
   };
   $('klasor').onclick = () => st.kayitYolu && api.dosyaGoster(st.kayitYolu);
 

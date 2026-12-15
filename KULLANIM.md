@@ -11,7 +11,7 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 ## Ekran
 
 - **Sol taraf:** Medula sayfası. Medula'ya her zamanki gibi giriş yapın.
-- **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları.
+- **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları. Yanında Medula sayfasının boyutu için −, + ve "Sığdır" butonları var. "Sığdır" açıkken program sayfayı pencereye kendisi sığdırır, yatay kaydırma gerekmez. − veya + butonuna basınca otomatik sığdırma kapanır. Tekrar açmak için "Sığdır" butonuna basın.
 - **Sağ panel:** T.C. alanı, ilaç listesi ve ayarlar.
 
 ## İlk açılışta: Medula girişi
@@ -44,12 +44,12 @@ Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sü
 1. Medula'da "Reçete Sahibi T.C." alanının olduğu ekranı açın.
 2. Hastanın T.C. numarasını kopyalayın.
 3. Panelde listenin türünü seçin:
-   - **İlaç listesi (tümü):** "ilaç listesine bak", "ilaç listesi yap" için.
-   - **İlaçlara bak (yalnız raporlu):** yalnız raporlu ilaçlar için.
+   - **Tüm İlaçları Listele:** "ilaç listesine bak", "ilaç listesi yap" için.
+   - **Sadece Raporlu İlaçlar:** yalnız raporlu ilaçlar için.
 4. "Yapıştır ve listele" butonuna basın. Numarayı T.C. kutusuna yazıp "Listele" butonuna da basabilirsiniz.
 5. Program numarayı Medula'daki alana yazar ve "İlaç" butonuna basar. Tablo gelince listeyi hazırlar.
 6. Listeyi kontrol edin. Gerekirse kutu sayısını değiştirin, × ile ilaç çıkarın veya "Listeye girmeyenler" bölümünden ilaç ekleyin.
-7. "Kopyala" ile listeyi panoya alın veya "TXT kaydet" ile dosya yapın.
+7. "Kopyala" ile listeyi panoya alın, "TXT kaydet" ile dosya yapın veya "Yazdır" ile yazıcıya gönderin.
 
 **Kısayollar** (program arkada açıkken de çalışır): T.C. numarasını kopyalayın, sonra:
 
@@ -73,7 +73,8 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 - "Verilebileceği tarih" son 3 ay içindeyse ilaç sürekli sayılır ve 90 günlük verilir. Değilse ilk alım sayılır ve 30 günlük verilir.
 - Kutu = (günlük doz × gün) ÷ kutudaki adet. Sonuç her zaman yukarı yuvarlanır.
-- Ağrı kesici ve kas gevşeticiye en fazla 2 kutu yazılır.
+- Ağrı kesici ve kas gevşeticiye (ör. Muskazon) en fazla 2 kutu yazılır. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar.
+- Program bir ilacı tanımazsa onu normal ilaç sayar. Bu durumda ilacın adını Ayarlar > İlaç grupları bölümünde doğru listeye ekleyin.
 - Kutudaki adet ilaç adından okunur (ör. "30 FILM TABLET"). Okunamazsa kutu alanı sarı görünür. Kutuyu elle girin.
 
 **Listeye girmeyenler**

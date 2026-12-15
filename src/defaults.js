@@ -50,6 +50,14 @@
       '29.10.2027'
     ].join('\n'),
 
+    // İlaç grupları, ATC kodları ve sütun başlıkları listelerinin sürümü.
+    // Artınca yeni kelimeler kullanıcının kayıtlı listelerine eklenir.
+    listeSurum: 2,
+
+    // Medula sayfasının yakınlığı ve pencereye otomatik sığdırma.
+    medulaYakinlik: 0.85,
+    otomatikSigdir: true,
+
     // İlaç adında aranan kelimeler (kelime başında eşleşir, Türkçe harf farkı yok sayılır).
     anahtarlar: {
       antibiyotik: [
@@ -70,11 +78,11 @@
         'TENOKSIKAM', 'TILCOTIL', 'PIROKSIKAM', 'FELDENE', 'METAMIZOL', 'NOVALGIN', 'TRAMADOL',
         'CONTRAMAL', 'KETOPROFEN', 'PROFENID', 'ASEKLOFENAK', 'ACEKLOFENAK', 'BIOFENAC',
         'INDOMETAZIN', 'ENDOL', 'NIMESULID', 'MESULID', 'SELEKOKSIB', 'CELEBREX', 'ETORIKOKSIB',
-        'ARCOXIA'
+        'ARCOXIA', 'DEXOFEN', 'DOLVEN', 'NOVALJIN', 'DEKSALGIN', 'DIKLORON'
       ],
       kas: [
-        'TIYOKOLSIKOSID', 'MUSCORIL', 'MUSCOFLEX', 'MYORIL', 'TIZANIDIN', 'SIRDALUD',
-        'KLORZOKSAZON', 'ADOLORIN', 'METOKARBAMOL'
+        'TIYOKOLSIKOSID', 'MUSCORIL', 'MUSCOFLEX', 'MYORIL', 'COLTRAMYL', 'TIZANIDIN', 'SIRDALUD',
+        'KLORZOKSAZON', 'MUSKAZON', 'MUSCAZON', 'PARAFON', 'ADOLORIN', 'METOKARBAMOL', 'EPERIZON'
       ],
       mide: [
         'PANTOPRAZOL', 'PANTPAS', 'PULCET', 'LANSOPRAZOL', 'LANSOR', 'OMEPRAZOL', 'LOSEC',

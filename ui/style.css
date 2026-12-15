@@ -40,7 +40,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
   background: #fff; border-bottom: 1px solid var(--cizgi);
 }
 .bar button { padding: 4px 10px; }
-.bar #adres { flex: 1; max-width: calc(100% - var(--panel-w) - 40px); color: var(--soluk); }
+.bar #adres { flex: 1; min-width: 120px; color: var(--soluk); }
 .nav-hata { color: var(--hata); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
 
 /* Sağ panel */
@@ -115,3 +115,8 @@ details > summary { cursor: pointer; font-weight: 600; }
 .oneri .oneri-tc { color: var(--soluk); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .oneri-yok { padding: 7px 10px; color: var(--soluk); }
 .rehber-sayi { font-weight: 600; margin: 4px 0 10px; }
+
+.yakinlik { display: inline-flex; align-items: center; gap: 2px; margin: 0 6px; padding: 0 6px; border-left: 1px solid var(--cizgi); border-right: 1px solid var(--cizgi); }
+.yakinlik button { padding: 4px 9px; }
+#yakinlikYuzde { min-width: 46px; text-align: center; color: var(--soluk); font-variant-numeric: tabular-nums; }
+#sigdir.aktif { background: #e3f4ee; border-color: var(--vurgu); color: var(--vurgu-koyu); }

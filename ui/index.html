@@ -12,6 +12,12 @@
     <button id="ileri" title="İleri">&#9654;</button>
     <button id="yenile" title="Yenile">&#10227;</button>
     <button id="ana" title="Medula ana sayfa">Medula</button>
+    <span class="yakinlik">
+      <button id="kucult" title="Medula yazılarını küçült">−</button>
+      <span id="yakinlikYuzde" title="Medula sayfasının boyutu">%85</span>
+      <button id="buyut" title="Medula yazılarını büyüt">+</button>
+      <button id="sigdir" title="Medula sayfasını pencereye sığdır">Sığdır</button>
+    </span>
     <input id="adres" spellcheck="false" aria-label="Adres">
     <span id="navHata" class="nav-hata"></span>
   </header>
@@ -31,14 +37,14 @@
         </div>
         <div id="oneriler" class="oneriler gizli"></div>
         <div class="mod" role="radiogroup">
-          <label><input type="radio" name="mod" value="tum" checked> İlaç listesi (tümü)</label>
-          <label><input type="radio" name="mod" value="raporlu"> İlaçlara bak (yalnız raporlu)</label>
+          <label><input type="radio" name="mod" value="tum" checked> Tüm İlaçları Listele</label>
+          <label><input type="radio" name="mod" value="raporlu"> Sadece Raporlu İlaçlar</label>
         </div>
         <div class="satir">
           <button id="listele" class="ana-buton">Listele</button>
           <button id="oku">Açık listeyi oku</button>
         </div>
-        <p class="ipucu">Kısayol: numarayı kopyalayın, <kbd>Ctrl+Shift+L</kbd> tüm liste, <kbd>Ctrl+Shift+R</kbd> yalnız raporlu.</p>
+        <p class="ipucu">Kısayol: numarayı kopyalayın, <kbd>Ctrl+Shift+L</kbd> tüm ilaçlar, <kbd>Ctrl+Shift+R</kbd> sadece raporlu ilaçlar.</p>
         <p id="durum" class="durum"></p>
       </div>
 
@@ -60,6 +66,7 @@
         <div class="satir">
           <button id="kopyala" class="ana-buton">Kopyala</button>
           <button id="kaydet">TXT kaydet</button>
+          <button id="yazdir">Yazdır</button>
           <button id="klasor" class="gizli">Dosyayı göster</button>
         </div>
         <p id="kayitYolu" class="ipucu"></p>

@@ -34,6 +34,7 @@ function ayarlariOku() {
   let kayitli = {};
   try { kayitli = JSON.parse(fs.readFileSync(ayarDosyasi(), 'utf8')); } catch {}
   const a = R.mergeSettings(DEFAULTS, kayitli);
+  R.listeleriGuncelle(a, kayitli, DEFAULTS);
   if (a.medulaAdres === ESKI_ADRES) a.medulaAdres = DEFAULTS.medulaAdres;
   a.sifre = coz(kayitli.sifreSakli);
   delete a.sifreSakli;
@@ -53,6 +54,7 @@ function sayfaHazir(wc) {
     const a = ayarlariOku();
     if (a.kullaniciAdi || a.sifre) tumCercevelerde(wc, `(${P.pageGiris.toString()})(${JSON.stringify(a.kullaniciAdi)}, ${JSON.stringify(a.sifre)})`);
     if (a.girisSutunu) tumCercevelerde(wc, `(${P.pageEkSutun.toString()})(${Number(a.raporluGunOnce) || 0})`);
+    if (a.otomatikSigdir && medula && wc === medula.webContents) sigdir();
   };
   const gecikmeli = () => { islem(); setTimeout(islem, 1500); setTimeout(islem, 4000); };
   wc.on('did-frame-finish-load', gecikmeli);
@@ -110,7 +112,12 @@ function pencereAc() {
   });
   win.contentView.addChildView(medula);
   yerlesim();
-  win.on('resize', yerlesim);
+  let boyutZaman = null;
+  win.on('resize', () => {
+    yerlesim();
+    clearTimeout(boyutZaman);
+    boyutZaman = setTimeout(() => { if (ayarlariOku().otomatikSigdir) sigdir(); }, 400);
+  });
 
   const wc = medula.webContents;
   sagTikMenusu(wc);
@@ -119,6 +126,12 @@ function pencereAc() {
   const adresGonder = () => { if (win && !win.isDestroyed()) win.webContents.send('nav', wc.getURL()); };
   wc.on('did-navigate', adresGonder);
   wc.on('did-navigate-in-page', adresGonder);
+  wc.on('did-finish-load', () => {
+    const a = ayarlariOku();
+    wc.setZoomFactor(a.medulaYakinlik || 1);
+    yakinlikGonder();
+    if (a.otomatikSigdir) { setTimeout(sigdir, 300); setTimeout(sigdir, 1500); }
+  });
   wc.on('did-fail-load', (_e, code, desc, url, isMain) => {
     if (isMain && code !== -3) win.webContents.send('nav-hata', `${desc} (${url})`);
   });
@@ -126,6 +139,66 @@ function pencereAc() {
 
   win.on('closed', () => { win = null; medula = null; });
 }
+
+// ---------- Yakınlık: Medula sayfasını pencereye sığdırma ----------
+function yakinlikGonder() {
+  if (win && !win.isDestroyed() && medula) {
+    win.webContents.send('yakinlik', { yuzde: Math.round(medula.webContents.getZoomFactor() * 100), otomatik: !!ayarlariOku().otomatikSigdir });
+  }
+}
+function yakinlikKaydet(z, otomatik) {
+  const a = ayarlariOku();
+  a.medulaYakinlik = Math.round(z * 100) / 100;
+  if (otomatik !== undefined) a.otomatikSigdir = otomatik;
+  ayarlariYaz(a);
+}
+// Her çerçevede sayfa genişliğini ölç, en geniş sayfa sığacak kadar küçült (en fazla %100).
+async function sigdir() {
+  if (!medula) return;
+  const wc = medula.webContents;
+  const olc = `(() => { const d = document.documentElement, b = document.body;
+    return [innerWidth, Math.max(d ? d.scrollWidth : 0, b ? b.scrollWidth : 0)]; })()`;
+  const olculer = (await tumCercevelerde(wc, olc)).filter(x => x && x[0] > 200 && x[1] > 0);
+  if (!olculer.length) return;
+  const oran = Math.min(...olculer.map(([g, s]) => g / s));
+  const z0 = wc.getZoomFactor();
+  const z = Math.max(0.5, Math.min(1, Math.floor(z0 * oran * 100) / 100));
+  if (Math.abs(z - z0) >= 0.01) { wc.setZoomFactor(z); yakinlikKaydet(z); }
+  yakinlikGonder();
+}
+ipcMain.handle('yakinlik', async (_e, cmd) => {
+  if (!medula) return;
+  const wc = medula.webContents;
+  if (cmd === 'sigdir') { yakinlikKaydet(wc.getZoomFactor(), true); await sigdir(); return; }
+  const z = Math.max(0.5, Math.min(1.5, wc.getZoomFactor() + (cmd === 'arti' ? 0.05 : -0.05)));
+  wc.setZoomFactor(z);
+  yakinlikKaydet(z, false);
+  yakinlikGonder();
+});
+
+// ---------- Yazdırma ----------
+ipcMain.handle('yazdir', async (_e, metin) => {
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const [baslik, ...satirlar] = String(metin || '').split('\n');
+  const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>${esc(baslik)}</title>
+<style>
+  @page { margin: 15mm; }
+  body { font-family: Arial, sans-serif; font-size: 12pt; color: #000; }
+  h1 { font-size: 14pt; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid #000; }
+  ol { margin: 0; padding-left: 22px; }
+  li { margin: 7px 0; line-height: 1.35; }
+</style></head><body>
+<h1>${esc(baslik)}</h1>
+<ol>${satirlar.filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
+</body></html>`;
+  const pw = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true } });
+  try {
+    await pw.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
+    return await new Promise(res => pw.webContents.print({ silent: false, printBackground: false }, (ok, hata) => res({ ok, hata })));
+  } finally {
+    if (!pw.isDestroyed()) pw.close();
+  }
+});
 
 // ---------- Medula sayfasında kod çalıştırma ----------
 const tumSayfalar = () => [medula && medula.webContents, ...popups].filter(w => w && !w.isDestroyed());

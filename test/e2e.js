@@ -64,6 +64,12 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(300);
   console.log('BULUNAMADI:', await win.textContent('#durum'));
 
+  // 2c) Sığdırma: geniş tablo pencereye sığmalı
+  await win.waitForTimeout(2500);
+  const olcu = await medulaJs(`[innerWidth, document.documentElement.scrollWidth]`);
+  console.log('SIĞDIRMA:', await win.textContent('#yakinlikYuzde'), 'çerçeve genişlik/sayfa genişlik:', JSON.stringify(olcu));
+  console.log('ETİKETLER:', JSON.stringify(await win.$$eval('.mod label', ls => ls.map(l => l.textContent.trim()))), '| YAZDIR:', !!(await win.$('#yazdir')));
+
   // 3) Medula tablosundaki yeni sütun
   const sutun = await medulaJs(`[...document.querySelectorAll('.mil-ek')].map(c => c.innerText.replace(/\\n/g, ' '))`);
   console.log('EKLENEN SÜTUN:', JSON.stringify(sutun));

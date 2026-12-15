@@ -138,3 +138,26 @@ test('Medula tablo düzeni: barkod, Rap. Teşhisi, İlaç Kullanımı', () => {
   assert.equal(tr.doz.etiket, 'Günde 1x1');
   assert.deepEqual(res.excluded.map(x => x.ad.split(' ')[0]).sort(), ['BELOC', 'PLAVIX']);
 });
+
+test('Muskazon kas gevşetici: raporlu ve sürekli olsa da en fazla 2 kutu', () => {
+  assert.equal(R.classify('MUSKAZON 250 MG/300 MG 30 TABLET', '', S), 'kas');
+  const T = {
+    headers: ['İlaç Adı', 'Verilebileceği Tarih', 'İlaç Kullanımı', 'Rap. Teşhisi/ Rap. Tak. No'],
+    rows: [['MUSKAZON 250 MG/300 MG 30 TABLET (8699000000001)', '16/12/2026', 'Günde 3 x 1.0', '20.01 - 123456']]
+  };
+  const res = R.evaluate(R.rowsToDrugs(T, S.basliklar).drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
+  assert.equal(res.included.length, 1);
+  assert.equal(res.included[0].surekli, true);
+  assert.equal(res.included[0].kutu, 2); // 3 x 90 / 30 = 9 olurdu
+});
+
+test('eski kayıtlı ayarlara yeni ilaç adları eklenir, kullanıcının eklediği kalır', () => {
+  const kayitli = { listeSurum: 1, anahtarlar: { kas: ['MUSCORIL', 'BENIM ILACIM'] }, basliklar: { rapor: ['RAPOR'] } };
+  const a = R.mergeSettings(D, kayitli);
+  assert.equal(R.listeleriGuncelle(a, kayitli, D), true);
+  assert.ok(a.anahtarlar.kas.includes('MUSKAZON'));
+  assert.ok(a.anahtarlar.kas.includes('BENIM ILACIM'));
+  assert.equal(a.anahtarlar.kas.filter(x => x === 'MUSCORIL').length, 1);
+  assert.ok(a.basliklar.rapor.includes('RAP. TESHISI'));
+  assert.equal(R.listeleriGuncelle(a, a, D), false); // ikinci kez çalışmaz
+});
