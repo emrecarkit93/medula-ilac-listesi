@@ -1,11 +1,12 @@
 // Medula İlaç Listesi: ana süreç.
 // Solda Medula sayfası (gömülü tarayıcı), sağda ilaç listesi paneli.
-const { app, BrowserWindow, WebContentsView, ipcMain, clipboard, globalShortcut, shell, Menu, safeStorage } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, clipboard, globalShortcut, shell, Menu, safeStorage, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const DEFAULTS = require('./src/defaults');
 const R = require('./src/rules');
 const P = require('./src/page');
+const H = require('./src/rehber');
 
 const PANEL_W = 480;
 const BAR_H = 46;
@@ -145,7 +146,7 @@ ipcMain.handle('medula:doldur', async (_e, tc) => {
 
 ipcMain.handle('medula:oku', async () => {
   const code = `(${P.pageRead.toString()})()`;
-  let best = null, hasta = '', imza = 0;
+  let best = null, hasta = '', tcOnEk = '', imza = 0;
   const tani = [];
   for (const wc of tumSayfalar()) {
     for (const r of await tumCercevelerde(wc, code)) {
@@ -153,10 +154,11 @@ ipcMain.handle('medula:oku', async () => {
       tani.push(r.tani);
       imza = (imza * 31 + r.imza) | 0;
       if (r.hasta && !hasta) hasta = r.hasta;
+      if (r.tcOnEk && !tcOnEk) tcOnEk = r.tcOnEk;
       for (const t of r.tables) if (!best || t.rows.length > best.rows.length) best = t;
     }
   }
-  return { table: best, hasta, imza, tani };
+  return { table: best, hasta, tcOnEk, imza, tani };
 });
 
 ipcMain.handle('nav:adres', () => (medula ? medula.webContents.getURL() : ''));
@@ -186,6 +188,51 @@ ipcMain.handle('txt:kaydet', (_e, { hasta, tarih, icerik }) => {
   return dosya;
 });
 ipcMain.handle('dosya:goster', (_e, p) => shell.showItemInFolder(p));
+
+// ---------- Hasta rehberi (yalnız bu bilgisayarda, şifreli) ----------
+const rehberDosyasi = () => path.join(app.getPath('userData'), 'hasta-rehberi.dat');
+let rehberOnbellek = null;
+function rehberOku() {
+  if (rehberOnbellek) return rehberOnbellek;
+  try { rehberOnbellek = JSON.parse(coz(fs.readFileSync(rehberDosyasi(), 'utf8')) || '{}'); }
+  catch { rehberOnbellek = {}; }
+  return rehberOnbellek;
+}
+function rehberYaz(r) {
+  rehberOnbellek = r;
+  fs.mkdirSync(path.dirname(rehberDosyasi()), { recursive: true });
+  fs.writeFileSync(rehberDosyasi(), sifrele(JSON.stringify(r)), 'utf8');
+}
+function iceAktar(metin) {
+  const r = rehberOku();
+  const say = { eklendi: 0, guncellendi: 0, ayni: 0, atlandi: 0 };
+  for (const x of H.ayristir(metin)) say[H.ekle(r, x.tc, x.ad)]++;
+  rehberYaz(r);
+  return { ...say, toplam: Object.keys(r).length };
+}
+ipcMain.handle('rehber:ara', (_e, q) => H.ara(rehberOku(), q));
+ipcMain.handle('rehber:sayi', () => Object.keys(rehberOku()).length);
+ipcMain.handle('rehber:kaydet', (_e, { tc, ad }) => {
+  const r = rehberOku();
+  const sonuc = H.ekle(r, tc, ad, new Date().toISOString().slice(0, 10));
+  if (sonuc !== 'atlandi') rehberYaz(r);
+  return sonuc;
+});
+ipcMain.handle('rehber:iceAktar', (_e, metin) => iceAktar(metin));
+ipcMain.handle('rehber:dosya', async () => {
+  const sec = await dialog.showOpenDialog(win, {
+    title: 'Hasta listesi dosyası seçin',
+    filters: [{ name: 'CSV veya metin', extensions: ['csv', 'txt'] }],
+    properties: ['openFile']
+  });
+  if (sec.canceled || !sec.filePaths[0]) return null;
+  const buf = fs.readFileSync(sec.filePaths[0]);
+  // Excel'in Türkçe CSV dosyaları çoğunlukla Windows-1254 kodlamasındadır.
+  let metin = new TextDecoder('utf-8').decode(buf);
+  if (metin.includes('�')) metin = new TextDecoder('windows-1254').decode(buf);
+  return iceAktar(metin.replace(/^﻿/, ''));
+});
+ipcMain.handle('rehber:sil', () => { rehberYaz({}); return 0; });
 
 // ---------- Uygulama ----------
 app.whenReady().then(() => {

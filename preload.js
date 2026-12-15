@@ -13,6 +13,12 @@ contextBridge.exposeInMainWorld('api', {
   panoYaz: t => ipcRenderer.invoke('pano:yaz', t),
   txtKaydet: v => ipcRenderer.invoke('txt:kaydet', v),
   dosyaGoster: p => ipcRenderer.invoke('dosya:goster', p),
+  rehberAra: q => ipcRenderer.invoke('rehber:ara', q),
+  rehberSayi: () => ipcRenderer.invoke('rehber:sayi'),
+  rehberKaydet: v => ipcRenderer.invoke('rehber:kaydet', v),
+  rehberIceAktar: t => ipcRenderer.invoke('rehber:iceAktar', t),
+  rehberDosya: () => ipcRenderer.invoke('rehber:dosya'),
+  rehberSil: () => ipcRenderer.invoke('rehber:sil'),
   onNav: f => ipcRenderer.on('nav', (_e, url) => f(url)),
   onNavHata: f => ipcRenderer.on('nav-hata', (_e, m) => f(m)),
   onKisayol: f => ipcRenderer.on('kisayol', (_e, mod) => f(mod))

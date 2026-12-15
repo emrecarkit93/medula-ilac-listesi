@@ -10,6 +10,8 @@
     sifre: '',
     // Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekle.
     girisSutunu: true,
+    // Listelenen hastanın adını ve T.C. numarasını hasta rehberine kaydet.
+    rehberKaydet: true,
     // Bugün dahil kaç iş günü içinde yazılabilecek ilaçlar listeye girer.
     isGunuSayisi: 4,
     // Raporlu ilaçlarda "verilebileceği tarih"ten kaç gün önce yazılabilir.

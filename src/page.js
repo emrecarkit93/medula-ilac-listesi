@@ -146,7 +146,12 @@
       ilacTablolari: tables.map(t => ({ basliklar: t.headers, ornek: t.rows.slice(0, 3).map(r => r.map(mask)) }))
     };
 
-    return { tables, hasta, imza: h, tani };
+    // Sayfadaki gizli T.C. (ör. "63307322****"): ilk 8 hane
+    let tcOnEk = '';
+    const tm = (document.body ? document.body.innerText : '').match(/(\d{6,10})\s?\*{2,5}/);
+    if (tm) tcOnEk = tm[1];
+
+    return { tables, hasta, tcOnEk, imza: h, tani };
   }
 
 

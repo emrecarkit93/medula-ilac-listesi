@@ -107,3 +107,11 @@ details > summary { cursor: pointer; font-weight: 600; }
 .sifre-satir { margin-top: 4px; }
 .giris-tarihi { font-weight: 600; color: var(--vurgu-koyu); }
 .soluk { color: var(--soluk); font-size: 12px; }
+
+.oneriler { margin-top: 6px; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; max-height: 260px; overflow-y: auto; }
+.oneri { display: flex; justify-content: space-between; gap: 8px; width: 100%; border: none; border-bottom: 1px solid #eef1f4; border-radius: 0; padding: 7px 10px; text-align: left; background: #fff; }
+.oneri:last-child { border-bottom: none; }
+.oneri:hover, .oneri:focus { background: #e3f4ee; }
+.oneri .oneri-tc { color: var(--soluk); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.oneri-yok { padding: 7px 10px; color: var(--soluk); }
+.rehber-sayi { font-weight: 600; margin: 4px 0 10px; }

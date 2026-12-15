@@ -24,11 +24,12 @@
 
     <section id="sek-liste" class="sekme-icerik">
       <div class="kart">
-        <label for="tc">Reçete sahibi T.C.</label>
+        <label for="tc">Reçete sahibi T.C. veya hasta adı</label>
         <div class="satir">
-          <input id="tc" inputmode="numeric" maxlength="14" placeholder="11 haneli numara" autocomplete="off">
+          <input id="tc" maxlength="60" placeholder="11 haneli numara veya ad soyad" autocomplete="off">
           <button id="yapistir" title="Panodaki numarayı yapıştır ve listele">Yapıştır ve listele</button>
         </div>
+        <div id="oneriler" class="oneriler gizli"></div>
         <div class="mod" role="radiogroup">
           <label><input type="radio" name="mod" value="tum" checked> İlaç listesi (tümü)</label>
           <label><input type="radio" name="mod" value="raporlu"> İlaçlara bak (yalnız raporlu)</label>
@@ -82,6 +83,22 @@
           <span class="satir sifre-satir"><input type="password" data-ayar="sifre" autocomplete="off"><button type="button" id="sifreGoster">Göster</button></span>
         </label>
         <label class="onay"><input type="checkbox" data-ayar="girisSutunu"> Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekle</label>
+      </div>
+
+      <div class="kart form">
+        <h3>Hasta rehberi</h3>
+        <p class="ipucu">Rehber, hastayı adıyla bulmanızı sağlar. Yalnız bu bilgisayarda, şifreli saklanır. TEBEOS veritabanına dokunulmaz.</p>
+        <p id="rehberSayi" class="rehber-sayi"></p>
+        <label class="onay"><input type="checkbox" data-ayar="rehberKaydet"> Listelenen her hastanın adını ve T.C. numarasını rehbere kaydet</label>
+        <label>Hasta listesi yapıştır (Excel'den satırları kopyalayın: T.C. ve ad soyad sütunları)
+          <textarea id="rehberMetin" rows="4" spellcheck="false" placeholder="T.C. Kimlik No&#9;Adı&#9;Soyadı"></textarea>
+        </label>
+        <div class="satir">
+          <button type="button" id="rehberAktar">İçe aktar</button>
+          <button type="button" id="rehberDosya">Dosyadan içe aktar (CSV)</button>
+          <button type="button" id="rehberSil">Rehberi sil</button>
+        </div>
+        <p id="rehberDurum" class="durum"></p>
       </div>
 
       <div class="kart form">

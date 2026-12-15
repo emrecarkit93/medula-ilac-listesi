@@ -22,6 +22,19 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 
 Bundan sonra program, Medula giriş sayfasında kullanıcı adı ve şifre alanlarını kendisi doldurur. "Giriş" butonuna siz basarsınız. Güvenlik kodu varsa onu siz yazarsınız. Bilgiler yalnız bu bilgisayarda ve şifreli saklanır.
 
+## Hasta rehberi: hastayı adıyla bulma
+
+T.C. alanına numara yerine hastanın adını yazabilirsiniz. Program eşleşen hastaları altta gösterir. Bir hastaya tıklayın, liste çıkar. Tek hasta eşleşirse Enter tuşu yeterlidir. Adın ve soyadın ilk harfleri de yeter, örneğin "emi ays".
+
+Rehber iki yolla dolar:
+
+- **Kendiliğinden:** Program her listede hastanın adını ve T.C. numarasını rehbere kaydeder.
+- **İçe aktararak:** Ayarlar > Hasta rehberi bölümünde bir hasta listesini yapıştırın veya bir CSV dosyası seçin. Listede T.C. ve ad soyad sütunları olmalı. Örneğin TEBEOS'un kendi "Excel'e aktar" özelliği ile aldığınız listeyi kullanabilirsiniz.
+
+Rehber yalnız bu bilgisayarda ve şifreli saklanır. Program TEBEOS veritabanını okumaz ve değiştirmez.
+
+Güvenlik kontrolü: Medula sayfasında T.C. numarasının ilk 8 hanesi görünür. Program bunu yazdığınız numara ile karşılaştırır. Numaralar tutmazsa kırmızı bir uyarı gösterir ve adı rehbere kaydetmez.
+
 ## Raporlu Reçete Giriş Tarihi sütunu
 
 Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sütununu ekler. Bu tarih, raporlu ilaçlarda "Verilebileceği Tarih"in 15 gün öncesidir. Yanında gün adı da yazar (ör. 18/3/2027 Perşembe). Raporsuz ilaçlarda bu sütun boş kalır. Sütunu Ayarlar sekmesinden kapatabilirsiniz.
@@ -87,6 +100,7 @@ Ayarlar sekmesinde şunları değiştirebilirsiniz:
 - Resmi tatiller. 2027 dini bayram tarihlerini Diyanet takviminden kontrol edin.
 - İlaç grupları. Program bir ilacı yanlış gruba koyarsa, ilacın adını doğru listeye ekleyin.
 - Medula girişi: kullanıcı adı ve şifre.
+- Hasta rehberi: içe aktarma, otomatik kaydı kapatma, rehberi silme.
 - İleri düzey: Medula adresi ve tablo sütun başlıkları.
 
 ## Program tabloyu okuyamazsa

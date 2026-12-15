@@ -41,6 +41,29 @@ const { _electron: electron } = require('playwright-core');
   const girmeyen = await win.$$eval('#girmeyenler tr', trs => trs.map(t => [...t.cells].slice(0, 2).map(c => c.textContent).join(' => ')));
   console.log('--- GİRMEYENLER ---\n' + girmeyen.join('\n'));
 
+  // 2b) Hasta rehberi: otomatik kayıt, adla arama, içe aktarma
+  await win.click('[data-sekme=ayarlar]');
+  console.log('REHBER:', await win.textContent('#rehberSayi'));
+  await win.fill('#rehberMetin', 'T.C. Kimlik No\tAdı\tSoyadı\n10000000078\tMehmet\tYılmaz\n10000000214\tAyşe\tEminoğlu\n');
+  await win.click('#rehberAktar');
+  await win.waitForTimeout(300);
+  console.log('İÇE AKTARMA:', await win.textContent('#rehberDurum'), '|', await win.textContent('#rehberSayi'));
+  await win.click('[data-sekme=liste]');
+  await win.fill('#tc', '');
+  await win.type('#tc', 'ayşe');
+  await win.waitForTimeout(500);
+  console.log('ÖNERİLER (ayşe):', JSON.stringify(await win.$$eval('#oneriler .oneri', bs => bs.map(b => b.innerText.replace(/\n/g, ' | ')))));
+  await win.fill('#tc', 'ayşe den');
+  await win.press('#tc', 'Enter');
+  await win.waitForTimeout(500);
+  console.log('ENTER SONRASI T.C. ALANI:', await win.inputValue('#tc'));
+  await win.waitForFunction(() => !document.getElementById('listele').disabled, null, { timeout: 30000 });
+  console.log('DURUM:', await win.textContent('#durum'));
+  await win.fill('#tc', 'zeynep');
+  await win.press('#tc', 'Enter');
+  await win.waitForTimeout(300);
+  console.log('BULUNAMADI:', await win.textContent('#durum'));
+
   // 3) Medula tablosundaki yeni sütun
   const sutun = await medulaJs(`[...document.querySelectorAll('.mil-ek')].map(c => c.innerText.replace(/\\n/g, ' '))`);
   console.log('EKLENEN SÜTUN:', JSON.stringify(sutun));

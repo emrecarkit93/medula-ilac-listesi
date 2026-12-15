@@ -13,7 +13,8 @@
     girmeyenler: [],
     mesgul: false,
     sonTani: null,
-    kayitYolu: ''
+    kayitYolu: '',
+    sonTc: ''
   };
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -44,13 +45,27 @@
     return m ? m[0] : String(t || '').replace(/\D/g, '');
   }
 
+  const harfVar = t => /[A-Za-zÇĞİÖŞÜçğıöşü]/.test(t);
+
   async function listele(tcGiris) {
     if (st.mesgul) return;
-    const tc = tcTemizle(tcGiris != null ? tcGiris : $('tc').value);
+    const giris = String(tcGiris != null ? tcGiris : $('tc').value).trim();
+    // Ad yazıldıysa rehberde ara
+    if (harfVar(giris) && !/\d{11}/.test(giris)) {
+      $('tc').value = giris;
+      const bulunan = await api.rehberAra(giris);
+      if (bulunan.length === 1) return listele(bulunan[0].tc);
+      onerileriGoster(bulunan, giris);
+      durum(bulunan.length ? 'Birden çok hasta bulundu. Listeden seçin.' : 'Bu ad hasta rehberinde yok. T.C. numarasını yazın.', 'uyari');
+      return;
+    }
+    onerileriGizle();
+    const tc = tcTemizle(giris);
     $('tc').value = tc;
     if (tc.length !== 11) { durum('T.C. numarası 11 haneli olmalı.', 'hata'); $('tc').focus(); return; }
     const gecersiz = !R.tcGecerli(tc);
 
+    st.sonTc = tc;
     st.mesgul = true;
     butonlar(false);
     try {
@@ -84,6 +99,8 @@
   async function acikListeyiOku() {
     if (st.mesgul) return;
     const r = await api.oku();
+    const yazili = tcTemizle($('tc').value);
+    st.sonTc = yazili.length === 11 ? yazili : '';
     if (!r.table) { st.sonTani = r.tani; durum('Medula sayfasında ilaç tablosu bulunamadı ("Verilebileceği Tarih" sütunu olan tablo).', 'hata'); return; }
     isle(r);
   }
@@ -95,7 +112,48 @@
     st.sonTablo = r.table;
     $('hasta').value = R.trUpper(r.hasta || '');
     hesapla();
+    const tutmuyor = st.sonTc && r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk);
+    if (tutmuyor) {
+      durum(`Dikkat: Medula sayfasındaki T.C. (${r.tcOnEk}****) yazdığınız numara ile tutmuyor. Ekrandaki liste başka bir hastaya ait olabilir.`, 'hata');
+    } else if (st.ayarlar.rehberKaydet && st.sonTc && r.hasta) {
+      api.rehberKaydet({ tc: st.sonTc, ad: r.hasta }).then(rehberSayiGoster);
+    }
   }
+
+  // ---------- Hasta rehberi önerileri ----------
+  const maskele = tc => tc.slice(0, 8) + '***';
+  function onerileriGizle() { $('oneriler').classList.add('gizli'); $('oneriler').textContent = ''; }
+  function onerileriGoster(liste, q) {
+    const kutu = $('oneriler');
+    kutu.textContent = '';
+    if (!liste.length) {
+      kutu.append(el('div', 'oneri-yok', `"${q}" rehberde bulunamadı.`));
+    }
+    for (const h of liste) {
+      const b = el('button', 'oneri');
+      b.type = 'button';
+      b.append(el('span', null, h.ad), el('span', 'oneri-tc', maskele(h.tc)));
+      b.onclick = () => { $('tc').value = h.tc; onerileriGizle(); listele(h.tc); };
+      kutu.append(b);
+    }
+    kutu.classList.remove('gizli');
+  }
+  let aramaZaman = null;
+  $('tc').addEventListener('input', () => {
+    clearTimeout(aramaZaman);
+    const q = $('tc').value.trim();
+    if (!harfVar(q) || q.length < 2) { onerileriGizle(); return; }
+    aramaZaman = setTimeout(async () => onerileriGoster(await api.rehberAra(q), q), 150);
+  });
+  $('tc').addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { const ilk = $('oneriler').querySelector('.oneri'); if (ilk) { e.preventDefault(); ilk.focus(); } }
+    if (e.key === 'Escape') onerileriGizle();
+  });
+  $('oneriler').addEventListener('keydown', e => {
+    const a = document.activeElement;
+    if (e.key === 'ArrowDown' && a.nextElementSibling) { e.preventDefault(); a.nextElementSibling.focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); (a.previousElementSibling || $('tc')).focus(); }
+  });
 
   function hesapla() {
     if (!st.sonTablo) return;
@@ -188,7 +246,10 @@
   $('listele').onclick = () => listele();
   $('oku').onclick = () => acikListeyiOku();
   $('tc').addEventListener('keydown', e => { if (e.key === 'Enter') listele(); });
-  $('tc').addEventListener('paste', () => setTimeout(() => { $('tc').value = tcTemizle($('tc').value); }, 0));
+  $('tc').addEventListener('paste', () => setTimeout(() => {
+    const m = $('tc').value.match(/\d{11}/);
+    if (m) $('tc').value = m[0];
+  }, 0));
   $('yapistir').onclick = async () => listele(await api.panoOku());
   document.querySelectorAll('input[name=mod]').forEach(r => r.onchange = () => { if (st.sonTablo) hesapla(); });
   $('hasta').oninput = cikti;
@@ -269,11 +330,35 @@
     $('sifreGoster').textContent = i.type === 'password' ? 'Göster' : 'Gizle';
   };
 
+  async function rehberSayiGoster() {
+    $('rehberSayi').textContent = `Rehberde ${await api.rehberSayi()} hasta var.`;
+  }
+  function rehberSonuc(r) {
+    if (!r) return;
+    $('rehberDurum').textContent = `${r.eklendi} hasta eklendi, ${r.guncellendi} hasta güncellendi, ${r.ayni} hasta zaten vardı.` +
+      (r.eklendi + r.guncellendi + r.ayni === 0 ? ' Satırlarda geçerli T.C. ve ad bulunamadı.' : '');
+    $('rehberDurum').className = 'durum ' + (r.eklendi + r.guncellendi + r.ayni ? 'tamam' : 'uyari');
+    rehberSayiGoster();
+  }
+  $('rehberAktar').onclick = async () => {
+    rehberSonuc(await api.rehberIceAktar($('rehberMetin').value));
+    $('rehberMetin').value = '';
+  };
+  $('rehberDosya').onclick = async () => rehberSonuc(await api.rehberDosya());
+  $('rehberSil').onclick = async () => {
+    if (!confirm('Hasta rehberindeki tüm kayıtlar silinsin mi? (TEBEOS etkilenmez)')) return;
+    await api.rehberSil();
+    $('rehberDurum').textContent = 'Rehber silindi.';
+    $('rehberDurum').className = 'durum tamam';
+    rehberSayiGoster();
+  };
+
   // ---------- Başlangıç ----------
   (async () => {
     st.ayarlar = await api.ayarlarOku();
     ayarlariDoldur();
     $('adres').value = await api.adres();
+    rehberSayiGoster();
     $('tc').focus();
   })();
 })();
