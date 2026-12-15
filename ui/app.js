@@ -163,12 +163,21 @@
     if (e.key === 'ArrowUp') { e.preventDefault(); (a.previousElementSibling || $('tc')).focus(); }
   });
 
-  function hesapla() {
+  async function hesapla() {
     if (!st.sonTablo) return;
     const { drugs, map } = R.rowsToDrugs(st.sonTablo, st.ayarlar.basliklar);
     if (map.ad == null || map.verilebilecek == null) {
       durum('İlaç tablosundaki sütunlar tanınmadı (' + st.sonTablo.headers.join(', ') + '). Ayarlar > İleri düzey > Sütun başlıkları bölümünü düzenleyin.', 'hata');
       return;
+    }
+    // Barkoddan etken madde, ATC kodu ve kullanım bilgisi (TİTCK + SGK listesi)
+    const bilgi = await api.ilacBilgi(drugs.map(d => d.barkod).filter(Boolean));
+    for (const d of drugs) {
+      const b = bilgi[d.barkod];
+      if (!b) continue;
+      if (!d.atc) d.atc = b.atc;
+      d.etken = b.etken;
+      d.kullanim = b.kullanim;
     }
     const res = R.evaluate(drugs, { settings: st.ayarlar, mode: mod() });
     st.sonuc = res;
@@ -201,6 +210,21 @@
       if (it.kategori !== 'diger') et.append(el('span', 'etiket', R.KATEGORI_ADI[it.kategori]));
       if (it.eklendi) et.append(el('span', 'etiket', 'Elle eklendi'));
       ad.append(et);
+      if (it.etken) ad.append(el('div', 'etken', it.etken + (it.atc ? ' · ' + it.atc : '')));
+      if (it.etken) {
+        const k = el('input', 'kullanim');
+        k.value = it.kullanim || '';
+        k.placeholder = 'Kullanım: aç / tok ...';
+        k.title = 'Bu bilgi bu etken maddeli tüm ilaçlar için saklanır';
+        k.setAttribute('list', 'kullanimSecenek');
+        k.onchange = async () => {
+          const v = k.value.trim();
+          await api.kullanimKaydet({ etken: it.etken, bilgi: v });
+          for (const x of st.girenler.concat(st.girmeyenler)) if (x.etken === it.etken) x.kullanim = v;
+          ciz();
+        };
+        ad.append(k);
+      }
       it.uyarilar.forEach(u => ad.append(el('div', 'uyari-yazi', u)));
       tr.append(ad);
       const tarih = el('td', 'nowrap');
@@ -343,6 +367,11 @@
     $('sifreGoster').textContent = i.type === 'password' ? 'Göster' : 'Gizle';
   };
 
+  async function kaynakGoster() {
+    const k = await api.ilacKaynak();
+    $('ilacKaynak').textContent = k.kayit ? `${k.titck}; ${k.sgk}. Toplam ${k.kayit} ilaç.` : 'İlaç veritabanı yüklenemedi.';
+  }
+
   async function rehberSayiGoster() {
     $('rehberSayi').textContent = `Rehberde ${await api.rehberSayi()} hasta var.`;
   }
@@ -352,6 +381,7 @@
       (r.eklendi + r.guncellendi + r.ayni === 0 ? ' Satırlarda geçerli T.C. ve ad bulunamadı.' : '');
     $('rehberDurum').className = 'durum ' + (r.eklendi + r.guncellendi + r.ayni ? 'tamam' : 'uyari');
     rehberSayiGoster();
+    kaynakGoster();
   }
   $('rehberAktar').onclick = async () => {
     rehberSonuc(await api.rehberIceAktar($('rehberMetin').value));
@@ -364,6 +394,7 @@
     $('rehberDurum').textContent = 'Rehber silindi.';
     $('rehberDurum').className = 'durum tamam';
     rehberSayiGoster();
+    kaynakGoster();
   };
 
   // ---------- Başlangıç ----------
@@ -372,6 +403,7 @@
     ayarlariDoldur();
     $('adres').value = await api.adres();
     rehberSayiGoster();
+    kaynakGoster();
     $('tc').focus();
   })();
 })();

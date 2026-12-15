@@ -106,8 +106,8 @@
     const e = parseFloat(String(explicit || '').replace(',', '.'));
     if (e > 0) return e;
     const n = norm(name);
-    const mod = '(?:(?:FILM|ENTERIK|EFERVESAN|CIGNEME|AGIZDA|DAGILAN|DAGILABILIR|SUDA|UZATILMIS|MODIFIYE|KONTROLLU|SALIMLI|SALINIMLI|SERT|YUMUSAK|JELATIN|KAPLI|MIKROPELLET|PELLET|ORAL|DILALTI|BUKKAL)\\s*)*';
-    const form = '(?:TABLETI|TABLET|TBL|TB|TAB|F\\.?\\s?TB|FTB|FT|KAPSULU|KAPSUL|KAPS|KAP|KPS|DRAJE|SASE|PASTIL)';
+    const mod = '(?:(?:FILM|ENTERIK|EFERVESAN|CIGNEME|AGIZDA|DAGILAN|DAGILABILIR|SUDA|UZATILMIS|MODIFIYE|KONTROLLU|SALIMLI|SALINIMLI|SERT|YUMUSAK|JELATIN|KAPLI|MIKROPELLET|PELLET|ORAL|DILALTI|BUKKAL|YUM|KONT|KONTR|SAL|UZT|UZAT|MOD|RETARD|DAG|EFF|EFERV|CIG|ENT|KPL|MR|SR|XR|XL|CR|ER|LA)\\s*)*';
+    const form = '(?:TABLETI|TABLET|TBL|TB|TAB|F\\.?\\s?TB|FTB|FT|KAPSULU|KAPSUL|KAPS|KAP|KPS|DRAJE|SASE|PASTIL|ADET)';
     const re = new RegExp('(\\d+)\\s*' + mod + form + '(?![A-Z])', 'g');
     let last = null, m;
     while ((m = re.exec(n))) last = m;
@@ -212,7 +212,7 @@
     const doz = parseDose(d.dozText, d.periyotText);
     const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText);
     const out = {
-      ad: d.ad, raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
+      ad: d.ad, etken: d.etken || '', atc: d.atc || '', kullanim: d.kullanim || '', raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
       surekli: false, gun: null, doz, kutuBoyu, kutu: null, uyarilar: [], neden: null
     };
     if (d.raporlu == null) out.uyarilar.push('Rapor sütunu okunamadı, raporsuz kabul edildi');
@@ -266,6 +266,7 @@
     const lines = [`${trUpper(hasta) || 'HASTA'} - İLAÇ LİSTESİ (${fmt(tarih)})`];
     for (const it of items) {
       let l = `${it.ad} - ${it.kutu == null ? '?' : it.kutu} kutu - ${it.doz ? it.doz.etiket : 'Doz ?'}`;
+      if (s.kullanimYaz && it.kullanim) l += ` - ${it.kullanim}`;
       const show = s.tarihGoster === 'her-zaman' || (s.tarihGoster === 'gelecek' && it.efektif && it.efektif > tarih);
       if (show && it.efektif) l += ` - (${fmt(it.efektif)})`;
       lines.push(l);

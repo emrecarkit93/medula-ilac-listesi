@@ -39,6 +39,11 @@ test('kutudaki adet ad içinden okunur', () => {
   assert.equal(R.parseBoxSize('ATORVASTATİN 20 MG 90 FİLM KAPLI TABLETİ'), 90);
   assert.equal(R.parseBoxSize('VENTOLIN 100 MCG INHALER'), null);
   assert.equal(R.parseBoxSize('X', '56'), 56);
+  assert.equal(R.parseBoxSize('BELOC-ZOK 50 MG 20 KONT SAL FTB'), 20);
+  assert.equal(R.parseBoxSize('ABITIGA 250 MG TABLET (120 ADET)'), 120);
+  assert.equal(R.parseBoxSize('ACNEGEN 10 MG 30 YUM JELATIN KAP'), 30);
+  assert.equal(R.parseBoxSize('GLIFOR XR 1000 MG 30 UZT SAL TB'), 30);
+  assert.equal(R.parseBoxSize('DIAMICRON MR 60 MG 30 MR TB'), 30);
 });
 
 test('doz okuma ve etiket', () => {
@@ -160,4 +165,15 @@ test('eski kayıtlı ayarlara yeni ilaç adları eklenir, kullanıcının ekledi
   assert.equal(a.anahtarlar.kas.filter(x => x === 'MUSCORIL').length, 1);
   assert.ok(a.basliklar.rapor.includes('RAP. TESHISI'));
   assert.equal(R.listeleriGuncelle(a, a, D), false); // ikinci kez çalışmaz
+});
+
+test('ATC kodu ile sınıflandırma ve kullanım bilgisinin listeye yazılması', () => {
+  assert.equal(R.classify('BILINMEYEN MARKA 30 TABLET', 'M03BB53', S), 'kas');
+  const drugs = [{ ad: 'BELOC-ZOK 50 MG 20 KONT SAL FTB', verilebilecek: d('16.12.2026'), dozText: 'Günde 1 x 1.0', periyotText: '',
+    raporlu: true, barkod: '8699786030367', atc: 'C07AB02', etken: 'metoprolol süksinat', kullanim: 'Tok karnına', kutuBoyuText: '' }];
+  const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
+  assert.equal(res.included[0].etken, 'metoprolol süksinat');
+  const txt = R.formatList('X', res.today, res.included, S);
+  assert.ok(txt.includes('BELOC-ZOK 50 MG 20 KONT SAL FTB - 5 kutu - Günde 1x1 - Tok karnına'));
+  assert.ok(!R.formatList('X', res.today, res.included, { ...S, kullanimYaz: false }).includes('Tok'));
 });

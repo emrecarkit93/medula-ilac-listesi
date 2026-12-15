@@ -20,7 +20,8 @@
       "preload.js",
       "src/**",
       "ui/**",
-      "package.json"
+      "package.json",
+      "data/**"
     ],
     "win": {
       "target": [

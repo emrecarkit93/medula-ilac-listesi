@@ -37,7 +37,13 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForFunction(() => document.getElementById('cikti').textContent.length > 0, null, { timeout: 30000 });
   await win.waitForTimeout(4500);
   console.log('DURUM:', await win.textContent('#durum'));
+  console.log('ETKEN MADDELER:', JSON.stringify(await win.$$eval('#girenler .etken', e => e.map(x => x.textContent))));
+  await win.fill('#girenler input.kullanim >> nth=0', 'Sabah aç karnına');
+  await win.press('#girenler input.kullanim >> nth=0', 'Tab');
+  await win.waitForTimeout(500);
   console.log('--- ÇIKTI ---\n' + await win.textContent('#cikti'));
+  const kp = require('path').join(process.env.HOME, '.config', 'Medula Ilac Listesi', 'kullanim.json');
+  console.log('KULLANIM KAYDI:', require('fs').readFileSync(kp, 'utf8').replace(/\s+/g, ' '));
   const girmeyen = await win.$$eval('#girmeyenler tr', trs => trs.map(t => [...t.cells].slice(0, 2).map(c => c.textContent).join(' => ')));
   console.log('--- GİRMEYENLER ---\n' + girmeyen.join('\n'));
 

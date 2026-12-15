@@ -54,7 +54,7 @@ function sayfaHazir(wc) {
     const a = ayarlariOku();
     if (a.kullaniciAdi || a.sifre) tumCercevelerde(wc, `(${P.pageGiris.toString()})(${JSON.stringify(a.kullaniciAdi)}, ${JSON.stringify(a.sifre)})`);
     if (a.girisSutunu) tumCercevelerde(wc, `(${P.pageEkSutun.toString()})(${Number(a.raporluGunOnce) || 0})`);
-    if (a.otomatikSigdir && medula && wc === medula.webContents) sigdir();
+    if (a.otomatikSigdir && medula && wc === medula.webContents) sigdir(false);
   };
   const gecikmeli = () => { islem(); setTimeout(islem, 1500); setTimeout(islem, 4000); };
   wc.on('did-frame-finish-load', gecikmeli);
@@ -116,7 +116,7 @@ function pencereAc() {
   win.on('resize', () => {
     yerlesim();
     clearTimeout(boyutZaman);
-    boyutZaman = setTimeout(() => { if (ayarlariOku().otomatikSigdir) sigdir(); }, 400);
+    boyutZaman = setTimeout(() => { if (ayarlariOku().otomatikSigdir) sigdir(true); }, 400);
   });
 
   const wc = medula.webContents;
@@ -130,7 +130,13 @@ function pencereAc() {
     const a = ayarlariOku();
     wc.setZoomFactor(a.medulaYakinlik || 1);
     yakinlikGonder();
-    if (a.otomatikSigdir) { setTimeout(sigdir, 300); setTimeout(sigdir, 1500); }
+    if (a.otomatikSigdir) {
+      // Açılıştaki ilk sayfada sıfırdan sığdır (eski kayıtlı ölçek çok küçük kalmasın), sonra yalnız taşmada küçült.
+      const ilk = !ilkSigdirmaYapildi;
+      ilkSigdirmaYapildi = true;
+      setTimeout(() => sigdir(ilk), 300);
+      setTimeout(() => sigdir(false), 1500);
+    }
   });
   wc.on('did-fail-load', (_e, code, desc, url, isMain) => {
     if (isMain && code !== -3) win.webContents.send('nav-hata', `${desc} (${url})`);
@@ -152,24 +158,46 @@ function yakinlikKaydet(z, otomatik) {
   if (otomatik !== undefined) a.otomatikSigdir = otomatik;
   ayarlariYaz(a);
 }
-// Her çerçevede sayfa genişliğini ölç, en geniş sayfa sığacak kadar küçült (en fazla %100).
-async function sigdir() {
+// Sayfayı pencereye sığdırma.
+// - Yalnız yatay taşma varsa küçültür; taşma yoksa hiçbir şey yapmaz (ölçek kendiliğinden değişmez).
+// - sifirla=true: önce %100'e döner, sonra sığana kadar küçültür (pencere boyutu değişince, Sığdır butonunda).
+const bekle = ms => new Promise(r => setTimeout(r, ms));
+let sigdirMesgul = false;
+let ilkSigdirmaYapildi = false;
+let bekleyen = null; // ölçüm sürerken gelen istek: null, false (küçült) veya true (sıfırla)
+async function sigdir(sifirla) {
   if (!medula) return;
+  if (sigdirMesgul) { bekleyen = bekleyen || !!sifirla; return; }
+  sigdirMesgul = true;
   const wc = medula.webContents;
-  const olc = `(() => { const d = document.documentElement, b = document.body;
-    return [innerWidth, Math.max(d ? d.scrollWidth : 0, b ? b.scrollWidth : 0)]; })()`;
-  const olculer = (await tumCercevelerde(wc, olc)).filter(x => x && x[0] > 200 && x[1] > 0);
-  if (!olculer.length) return;
-  const oran = Math.min(...olculer.map(([g, s]) => g / s));
-  const z0 = wc.getZoomFactor();
-  const z = Math.max(0.5, Math.min(1, Math.floor(z0 * oran * 100) / 100));
-  if (Math.abs(z - z0) >= 0.01) { wc.setZoomFactor(z); yakinlikKaydet(z); }
-  yakinlikGonder();
+  try {
+    const z0 = wc.getZoomFactor();
+    if (sifirla && z0 !== 1) { wc.setZoomFactor(1); await bekle(300); }
+    const olc = `(() => { const d = document.documentElement, b = document.body; if (!d) return null;
+      return [d.clientWidth, Math.max(d.scrollWidth, b ? b.scrollWidth : 0)]; })()`;
+    for (let tur = 0; tur < 4; tur++) {
+      const olculer = (await tumCercevelerde(wc, olc)).filter(x => x && x[0] > 200);
+      const tasan = olculer.filter(([c, sw]) => sw - c > 1);
+      if (!tasan.length) break;
+      const oran = Math.min(...tasan.map(([c, sw]) => c / sw));
+      const z = wc.getZoomFactor();
+      const yeni = Math.max(0.5, Math.floor(z * oran * 100 - 0.5) / 100);
+      if (yeni >= z) break;
+      wc.setZoomFactor(yeni);
+      await bekle(300);
+    }
+    if (Math.abs(wc.getZoomFactor() - (ayarlariOku().medulaYakinlik || 1)) >= 0.005) yakinlikKaydet(wc.getZoomFactor());
+  } catch {}
+  finally {
+    sigdirMesgul = false;
+    yakinlikGonder();
+    if (bekleyen !== null) { const b = bekleyen; bekleyen = null; sigdir(b); }
+  }
 }
 ipcMain.handle('yakinlik', async (_e, cmd) => {
   if (!medula) return;
   const wc = medula.webContents;
-  if (cmd === 'sigdir') { yakinlikKaydet(wc.getZoomFactor(), true); await sigdir(); return; }
+  if (cmd === 'sigdir') { yakinlikKaydet(wc.getZoomFactor(), true); await sigdir(true); return; }
   const z = Math.max(0.5, Math.min(1.5, wc.getZoomFactor() + (cmd === 'arti' ? 0.05 : -0.05)));
   wc.setZoomFactor(z);
   yakinlikKaydet(z, false);
@@ -203,9 +231,18 @@ ipcMain.handle('yazdir', async (_e, metin) => {
 // ---------- Medula sayfasında kod çalıştırma ----------
 const tumSayfalar = () => [medula && medula.webContents, ...popups].filter(w => w && !w.isDestroyed());
 
-async function tumCercevelerde(wc, code) {
-  const frames = wc.mainFrame ? wc.mainFrame.framesInSubtree : [];
-  return Promise.all(frames.map(f => f.executeJavaScript(code).catch(() => null)));
+// Her çerçevede kodu çalıştırır. Yenilenmekte olan bir çerçeve hiç cevap vermeyebilir:
+// bu yüzden her çerçeve için en fazla 3 saniye beklenir.
+async function tumCercevelerde(wc, code, sure = 3000) {
+  if (!wc || wc.isDestroyed() || !wc.mainFrame) return [];
+  let frames = [];
+  try { frames = wc.mainFrame.framesInSubtree; } catch { return []; }
+  return Promise.all(frames.map(f => {
+    let zaman;
+    const sinir = new Promise(r => { zaman = setTimeout(() => r(null), sure); });
+    const is = Promise.resolve().then(() => f.executeJavaScript(code)).catch(() => null);
+    return Promise.race([is, sinir]).finally(() => clearTimeout(zaman));
+  }));
 }
 
 ipcMain.handle('medula:doldur', async (_e, tc) => {
@@ -261,6 +298,40 @@ ipcMain.handle('txt:kaydet', (_e, { hasta, tarih, icerik }) => {
   return dosya;
 });
 ipcMain.handle('dosya:goster', (_e, p) => shell.showItemInFolder(p));
+
+// ---------- İlaç veritabanı (TİTCK + SGK EK-4/A) ve kullanım bilgisi ----------
+let ilacDb = null;
+function ilacDbOku() {
+  if (!ilacDb) {
+    try { ilacDb = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'ilaclar.json'), 'utf8')); }
+    catch { ilacDb = { ilaclar: {}, eski: {}, kaynak: {} }; }
+  }
+  return ilacDb;
+}
+// Eczacının girdiği kullanım bilgisi (aç/tok): etken madde -> metin
+const kullanimDosyasi = () => path.join(app.getPath('userData'), 'kullanim.json');
+function kullanimOku() { try { return JSON.parse(fs.readFileSync(kullanimDosyasi(), 'utf8')); } catch { return {}; } }
+ipcMain.handle('ilac:bilgi', (_e, barkodlar) => {
+  const db = ilacDbOku(), k = kullanimOku(), out = {};
+  for (const b of barkodlar || []) {
+    const g = db.ilaclar[b] ? b : db.eski[b];
+    const r = g && db.ilaclar[g];
+    if (!r) continue;
+    const anahtar = R.norm(r[1]);
+    out[b] = { ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4], kullanim: (anahtar && k[anahtar]) || '' };
+  }
+  return out;
+});
+ipcMain.handle('ilac:kullanimKaydet', (_e, { etken, bilgi }) => {
+  const anahtar = R.norm(etken);
+  if (!anahtar) return false;
+  const k = kullanimOku();
+  if (bilgi) k[anahtar] = String(bilgi).trim(); else delete k[anahtar];
+  fs.mkdirSync(path.dirname(kullanimDosyasi()), { recursive: true });
+  fs.writeFileSync(kullanimDosyasi(), JSON.stringify(k, null, 2), 'utf8');
+  return true;
+});
+ipcMain.handle('ilac:kaynak', () => ({ ...ilacDbOku().kaynak, kayit: Object.keys(ilacDbOku().ilaclar).length }));
 
 // ---------- Hasta rehberi (yalnız bu bilgisayarda, şifreli) ----------
 const rehberDosyasi = () => path.join(app.getPath('userData'), 'hasta-rehberi.dat');

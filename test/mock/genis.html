@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ölçek denemesi</title>
+<style>body{font-family:Arial;margin:0} .genis{width:1300px;background:#dde;padding:4px} .uzun{height:2500px}</style></head>
+<body>
+<div class="genis">1300 piksel genişliğinde sabit içerik (Medula tablosu gibi). Sayfa uzun, dikey kaydırma çubuğu var.</div>
+<div class="uzun"></div>
+<!-- Medula'daki oturum yenileme çerçevesi gibi: her 2 saniyede yeniden yüklenir -->
+<iframe id="canli" src="about:blank" style="width:10px;height:10px;border:0"></iframe>
+<script>setInterval(() => { document.getElementById('canli').src = 'bos.html?' + Date.now(); }, 2000);</script>
+</body></html>

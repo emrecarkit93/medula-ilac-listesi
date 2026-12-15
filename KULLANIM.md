@@ -11,7 +11,7 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 ## Ekran
 
 - **Sol taraf:** Medula sayfası. Medula'ya her zamanki gibi giriş yapın.
-- **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları. Yanında Medula sayfasının boyutu için −, + ve "Sığdır" butonları var. "Sığdır" açıkken program sayfayı pencereye kendisi sığdırır, yatay kaydırma gerekmez. − veya + butonuna basınca otomatik sığdırma kapanır. Tekrar açmak için "Sığdır" butonuna basın.
+- **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları. Yanında Medula sayfasının boyutu için −, + ve "Sığdır" butonları var. "Sığdır" açıkken program sayfayı pencereye kendisi sığdırır, yatay kaydırma gerekmez. Program sayfayı yalnız sayfa pencereden taşarsa küçültür. Sayfa sığıyorsa boyut değişmez. Pencereyi büyütürseniz program sayfayı yeniden sığdırır. − veya + butonuna basınca otomatik sığdırma kapanır. Tekrar açmak için "Sığdır" butonuna basın.
 - **Sağ panel:** T.C. alanı, ilaç listesi ve ayarlar.
 
 ## İlk açılışta: Medula girişi
@@ -34,6 +34,19 @@ Rehber iki yolla dolar:
 Rehber yalnız bu bilgisayarda ve şifreli saklanır. Program TEBEOS veritabanını okumaz ve değiştirmez.
 
 Güvenlik kontrolü: Medula sayfasında T.C. numarasının ilk 8 hanesi görünür. Program bunu yazdığınız numara ile karşılaştırır. Numaralar tutmazsa kırmızı bir uyarı gösterir ve adı rehbere kaydetmez.
+
+## İlaç bilgileri: etken madde ve kullanım
+
+Program, ilaçların etken maddesini ve ATC kodunu kendi veritabanından bulur. Veritabanı iki resmi listeden hazırlandı:
+
+- TİTCK "Ruhsatlı Beşeri Tıbbi Ürünler Listesi" (11.12.2026)
+- SGK "Bedeli Ödenecek İlaçlar Listesi" (EK-4/A, 29.08.2026)
+
+Program ilacı Medula'daki barkoddan bulur. Etken madde ve ATC kodu, listede ilacın adının altında görünür.
+
+Program ilacın grubunu (antibiyotik, ağrı kesici, kas gevşetici, mide koruyucu) önce ATC koduna göre bulur. ATC kodu yoksa ilacın adına bakar.
+
+**Kullanım bilgisi (aç / tok karnına):** Her ilacın altında bir kullanım kutusu var. Kutuya bilgiyi bir kez yazın, ör. "Sabah aç karnına". Program bilgiyi etken maddeye göre kaydeder. Aynı etken maddeli bütün ilaçlarda bu bilgi kendiliğinden çıkar. Bilgi liste satırında doz bilgisinden sonra yazılır. Bunu Ayarlar > İlaç bilgileri bölümünden kapatabilirsiniz.
 
 ## Raporlu Reçete Giriş Tarihi sütunu
 
@@ -74,6 +87,7 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 - "Verilebileceği tarih" son 3 ay içindeyse ilaç sürekli sayılır ve 90 günlük verilir. Değilse ilk alım sayılır ve 30 günlük verilir.
 - Kutu = (günlük doz × gün) ÷ kutudaki adet. Sonuç her zaman yukarı yuvarlanır.
 - Ağrı kesici ve kas gevşeticiye (ör. Muskazon) en fazla 2 kutu yazılır. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar.
+- Program ilacın grubunu ATC koduna göre bulur. Bu nedenle baklofen ve tizanidin gibi kas gevşeticiler de en fazla 2 kutu yazılır.
 - Program bir ilacı tanımazsa onu normal ilaç sayar. Bu durumda ilacın adını Ayarlar > İlaç grupları bölümünde doğru listeye ekleyin.
 - Kutudaki adet ilaç adından okunur (ör. "30 FILM TABLET"). Okunamazsa kutu alanı sarı görünür. Kutuyu elle girin.
 
@@ -88,8 +102,10 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 ```
 HASTA ADI - İLAÇ LİSTESİ (tarih)
-İLAÇ ADI - N kutu - Günde AxB
+İLAÇ ADI - N kutu - Günde AxB - Kullanım
 ```
+
+Kullanım bilgisi yalnız kutuya yazdığınız ilaçlarda görünür.
 
 Yazılma tarihi bugünden sonra olan ilaçlarda satırın sonuna o tarih eklenir. Bunu Ayarlar sekmesinden değiştirebilirsiniz.
 
@@ -127,6 +143,14 @@ npm install
 ```bash
 npm start
 ```
+
+İlaç veritabanını yenilemek için TİTCK ve SGK listelerinin yeni xlsx dosyalarını indirin. Sonra bu komutu çalıştırın:
+
+```bash
+python3 scripts/ilac_veritabani.py RUHSATLI.xlsx EK4A.xlsx "TİTCK tarihi" "SGK tarihi"
+```
+
+Komut `data/ilaclar.json` dosyasını yeniden yazar.
 
 ```bash
 npm test
