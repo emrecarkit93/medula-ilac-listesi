@@ -50,7 +50,7 @@
 
         <h3>Listeye girenler <span id="adet" class="rozet"></span></h3>
         <table class="liste">
-          <thead><tr><th>İlaç</th><th>Tarih</th><th>Doz</th><th>Kutu</th><th></th></tr></thead>
+          <thead><tr><th>İlaç</th><th>Verilebileceği / Raporlu giriş</th><th>Doz</th><th>Kutu</th><th></th></tr></thead>
           <tbody id="girenler"></tbody>
         </table>
 
@@ -74,6 +74,16 @@
     </section>
 
     <section id="sek-ayarlar" class="sekme-icerik gizli">
+      <div class="kart form">
+        <h3>Medula girişi</h3>
+        <p class="ipucu">Program giriş sayfasında bu bilgileri kendisi yazar. Bilgiler yalnız bu bilgisayarda, şifreli saklanır.</p>
+        <label>Kullanıcı adı <input data-ayar="kullaniciAdi" autocomplete="off"></label>
+        <label>Şifre
+          <span class="satir sifre-satir"><input type="password" data-ayar="sifre" autocomplete="off"><button type="button" id="sifreGoster">Göster</button></span>
+        </label>
+        <label class="onay"><input type="checkbox" data-ayar="girisSutunu"> Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekle</label>
+      </div>
+
       <div class="kart form">
         <h3>Kurallar</h3>
         <label>Kaç iş günü içinde yazılabilecekler (bugün dahil) <input type="number" min="1" data-ayar="isGunuSayisi"></label>

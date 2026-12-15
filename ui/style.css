@@ -101,3 +101,9 @@ table.liste { width: 100%; border-collapse: collapse; background: #fff; border: 
 }
 details { margin-top: 14px; }
 details > summary { cursor: pointer; font-weight: 600; }
+
+.form label.onay { display: flex; gap: 8px; align-items: flex-start; }
+.form label.onay input { width: auto; margin-top: 3px; }
+.sifre-satir { margin-top: 4px; }
+.giris-tarihi { font-weight: 600; color: var(--vurgu-koyu); }
+.soluk { color: var(--soluk); font-size: 12px; }

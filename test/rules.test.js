@@ -112,3 +112,29 @@ test('uçtan uca: yalnız raporlu', () => {
   const res = R.evaluate(drugs, { settings: S, mode: 'raporlu', today: d('15.12.2026') });
   assert.deepEqual(res.included.map(x => x.ad.split(' ')[0]).sort(), ['ARVELES', 'GLIFOR']);
 });
+
+// Gerçek Medula "Kullanılan İlaç Listesi" tablosunun düzeni
+test('Medula tablo düzeni: barkod, Rap. Teşhisi, İlaç Kullanımı', () => {
+  const T = {
+    headers: ['', 'Reçete No', 'İlaç Adı', 'Reçete Tar.', 'İlaç Alım Tar.', 'Verilebileceği Tarih', 'Adet', 'İlaç Kullanımı', 'Rap. Teşhisi/ Rap. Tak. No', 'UK'],
+    rows: [
+      ['', '3SJ92XV', 'BELOC ZOK 50 MG.20 TB. (BETA BLOKOR) (8699786030367)', '15/12/2026', '15/12/2026', '02/04/2027', '5', 'Günde 1 x 1.0', '04.02 - 548424521', ''],
+      ['', '3QLHY9I', 'TRENTAL CR 600 MG.20 FILM TB. (8699532151234)', '01/10/2026', '01/10/2026', '09/01/2027', '5', 'Günde 1 x 1.0', '04.04 - 550720044', ''],
+      ['', '3QLHY9I', 'PLAVIX 75 MG 28 FTB (8699809097698)', '01/10/2026', '01/10/2026', '29/01/2027', '4', 'Günde 1 x 1.0', '04.02.1 - 548424521', '']
+    ]
+  };
+  const { drugs, map } = R.rowsToDrugs(T, S.basliklar);
+  assert.equal(map.ad, 2); assert.equal(map.verilebilecek, 5); assert.equal(map.doz, 7); assert.equal(map.rapor, 8);
+  assert.equal(drugs[0].ad, 'BELOC ZOK 50 MG.20 TB. (BETA BLOKOR)');
+  assert.equal(drugs[0].barkod, '8699786030367');
+  assert.equal(drugs[0].raporlu, true);
+  const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('22.12.2026') });
+  // TRENTAL: 09.01.2027 - 15 = 25.12.2026 Cuma; 22.12 Salı + 4 iş günü = 25.12 -> girer
+  const tr = res.included.find(x => x.ad.startsWith('TRENTAL'));
+  assert.equal(R.fmt(tr.efektif), '25.12.2026');
+  assert.equal(R.gunAdi(tr.efektif), 'Cuma');
+  assert.equal(R.parseBoxSize(tr.ad), 20);
+  assert.equal(tr.kutu, 5);
+  assert.equal(tr.doz.etiket, 'Günde 1x1');
+  assert.deepEqual(res.excluded.map(x => x.ad.split(' ')[0]).sort(), ['BELOC', 'PLAVIX']);
+});

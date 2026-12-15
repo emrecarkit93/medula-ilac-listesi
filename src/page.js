@@ -97,10 +97,11 @@
         if (/VERILEBIL/.test(t) && /(ILAC|URUN)/.test(t) && rows[i].cells.length >= 3 && !rows[i].querySelector('table')) { hi = i; break; }
       }
       if (hi < 0) continue;
-      const headers = [...rows[hi].cells].map(c => clean(c.innerText !== undefined ? c.innerText : c.textContent));
+      const own = r => [...r.cells].filter(c => !c.classList.contains('mil-ek'));
+      const headers = own(rows[hi]).map(c => clean(c.innerText !== undefined ? c.innerText : c.textContent));
       const take = list => list
         .filter(r => !r.querySelector('table'))
-        .map(r => [...r.cells].map(cellText))
+        .map(r => own(r).map(cellText))
         .filter(c => c.length >= Math.max(2, headers.length / 2) && c.some(Boolean));
       let data = take(rows.slice(hi + 1));
       // Başlık ve veri ayrı tablolardaysa sonraki uygun tabloyu kullan.
@@ -114,7 +115,7 @@
 
     // Hasta adı
     let hasta = '';
-    const nameRx = /^(HASTA )?(ADI? ?SOYADI?|AD SOYAD|HASTA ADI|ADI SOYADI)\s*:?\s*(.*)$/;
+    const nameRx = /^(HASTA )?(ADI? ?\/? ?SOYADI?|HASTA ADI)\s*:?\s*(.*)$/;
     const labs = [...document.querySelectorAll('td,th,label,span,b,strong,div,font')]
       .filter(el => { const t = norm(el.textContent); return t.length < 60 && nameRx.test(t); })
       .sort((a, b) => a.textContent.length - b.textContent.length);
@@ -122,9 +123,10 @@
       let v = '';
       const inline = clean(lab.textContent).match(/:\s*(.+)$/);
       if (inline) v = inline[1];
-      const cell = lab.closest('td,th');
-      if (!v && cell && cell.nextElementSibling) v = cellText(cell.nextElementSibling);
-      if (!v && lab.nextElementSibling) v = cellText(lab.nextElementSibling);
+      // Etiketten sonraki ilk dolu hücre (yalnız ":" olan hücreler atlanır)
+      for (let sib = (lab.closest('td,th') || lab).nextElementSibling; !v && sib; sib = sib.nextElementSibling) {
+        v = cellText(sib).replace(/^[:\s]+/, '');
+      }
       if (v && !/\d{5}/.test(v) && v.length < 60) { hasta = v; break; }
     }
 
@@ -147,7 +149,71 @@
     return { tables, hasta, imza: h, tani };
   }
 
-  const api = { pageFill, pageRead };
+
+  // Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekler
+  // (raporlu ilaçlarda verilebileceği tarihin gunOnce gün öncesi).
+  function pageEkSutun(gunOnce) {
+    const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+    const norm = s => String(s || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase().replace(/\s+/g, ' ').trim();
+    const GUN = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+    let eklenen = 0;
+    for (const table of document.querySelectorAll('table')) {
+      const rows = [...table.rows];
+      let hi = -1;
+      for (let i = 0; i < Math.min(3, rows.length); i++) {
+        const t = norm(rows[i].textContent);
+        if (/VERILEBIL/.test(t) && /(ILAC|URUN)/.test(t) && rows[i].cells.length >= 3 && !rows[i].querySelector('table')) { hi = i; break; }
+      }
+      if (hi < 0 || rows[hi].querySelector('.mil-ek') || /RAPORLU RECETE GIRIS/.test(norm(rows[hi].textContent))) continue;
+      const hc = [...rows[hi].cells];
+      const vi = hc.findIndex(c => /VERILEBIL/.test(norm(c.textContent)));
+      const ri = hc.findIndex(c => /^RAP\b|RAPOR|RAP\. ?TES|RAP\. ?TAK/.test(norm(c.textContent)) && !/GIRIS/.test(norm(c.textContent)));
+      if (vi < 0) continue;
+      const last = hc[hc.length - 1];
+      const th = last.cloneNode(false);
+      th.classList.add('mil-ek');
+      th.removeAttribute('id');
+      th.textContent = 'Raporlu Reçete Giriş Tarihi';
+      last.after(th);
+      for (const r of rows.slice(hi + 1)) {
+        const cells = [...r.cells];
+        if (cells.length < Math.max(2, hc.length / 2) || r.querySelector('table')) continue;
+        const td = cells[cells.length - 1].cloneNode(false);
+        td.classList.add('mil-ek');
+        td.removeAttribute('id');
+        td.style.fontWeight = 'bold';
+        const rapor = ri >= 0 && cells[ri] ? norm(cells[ri].textContent) : '';
+        const m = cells[vi] ? cells[vi].textContent.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/) : null;
+        if (m && rapor && !/^(-+|YOK|HAYIR|0)$/.test(rapor)) {
+          const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1] - gunOnce));
+          td.append(`${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`, document.createElement('br'), GUN[d.getUTCDay()]);
+        }
+        cells[cells.length - 1].after(td);
+      }
+      eklenen++;
+    }
+    return eklenen;
+  }
+
+  // Giriş sayfasında kullanıcı adı ve şifre alanlarını doldurur (boşsa). Giriş butonuna basmaz.
+  function pageGiris(kullanici, sifre) {
+    const visible = el => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
+    const pw = [...document.querySelectorAll('input[type=password]')].filter(visible)[0];
+    if (!pw) return false;
+    const set = (el, v) => {
+      if (!el || !v || el.value) return;
+      el.value = v;
+      for (const t of ['input', 'change']) el.dispatchEvent(new Event(t, { bubbles: true }));
+    };
+    const texts = [...document.querySelectorAll('input:not([type]),input[type=text],input[type=email],input[type=tel],input[type=number]')]
+      .filter(visible)
+      .filter(i => i.compareDocumentPosition(pw) & Node.DOCUMENT_POSITION_FOLLOWING);
+    set(texts[texts.length - 1], kullanici);
+    set(pw, sifre);
+    return true;
+  }
+
+  const api = { pageFill, pageRead, pageEkSutun, pageGiris };
   root.MedulaPage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

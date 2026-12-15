@@ -1,6 +1,6 @@
 // Medula İlaç Listesi: ana süreç.
 // Solda Medula sayfası (gömülü tarayıcı), sağda ilaç listesi paneli.
-const { app, BrowserWindow, WebContentsView, ipcMain, clipboard, globalShortcut, shell, Menu } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, clipboard, globalShortcut, shell, Menu, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const DEFAULTS = require('./src/defaults');
@@ -16,14 +16,50 @@ const popups = new Set(); // Medula'nın açtığı ek pencereler
 
 // ---------- Ayarlar ----------
 const ayarDosyasi = () => path.join(app.getPath('userData'), 'ayarlar.json');
+const ESKI_ADRES = 'https://medeczane.sgk.gov.tr/';
+const sifrele = t => {
+  if (!t) return '';
+  return safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(t).toString('base64') : 'txt:' + t;
+};
+const coz = t => {
+  if (!t) return '';
+  try {
+    if (t.startsWith('enc:')) return safeStorage.decryptString(Buffer.from(t.slice(4), 'base64'));
+    if (t.startsWith('txt:')) return t.slice(4);
+  } catch {}
+  return '';
+};
 function ayarlariOku() {
-  try { return R.mergeSettings(DEFAULTS, JSON.parse(fs.readFileSync(ayarDosyasi(), 'utf8'))); }
-  catch { return R.mergeSettings(DEFAULTS, {}); }
+  let kayitli = {};
+  try { kayitli = JSON.parse(fs.readFileSync(ayarDosyasi(), 'utf8')); } catch {}
+  const a = R.mergeSettings(DEFAULTS, kayitli);
+  if (a.medulaAdres === ESKI_ADRES) a.medulaAdres = DEFAULTS.medulaAdres;
+  a.sifre = coz(kayitli.sifreSakli);
+  delete a.sifreSakli;
+  return a;
 }
 function ayarlariYaz(a) {
+  const k = { ...a, sifreSakli: sifrele(a.sifre || '') };
+  delete k.sifre;
   fs.mkdirSync(path.dirname(ayarDosyasi()), { recursive: true });
-  fs.writeFileSync(ayarDosyasi(), JSON.stringify(a, null, 2), 'utf8');
+  fs.writeFileSync(ayarDosyasi(), JSON.stringify(k, null, 2), 'utf8');
 }
+
+// Her sayfa yüklenince: giriş alanlarını doldur, ilaç tablosuna giriş tarihi sütununu ekle.
+function sayfaHazir(wc) {
+  const islem = () => {
+    if (wc.isDestroyed()) return;
+    const a = ayarlariOku();
+    if (a.kullaniciAdi || a.sifre) tumCercevelerde(wc, `(${P.pageGiris.toString()})(${JSON.stringify(a.kullaniciAdi)}, ${JSON.stringify(a.sifre)})`);
+    if (a.girisSutunu) tumCercevelerde(wc, `(${P.pageEkSutun.toString()})(${Number(a.raporluGunOnce) || 0})`);
+  };
+  const gecikmeli = () => { islem(); setTimeout(islem, 1500); setTimeout(islem, 4000); };
+  wc.on('did-frame-finish-load', gecikmeli);
+  wc.on('did-navigate-in-page', gecikmeli);
+  hazirIslemler.add(islem);
+  wc.on('destroyed', () => hazirIslemler.delete(islem));
+}
+const hazirIslemler = new Set();
 
 // ---------- Pencere ----------
 function yerlesim() {
@@ -50,6 +86,7 @@ function popupIzle(wc) {
   wc.setWindowOpenHandler(() => ({ action: 'allow', overrideBrowserWindowOptions: { width: 1150, height: 820, autoHideMenuBar: true } }));
   wc.on('did-create-window', child => {
     popups.add(child.webContents);
+    sayfaHazir(child.webContents);
     sagTikMenusu(child.webContents);
     popupIzle(child.webContents);
     child.on('closed', () => popups.delete(child.webContents));
@@ -77,6 +114,7 @@ function pencereAc() {
   const wc = medula.webContents;
   sagTikMenusu(wc);
   popupIzle(wc);
+  sayfaHazir(wc);
   const adresGonder = () => { if (win && !win.isDestroyed()) win.webContents.send('nav', wc.getURL()); };
   wc.on('did-navigate', adresGonder);
   wc.on('did-navigate-in-page', adresGonder);
@@ -134,7 +172,7 @@ ipcMain.handle('nav', (_e, cmd, url) => {
 
 // ---------- Ayarlar, pano, dosya ----------
 ipcMain.handle('ayarlar:oku', () => ayarlariOku());
-ipcMain.handle('ayarlar:yaz', (_e, a) => { ayarlariYaz(a); return ayarlariOku(); });
+ipcMain.handle('ayarlar:yaz', (_e, a) => { ayarlariYaz(a); hazirIslemler.forEach(f => f()); return ayarlariOku(); });
 ipcMain.handle('ayarlar:varsayilan', () => { try { fs.unlinkSync(ayarDosyasi()); } catch {} return ayarlariOku(); });
 ipcMain.handle('pano:oku', () => clipboard.readText());
 ipcMain.handle('pano:yaz', (_e, t) => clipboard.writeText(String(t)));

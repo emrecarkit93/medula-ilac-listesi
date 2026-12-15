@@ -4,7 +4,12 @@
 
   const DEFAULTS = {
     // Programın açtığı Medula adresi.
-    medulaAdres: 'https://medeczane.sgk.gov.tr/',
+    medulaAdres: 'https://medeczane.sgk.gov.tr/eczane/PostLogoutRedirectServlet',
+    // Medula giriş bilgileri. Program bunları bilgisayarda şifreli saklar.
+    kullaniciAdi: '',
+    sifre: '',
+    // Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekle.
+    girisSutunu: true,
     // Bugün dahil kaç iş günü içinde yazılabilecek ilaçlar listeye girer.
     isGunuSayisi: 4,
     // Raporlu ilaçlarda "verilebileceği tarih"ten kaç gün önce yazılabilir.
@@ -98,11 +103,11 @@
     basliklar: {
       ad: ['ILAC ADI', 'ILAC', 'ILAC ISMI', 'URUN ADI'],
       verilebilecek: ['VERILEBILECEGI TARIH', 'VERILEBILECEGI TARIHI', 'VERILEBILECEK TARIH', 'VERILEBILIR TARIH', 'VERILEBILECEGI'],
-      alim: ['ILAC ALIM TARIHI', 'ALIM TARIHI'],
-      doz: ['KULLANIM DOZU', 'DOZ', 'DOZU', 'KULLANIM'],
+      alim: ['ILAC ALIM TARIHI', 'ILAC ALIM TAR', 'ALIM TARIHI', 'ALIM TAR'],
+      doz: ['ILAC KULLANIMI', 'KULLANIM DOZU', 'DOZ', 'DOZU', 'KULLANIM'],
       periyot: ['KULLANIM PERIYODU', 'PERIYOT', 'PERIYOD'],
       periyotBirim: ['PERIYOT BIRIMI', 'PERIYOD BIRIMI', 'BIRIM'],
-      rapor: ['RAPOR', 'RAPOR NO', 'RAPORLU', 'RAPOR KODU', 'RAPOR TAKIP NO', 'RAPOR BILGISI'],
+      rapor: ['RAP. TESHISI/ RAP. TAK. NO', 'RAP. TESHISI', 'RAP. TAK. NO', 'RAPOR', 'RAPOR NO', 'RAPOR KODU', 'RAPOR TAKIP NO', 'RAPOR BILGISI'],
       barkod: ['BARKOD', 'BARKODU'],
       atc: ['ATC', 'ATC KODU'],
       kutuBoyu: ['AMBALAJ MIKTARI', 'KUTUDAKI ADET']

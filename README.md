@@ -4,7 +4,7 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 
 ## Kurulum
 
-1. `MedulaIlacListesi-1.0.0-portable.exe` dosyasını bilgisayara kopyalayın.
+1. Programı şu bağlantıdan indirin: https://github.com/emrecarkit93/medula-ilac-listesi/releases/latest/download/MedulaIlacListesi.exe
 2. Dosyayı çift tıklayın. Kurulum gerekmez.
 3. Windows "Bilinmeyen yayımcı" uyarısı gösterebilir. "Ek bilgi" ve sonra "Yine de çalıştır" seçin. Program imzalı olmadığı için bu uyarı çıkar.
 
@@ -13,6 +13,18 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 - **Sol taraf:** Medula sayfası. Medula'ya her zamanki gibi giriş yapın.
 - **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları.
 - **Sağ panel:** T.C. alanı, ilaç listesi ve ayarlar.
+
+## İlk açılışta: Medula girişi
+
+1. Sağ paneldeki **Ayarlar** sekmesini açın.
+2. "Medula girişi" bölümüne kullanıcı adını ve şifreyi yazın.
+3. "Kaydet" butonuna basın.
+
+Bundan sonra program, Medula giriş sayfasında kullanıcı adı ve şifre alanlarını kendisi doldurur. "Giriş" butonuna siz basarsınız. Güvenlik kodu varsa onu siz yazarsınız. Bilgiler yalnız bu bilgisayarda ve şifreli saklanır.
+
+## Raporlu Reçete Giriş Tarihi sütunu
+
+Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sütununu ekler. Bu tarih, raporlu ilaçlarda "Verilebileceği Tarih"in 15 gün öncesidir. Yanında gün adı da yazar (ör. 18/3/2027 Perşembe). Raporsuz ilaçlarda bu sütun boş kalır. Sütunu Ayarlar sekmesinden kapatabilirsiniz.
 
 ## Kullanım
 
@@ -74,6 +86,7 @@ Ayarlar sekmesinde şunları değiştirebilirsiniz:
 - Gün sayıları (4 iş günü, 15 gün, 3 ay, 30/90 gün, en fazla 2 kutu).
 - Resmi tatiller. 2027 dini bayram tarihlerini Diyanet takviminden kontrol edin.
 - İlaç grupları. Program bir ilacı yanlış gruba koyarsa, ilacın adını doğru listeye ekleyin.
+- Medula girişi: kullanıcı adı ve şifre.
 - İleri düzey: Medula adresi ve tablo sütun başlıkları.
 
 ## Program tabloyu okuyamazsa

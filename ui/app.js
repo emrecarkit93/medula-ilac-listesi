@@ -137,7 +137,13 @@
       ad.append(et);
       it.uyarilar.forEach(u => ad.append(el('div', 'uyari-yazi', u)));
       tr.append(ad);
-      tr.append(el('td', 'nowrap', R.fmt(it.efektif)));
+      const tarih = el('td', 'nowrap');
+      tarih.append(el('div', it.raporlu ? 'soluk' : null, R.fmt(it.verilebilecek)));
+      if (it.raporlu && it.efektif) {
+        tarih.append(el('div', 'giris-tarihi', R.fmt(it.efektif)));
+        tarih.append(el('div', 'soluk', R.gunAdi(it.efektif)));
+      }
+      tr.append(tarih);
       tr.append(el('td', 'nowrap', it.doz ? it.doz.etiket : '?'));
       const kt = el('td');
       const inp = el('input', 'kutu' + (it.kutu == null ? ' bos' : ''));
@@ -209,7 +215,10 @@
 
   function ayarlariDoldur() {
     const a = st.ayarlar;
-    document.querySelectorAll('[data-ayar]').forEach(i => { i.value = a[i.dataset.ayar] == null ? '' : a[i.dataset.ayar]; });
+    document.querySelectorAll('[data-ayar]').forEach(i => {
+      const v = a[i.dataset.ayar];
+      if (i.type === 'checkbox') i.checked = !!v; else i.value = v == null ? '' : v;
+    });
     document.querySelectorAll('[data-liste]').forEach(t => { t.value = (a.anahtarlar[t.dataset.liste] || []).join('\n'); });
     $('basliklar').value = JSON.stringify(a.basliklar, null, 2);
     $('atc').value = JSON.stringify(a.atc, null, 2);
@@ -219,7 +228,7 @@
     const a = JSON.parse(JSON.stringify(st.ayarlar));
     try {
       document.querySelectorAll('[data-ayar]').forEach(i => {
-        a[i.dataset.ayar] = i.type === 'number' ? Math.max(0, parseInt(i.value, 10) || 0) : i.value.trim();
+        a[i.dataset.ayar] = i.type === 'checkbox' ? i.checked : i.type === 'number' ? Math.max(0, parseInt(i.value, 10) || 0) : i.value.trim();
       });
       document.querySelectorAll('[data-liste]').forEach(t => { a.anahtarlar[t.dataset.liste] = satirlar(t.value); });
       a.basliklar = JSON.parse($('basliklar').value);
@@ -252,6 +261,12 @@
     await api.panoYaz(metin);
     $('ayarDurum').textContent = 'Tanı bilgisi panoya kopyalandı.';
     $('ayarDurum').className = 'durum tamam';
+  };
+
+  $('sifreGoster').onclick = () => {
+    const i = document.querySelector('[data-ayar=sifre]');
+    i.type = i.type === 'password' ? 'text' : 'password';
+    $('sifreGoster').textContent = i.type === 'password' ? 'Göster' : 'Gizle';
   };
 
   // ---------- Başlangıç ----------

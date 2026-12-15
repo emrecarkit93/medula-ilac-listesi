@@ -169,7 +169,11 @@
     const get = (row, f) => (map[f] != null ? String(row[map[f]] == null ? '' : row[map[f]]).trim() : '');
     const drugs = [];
     for (const row of table.rows || []) {
-      const ad = get(row, 'ad');
+      let ad = get(row, 'ad');
+      let barkod = get(row, 'barkod');
+      // Medula ilaç adının sonuna barkodu ekler: "... (8699786030367)"
+      const bm = ad.match(/\s*\((\d{8,14})\)\s*$/);
+      if (bm) { ad = ad.slice(0, bm.index).trim(); if (!barkod) barkod = bm[1]; }
       if (!ad) continue;
       const vText = get(row, 'verilebilecek');
       drugs.push({
@@ -181,7 +185,7 @@
         periyotText: (get(row, 'periyot') + ' ' + get(row, 'periyotBirim')).trim(),
         raporText: get(row, 'rapor'),
         raporlu: map.rapor != null ? isRaporlu(get(row, 'rapor')) : null,
-        barkod: get(row, 'barkod'),
+        barkod,
         atc: get(row, 'atc'),
         kutuBoyuText: get(row, 'kutuBoyu')
       });

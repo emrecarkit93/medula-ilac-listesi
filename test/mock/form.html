@@ -14,19 +14,22 @@ const q = new URLSearchParams(location.search);
 if (q.get('islem') === 'ilac' && q.get('tc')) {
   document.querySelector('[name=tc]').value = q.get('tc');
   const rows = [
-    ['8690001','CONCOR 5 MG 30 FILM TABLET','1 x 1','Günde','','20.09.2026','17.12.2026'],
-    ['8690002','GLİFOR 1000 MG 30 FİLM TABLET','2 x 1','Günde','2026-123','20.09.2026','01.01.2027'],
-    ['8690003','LIPITOR 20 MG 28 TB','1 x 1','Günde','2026-555','01.10.2026','04.01.2027'],
-    ['8690004','AUGMENTIN BID 1000 MG 14 FILM TABLET','2 x 1','Günde','','01.12.2026','08.12.2026'],
-    ['8690005','PANTPAS 40 MG 28 TABLET','1 x 1','Günde','','01.08.2026','01.09.2026'],
-    ['8690006','ARVELES 25 MG 20 FILM TABLET','3 x 1','Günde','2026-999','01.11.2026','10.12.2026'],
-    ['8690007','ASİST 600 MG 20 EFERVESAN TABLET','1 x 1','Günde','','01.11.2026','10.11.2026'],
-    ['8690008','BİZMOPEN 300 MG 56 ÇİĞNEME TABLETİ','2 x 2','Günde','','01.11.2026','01.12.2026'],
-    ['8690009','VENTOLIN 100 MCG INHALER','2 x 2','Günde','2026-777','01.11.2026','15.12.2026']
+    ['3SJ92XV','BELOC ZOK 50 MG.20 TB. (BETA BLOKOR) (8699786030367)','15/12/2026','15/12/2026','02/04/2027','5','Günde<br>1 x 1.0','04.02 -<br>548424521'],
+    ['3QLHY9I','CO-DIOVAN 320 25 MG 28 FILM TABLET (ARB+DIURETIK) (8699504091243)','01/10/2026','01/10/2026','29/01/2027','4','Günde<br>1 x 1.0','04.05 -<br>556113617'],
+    ['3QLHY9I','PLAVIX 75 MG 28 FTB (8699809097698)','01/10/2026','01/10/2026','29/01/2027','4','Günde<br>1 x 1.0','04.02.1 -<br>548424521'],
+    ['3QLHY9I','EZEROS 10/10 MG 28 FILM KAPLI TABLET (8699976090652)','01/10/2026','01/10/2026','29/01/2027','4','Günde<br>1 x 1.0','04.02 -<br>494319179'],
+    ['3QLHY9I','TRENTAL CR 600 MG.20 FILM TB. (8699532151234)','01/10/2026','01/10/2026','09/01/2027','5','Günde<br>1 x 1.0','04.04 -<br>550720044'],
+    ['3QAAA11','PANTPAS 40 MG 28 ENTERIK TABLET (8699541011111)','01/11/2026','01/11/2026','17/12/2026','1','Günde<br>1 x 1.0',''],
+    ['3QAAA11','ARVELES 25 MG 20 FILM TABLET (8699541022222)','01/11/2026','01/11/2026','10/12/2026','1','Günde<br>2 x 1.0',''],
+    ['3QAAA11','CONCOR 5 MG 30 FILM TABLET (8699541033333)','15/09/2026','15/09/2026','14/12/2026','3','Günde<br>1 x 1.0','']
   ];
   setTimeout(() => {
-    let h = '<div>Ad Soyad : AYŞE YILMAZ</div><table border="1" cellspacing="0"><tr><th>Barkod</th><th>İlaç Adı</th><th>Kullanım Dozu</th><th>Periyot</th><th>Rapor No</th><th>İlaç Alım Tarihi</th><th>Verilebileceği Tarih</th></tr>';
-    for (const r of rows) h += '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>';
+    let h = '<div style="background:#5a6e8c;color:#fff;padding:4px">Hak Sahibi Bilgileri</div>' +
+      '<table><tr><td>T.C. Kimlik Numarası</td><td>:</td><td>10000000****</td><td>Adı / Soyadı</td><td>:</td><td><b>AYŞE DENEME</b></td></tr>' +
+      '<tr><td>Cinsiyeti</td><td>:</td><td>Kadın</td><td>Doğum Tarihi</td><td>:</td><td>01/01/1950</td></tr></table>' +
+      '<div style="background:#5a6e8c;color:#fff;padding:4px">İlaçlar</div>' +
+      '<table border="1" cellspacing="0" class="grid"><tr><th></th><th>Reçete<br>No</th><th>İlaç Adı</th><th>Reçete<br>Tar.</th><th>İlaç Alım<br>Tar.</th><th>Verilebileceği<br>Tarih</th><th>Adet</th><th>İlaç<br>Kullanımı</th><th>Rap.<br>Teşhisi/<br>Rap. Tak.<br>No</th><th>UK</th></tr>';
+    for (const r of rows) h += '<tr><td><img alt="" src=""></td>' + r.map(c => '<td>' + c + '</td>').join('') + '<td></td></tr>';
     document.getElementById('sonuc').innerHTML = h + '</table>';
   }, 800);
 }
