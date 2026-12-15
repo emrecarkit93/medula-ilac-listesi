@@ -167,13 +167,48 @@ test('eski kayıtlı ayarlara yeni ilaç adları eklenir, kullanıcının ekledi
   assert.equal(R.listeleriGuncelle(a, a, D), false); // ikinci kez çalışmaz
 });
 
-test('ATC kodu ile sınıflandırma ve kullanım bilgisinin listeye yazılması', () => {
+test('ATC kodu ile sınıflandırma, liste satırında aç/tok bilgisi yok', () => {
   assert.equal(R.classify('BILINMEYEN MARKA 30 TABLET', 'M03BB53', S), 'kas');
   const drugs = [{ ad: 'BELOC-ZOK 50 MG 20 KONT SAL FTB', verilebilecek: d('16.12.2026'), dozText: 'Günde 1 x 1.0', periyotText: '',
     raporlu: true, barkod: '8699786030367', atc: 'C07AB02', etken: 'metoprolol süksinat', kullanim: 'Tok karnına', kutuBoyuText: '' }];
   const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
   assert.equal(res.included[0].etken, 'metoprolol süksinat');
   const txt = R.formatList('X', res.today, res.included, S);
-  assert.ok(txt.includes('BELOC-ZOK 50 MG 20 KONT SAL FTB - 5 kutu - Günde 1x1 - Tok karnına'));
-  assert.ok(!R.formatList('X', res.today, res.included, { ...S, kullanimYaz: false }).includes('Tok'));
+  assert.ok(txt.includes('BELOC-ZOK 50 MG 20 KONT SAL FTB - 5 kutu - Günde 1x1'));
+  assert.ok(!txt.includes('Tok'));
+});
+
+test('Rapor kontrolü: etken madde eşleşmesi ve bitiş tarihi notları', () => {
+  const t = d('15.12.2026');
+  const raporlar = [
+    { takip: '548424521', bitis: '10/02/2027', etkenler: ['METOPROLOL SÜKSİNAT', 'KLOPİDOGREL BİSÜLFAT'] },
+    { takip: '556113617', bitis: '30/09/2027', etkenler: ['VALSARTAN', 'HİDROKLOROTİYAZİD'] },
+    { takip: '401122334', bitis: '01/06/2026', etkenler: ['BİSOPROLOL FUMARAT'] },
+    { takip: '777', bitis: '', metin: 'RAPOR ... ETKIN MADDE: EZETIMIBE ROSUVASTATIN KALSIYUM' }
+  ];
+  const drugs = [
+    { ad: 'PLAVIX', etken: 'clopidogrel', raporlu: true },
+    { ad: 'CO-DIOVAN', etken: 'valsartan, hidroklorotiyazid', raporlu: true },
+    { ad: 'CONCOR', etken: 'bisoprolol', raporlu: true },
+    { ad: 'EZEROS', etken: 'rosuvastatin ve ezetimib', raporlu: true },
+    { ad: 'LIPITOR', etken: 'atorvastatin kalsiyum', raporlu: true },
+    { ad: 'PANTPAS', etken: 'pantoprazol', raporlu: false },
+    { ad: 'BILINMEYEN', etken: '', raporlu: true }
+  ];
+  const s = R.raporKontrol(drugs, raporlar, { today: t, ay: 3 });
+  const by = Object.fromEntries(s.map(x => [x.ad, x]));
+  assert.equal(by.PLAVIX.durum, 'az');
+  assert.equal(by.PLAVIX.kalanGun, 57);
+  assert.ok(by.PLAVIX.uyari && by.PLAVIX.not.includes('57 gün'));
+  assert.equal(by['CO-DIOVAN'].durum, 'var');
+  assert.ok(!by['CO-DIOVAN'].uyari);
+  assert.equal(by.CONCOR.durum, 'bitmis');
+  assert.equal(by.EZEROS.durum, 'var'); // metinden, bitiş okunamadı
+  assert.equal(by.LIPITOR.durum, 'yok');
+  assert.ok(by.LIPITOR.uyari);
+  assert.equal(by.PANTPAS.durum, 'yok');
+  assert.ok(!by.PANTPAS.uyari);
+  assert.equal(by.BILINMEYEN.durum, 'bilinmiyor');
+  // Kombinasyonda tek bileşen yetmez
+  assert.equal(R.raporKontrol([{ ad: 'X', etken: 'valsartan, amlodipin', raporlu: true }], raporlar, { today: t })[0].durum, 'yok');
 });

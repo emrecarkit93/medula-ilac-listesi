@@ -13,7 +13,6 @@
     // Listelenen hastanın adını ve T.C. numarasını hasta rehberine kaydet.
     rehberKaydet: true,
     // İlacın kullanım bilgisini (aç/tok) listeye yaz.
-    kullanimYaz: true,
     // Bugün dahil kaç iş günü içinde yazılabilecek ilaçlar listeye girer.
     isGunuSayisi: 4,
     // Raporlu ilaçlarda "verilebileceği tarih"ten kaç gün önce yazılabilir.

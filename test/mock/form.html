@@ -1,8 +1,8 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Reçete Giriş</title>
 <style>body{font-family:Arial;font-size:12px}td{padding:3px}.btn{padding:2px 10px}table.grid{min-width:1300px}</style></head><body>
 <form id="f" action="form.html" method="get">
-<table border="0">
-  <tr><td></td><td><input type="button" class="btn" value="Rapor"> <input type="button" class="btn" value="İlaç" onclick="document.getElementById('islem').value='ilac';document.getElementById('f').submit()"> <input type="button" class="btn" value="Reçete"></td></tr>
+<table border="0" id="giris">
+  <tr><td></td><td><input type="button" class="btn" value="Rapor" onclick="document.getElementById('islem').value='rapor';document.getElementById('f').submit()"> <input type="button" class="btn" value="İlaç" onclick="document.getElementById('islem').value='ilac';document.getElementById('f').submit()"> <input type="button" class="btn" value="Reçete"></td></tr>
   <tr><td class="lbl">Reçete Sahibi T.C. :</td><td><input type="text" name="tc" id="form1:tcNo" size="15"></td></tr>
   <tr><td>Doktor T.C. :</td><td><input type="text" name="dr"></td></tr>
 </table>
@@ -11,12 +11,29 @@
 <div id="sonuc"></div>
 <script>
 const q = new URLSearchParams(location.search);
+if (q.get('islem')) {
+  document.getElementById('giris').style.display = 'none';
+  document.body.insertAdjacentHTML('afterbegin', '<input type="button" value="Geri Dön" style="position:absolute;top:6px;right:12px" onclick="location=\'form.html\'">');
+}
+if (q.get('islem') === 'rapor' && q.get('tc')) {
+  const raporlar = [
+    ['548424521', '1234/2026', '10/02/2026', '10/02/2026', '10/02/2027', 'ANKARA EĞİTİM ARAŞTIRMA HASTANESİ'],
+    ['556113617', '2201/2026', '30/09/2026', '30/09/2026', '30/09/2027', 'ANKARA ŞEHİR HASTANESİ'],
+    ['401122334', '0099/2025', '01/06/2025', '01/06/2025', '01/06/2026', 'DEVLET HASTANESİ']
+  ];
+  setTimeout(() => {
+    let h = '<div style="background:#5a6e8c;color:#fff;padding:4px">Hasta Rapor Listesi</div><table border="1" cellspacing="0"><tr><th>Rapor Takip No</th><th>Rapor No</th><th>Rapor Tarihi</th><th>Başlangıç Tarihi</th><th>Bitiş Tarihi</th><th>Tesis</th><th></th></tr>';
+    for (const r of raporlar) h += '<tr>' + r.map(c => '<td>' + c + '</td>').join('') +
+      '<td><input type="button" value="Görüntüle" onclick="location=\'rapor.html?no=' + r[0] + '&tc=' + q.get('tc') + '\'"></td></tr>';
+    document.getElementById('sonuc').innerHTML = h + '</table>';
+  }, 600);
+}
 if (q.get('islem') === 'ilac' && q.get('tc')) {
   document.querySelector('[name=tc]').value = q.get('tc');
   const rows = [
-    ['3SJ92XV','BELOC ZOK 50 MG.20 TB. (BETA BLOKOR) (8699786030367)','15/12/2026','15/12/2026','02/04/2027','5','Günde<br>1 x 1.0','04.02 -<br>548424521'],
+    ['3SJ92XV','BELOC ZOK 50 MG.20 TB. (BETA BLOKOR) (8699786030367)','15/09/2026','15/09/2026','28/12/2026','5','Günde<br>1 x 1.0','04.02 -<br>548424521'],
     ['3QLHY9I','CO-DIOVAN 320 25 MG 28 FILM TABLET (ARB+DIURETIK) (8699504091243)','01/10/2026','01/10/2026','29/01/2027','4','Günde<br>1 x 1.0','04.05 -<br>556113617'],
-    ['3QLHY9I','PLAVIX 75 MG 28 FTB (8699809097698)','01/10/2026','01/10/2026','29/01/2027','4','Günde<br>1 x 1.0','04.02.1 -<br>548424521'],
+    ['3QLHY9I','PLAVIX 75 MG 28 FTB (8699809097698)','01/10/2026','01/10/2026','20/12/2026','4','Günde<br>1 x 1.0','04.02.1 -<br>548424521'],
     ['3QLHY9I','EZEROS 10/10 MG 28 FILM KAPLI TABLET (8699976090652)','01/10/2026','01/10/2026','29/01/2027','4','Günde<br>1 x 1.0','04.02 -<br>494319179'],
     ['3QLHY9I','TRENTAL CR 600 MG.20 FILM TB. (8699532151234)','01/10/2026','01/10/2026','09/01/2027','5','Günde<br>1 x 1.0','04.04 -<br>550720044'],
     ['3QAAA11','PANTPAS 40 MG 30 ENTERIK KAPLI TB (8682758040037)','01/11/2026','01/11/2026','17/12/2026','1','Günde<br>1 x 1.0',''],

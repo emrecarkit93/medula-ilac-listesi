@@ -56,11 +56,6 @@
         </div>
 
         <h3>Listeye girenler <span id="adet" class="rozet"></span></h3>
-        <datalist id="kullanimSecenek">
-          <option value="Aç karnına"><option value="Tok karnına"><option value="Yemekle birlikte">
-          <option value="Aç veya tok karnına"><option value="Sabah aç karnına"><option value="Yemekten 30 dk önce">
-          <option value="Yemekten sonra"><option value="Akşam yatarken">
-        </datalist>
         <table class="liste">
           <thead><tr><th>İlaç</th><th>Verilebileceği / Raporlu giriş</th><th>Doz</th><th>Kutu</th><th></th></tr></thead>
           <tbody id="girenler"></tbody>
@@ -75,6 +70,13 @@
           <button id="klasor" class="gizli">Dosyayı göster</button>
         </div>
         <p id="kayitYolu" class="ipucu"></p>
+        <button id="raporKontrol" class="rapor-buton" title="Medula'da hastanın raporlarını açar ve listedeki ilaçların etken maddelerini kontrol eder">Rapor Kontrol</button>
+        <div id="raporSonuc" class="kart rapor-sonuc gizli">
+          <h3>Rapor kontrolü</h3>
+          <p id="raporDurum" class="durum"></p>
+          <ul id="raporListe" class="rapor-liste"></ul>
+          <p id="raporOzet" class="ipucu"></p>
+        </div>
 
         <details>
           <summary>Listeye girmeyenler <span id="disAdet" class="rozet gri"></span></summary>
@@ -101,7 +103,6 @@
         <h3>İlaç bilgileri</h3>
         <p class="ipucu">Etken madde ve ATC kodu, ilacın barkodundan bulunur. Kaynak:</p>
         <p id="ilacKaynak" class="ipucu"></p>
-        <label class="onay"><input type="checkbox" data-ayar="kullanimYaz"> Kullanım bilgisini (aç/tok) listeye yaz</label>
         <p class="ipucu">Kullanım bilgisini listedeki her ilacın altındaki kutuya bir kez yazın. Program bilgiyi etken maddeye göre saklar.</p>
       </div>
 

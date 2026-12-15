@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
 
-  // T.C. numarasını "Reçete Sahibi T.C." alanına yazar ve "İlaç" butonuna basar.
+  // T.C. numarasını "Reçete Sahibi T.C." alanına yazar ve "İlaç" (veya cfg.buton, ör. "RAPOR") butonuna basar.
   function pageFill(tc, cfg) {
     cfg = cfg || {};
     const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
@@ -44,13 +44,15 @@
     if (!input) return { ok: false };
 
     // "İlaç" butonu: tam metni İLAÇ olan, tercihen T.C. alanının üstündeki en yakın buton.
+    const hedef = cfg.buton || 'ILAC';
     let btn = null;
-    if (cfg.ilacSecici) btn = document.querySelector(cfg.ilacSecici);
+    const secici = hedef === 'ILAC' ? cfg.ilacSecici : cfg.butonSecici;
+    if (secici) btn = document.querySelector(secici);
     if (!btn) {
       const ir = input.getBoundingClientRect();
       const cands = [...document.querySelectorAll('button,input[type=button],input[type=submit],input[type=image],a,[role=button],[onclick]')]
         .filter(visible)
-        .filter(el => norm(el.value || el.textContent || el.title || el.alt).replace(/[^A-Z]/g, '') === 'ILAC')
+        .filter(el => norm(el.value || el.textContent || el.title || el.alt).replace(/[^A-Z]/g, '') === hedef)
         .map(el => {
           const r = el.getBoundingClientRect();
           const above = r.bottom <= ir.top + 4;
@@ -142,6 +144,8 @@
       ilacButonlari: [...document.querySelectorAll('button,input[type=button],input[type=submit],a')]
         .filter(el => norm(el.value || el.textContent).replace(/[^A-Z]/g, '') === 'ILAC')
         .map(el => el.outerHTML.slice(0, 200)),
+      butonlar: [...document.querySelectorAll('button,input[type=button],input[type=submit],input[type=image],a')]
+        .map(el => clean(el.value || el.textContent || el.title || el.alt)).filter(t => t && t.length < 40).slice(0, 60),
       tablolar: all.slice(0, 40).map(t => mask(clean(t.rows[0] ? t.rows[0].textContent : '').slice(0, 160))).filter(Boolean),
       ilacTablolari: tables.map(t => ({ basliklar: t.headers, ornek: t.rows.slice(0, 3).map(r => r.map(mask)) }))
     };
@@ -218,7 +222,152 @@
     return true;
   }
 
-  const api = { pageFill, pageRead, pageEkSutun, pageGiris };
+
+  // Metni verilen butonlardan birine basar (ör. GERIDON). Birden çok varsa sağ üst köşedekini seçer.
+  function pageButon(metinler) {
+    const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+    const harf = s => String(s || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase().replace(/[^A-Z]/g, '');
+    const visible = el => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
+    const list = [...document.querySelectorAll('button,input[type=button],input[type=submit],input[type=image],a,[role=button],[onclick]')]
+      .filter(visible)
+      .filter(el => metinler.includes(harf(el.value || el.textContent || el.title || el.alt)))
+      .map(el => ({ el, r: el.getBoundingClientRect() }))
+      .sort((a, b) => (Math.round(a.r.top / 40) - Math.round(b.r.top / 40)) || (b.r.right - a.r.right));
+    if (!list.length) return { ok: false };
+    setTimeout(() => list[0].el.click(), 100);
+    return { ok: true, metin: (list[0].el.value || list[0].el.textContent || '').trim() };
+  }
+
+  // Rapor ekranları. islem: 'liste' (rapor listesini oku), 'ac' (i. raporu aç), 'detay' (açık raporu oku).
+  function pageRapor(islem, i) {
+    const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+    const norm = s => String(s || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase().replace(/\s+/g, ' ').trim();
+    const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+    const visible = el => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
+    const metin = el => {
+      const parts = [clean(el.innerText !== undefined ? el.innerText : el.textContent)];
+      el.querySelectorAll('input,select,textarea').forEach(x => { if (!/^(hidden|button|submit|image|radio|checkbox)$/.test(x.type) && x.value) parts.push(x.value); });
+      return clean(parts.filter(Boolean).join(' '));
+    };
+    const tarih = s => { const m = String(s || '').match(/\d{1,2}[./-]\d{1,2}[./-]\d{4}/); return m ? m[0] : ''; };
+    const bodyText = () => norm(document.body ? document.body.innerText : '');
+
+    // Başlık satırı ilk 3 satırda olan tablolar
+    function tablolar(test) {
+      const out = [];
+      for (const table of document.querySelectorAll('table')) {
+        const rows = [...table.rows];
+        for (let h = 0; h < Math.min(3, rows.length); h++) {
+          if (rows[h].querySelector('table') || rows[h].cells.length < 2) continue;
+          const basliklar = [...rows[h].cells].map(c => norm(c.textContent));
+          if (test(basliklar)) {
+            const veri = rows.slice(h + 1).filter(r => !r.querySelector('table') && r.cells.length >= Math.max(2, basliklar.length / 2) && clean(r.textContent));
+            out.push({ table, basliklar, veri });
+            break;
+          }
+        }
+      }
+      return out;
+    }
+    const sutun = (b, rx) => b.findIndex(x => rx.test(x));
+
+    function listeTablosu() {
+      // Etiket tablolarını (Bitiş Tarihi : ...) dışarıda bırak: başlıkta ":" olmamalı, bitiş sütununda tarih olmalı.
+      const t = tablolar(b => b.some(x => /BITIS/.test(x)) && b.some(x => /RAPOR|TAKIP|BASLANGIC/.test(x)) &&
+          !b.some(x => /^(ETKIN|ETKEN) MADDE/.test(x)) && !b.some(x => x === ':'))
+        .filter(t => { const k = t.basliklar.findIndex(x => /BITIS/.test(x)); return t.veri.some(r => r.cells[k] && /\d{1,2}[./-]\d{1,2}[./-]\d{4}/.test(r.cells[k].textContent)); })
+        .sort((a, b) => b.veri.length - a.veri.length);
+      return t[0] || null;
+    }
+
+    if (islem === 'liste') {
+      const lt = listeTablosu();
+      const yok = /(RAPOR(U)? (KAYDI )?BULUNAMADI|KAYIT BULUNAMADI|RAPORU (BULUNMAMAKTADIR|YOKTUR)|RAPOR YOK)/.test(bodyText());
+      if (!lt) return { tablo: false, yok };
+      const b = lt.basliklar;
+      const iTakip = sutun(b, /TAKIP/), iNo = sutun(b, /RAPOR ?NO|^NO$/), iBas = sutun(b, /BASLANGIC/), iBit = sutun(b, /BITIS/);
+      const iEtken = sutun(b, /(ETKIN|ETKEN) MADDE/);
+      const satirlar = lt.veri.map((r, k) => {
+        const c = [...r.cells].map(metin);
+        return {
+          i: k, hucreler: c.slice(0, 12),
+          takip: iTakip >= 0 ? (c[iTakip] || '').replace(/\D/g, '') : '',
+          no: iNo >= 0 ? c[iNo] || '' : '',
+          baslangic: iBas >= 0 ? tarih(c[iBas]) : '',
+          bitis: iBit >= 0 ? tarih(c[iBit]) : '',
+          etkenler: iEtken >= 0 ? [c[iEtken]].filter(Boolean) : []
+        };
+      });
+      return { tablo: true, basliklar: b, satirlar, etkenSutunu: iEtken >= 0 };
+    }
+
+    if (islem === 'ac') {
+      const lt = listeTablosu();
+      if (!lt || !lt.veri[i]) return { ok: false };
+      const r = lt.veri[i];
+      const tik = el => { el.scrollIntoView({ block: 'center' }); setTimeout(() => el.click(), 100); };
+      const tiklanir = [...r.querySelectorAll('a,button,input[type=button],input[type=submit],input[type=image],img[onclick],[onclick]')].filter(visible);
+      const tercih = tiklanir.find(el => /GOSTER|GORUNTULE|DETAY|INCELE|^AC$|SEC|BAK|ACIKLAMA/.test(norm(el.value || el.textContent || el.title || el.alt)));
+      if (tercih || tiklanir.length) { tik(tercih || tiklanir[0]); return { ok: true, yol: 'buton' }; }
+      const secim = r.querySelector('input[type=radio],input[type=checkbox]');
+      if (secim) {
+        secim.click();
+        const dis = [...document.querySelectorAll('button,input[type=button],input[type=submit],a')].filter(visible)
+          .find(el => !lt.table.contains(el) && /RAPOR ?(GOSTER|GORUNTULE|DETAY)|GOSTER|GORUNTULE|DETAY|INCELE/.test(norm(el.value || el.textContent)));
+        if (dis) { tik(dis); return { ok: true, yol: 'secim' }; }
+        return { ok: false, yol: 'secim-buton-yok' };
+      }
+      const hucre = r.cells[1] || r.cells[0];
+      hucre.click();
+      hucre.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      return { ok: true, yol: 'satir' };
+    }
+
+    if (islem === 'detay') {
+      const et = tablolar(b => b.some(x => /(ETKIN|ETKEN) MADDE/.test(x)));
+      const etkenler = [];
+      for (const t of et) {
+        const iAd = (() => {
+          const a = sutun(t.basliklar, /(ETKIN|ETKEN) MADDE ?(ADI)?$/);
+          return a >= 0 ? a : sutun(t.basliklar, /(ETKIN|ETKEN) MADDE/);
+        })();
+        for (const r of t.veri) {
+          const c = [...r.cells].map(metin);
+          const v = iAd >= 0 && c[iAd] ? c[iAd] : c.join(' ');
+          if (v) etkenler.push(v);
+        }
+      }
+      // Etiketli alanlar (Bitiş Tarihi : 10/02/2027 gibi)
+      const alan = rx => {
+        const labs = [...document.querySelectorAll('td,th,label,span,b,strong,div,font')]
+          .filter(el => { const t = norm(el.textContent); return t.length < 50 && rx.test(t); })
+          .sort((a, b) => a.textContent.length - b.textContent.length);
+        for (const lab of labs) {
+          const inline = clean(lab.textContent).match(/:\s*(.+)$/);
+          if (inline && inline[1].replace(/[:\s]/g, '')) return inline[1];
+          for (let sib = (lab.closest('td,th') || lab).nextElementSibling; sib; sib = sib.nextElementSibling) {
+            const v = metin(sib).replace(/^[:\s]+/, '');
+            if (v) return v;
+          }
+        }
+        return '';
+      };
+      const txt = bodyText();
+      const varMi = etkenler.length > 0 || /(ETKIN|ETKEN) MADDE/.test(txt);
+      if (!varMi) return { var: false };
+      const bitis = tarih(alan(/BITIS TARIHI|RAPOR BITIS/));
+      const baslangic = tarih(alan(/BASLANGIC TARIHI|RAPOR BASLANGIC/));
+      const takip = alan(/RAPOR TAKIP NO|TAKIP NO/).replace(/\D/g, '');
+      const no = alan(/^RAPOR NO/);
+      let h = 0;
+      const sig = JSON.stringify([etkenler, bitis, takip, no, txt.length]);
+      for (let k = 0; k < sig.length; k++) h = (h * 31 + sig.charCodeAt(k)) | 0;
+      return { var: true, etkenler, bitis, baslangic, takip, no, metin: etkenler.length ? '' : txt.slice(0, 20000), imza: h, listeVar: !!listeTablosu() };
+    }
+    return null;
+  }
+
+  const api = { pageFill, pageRead, pageEkSutun, pageGiris, pageButon, pageRapor };
   root.MedulaPage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

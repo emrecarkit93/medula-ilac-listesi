@@ -212,7 +212,7 @@
     const doz = parseDose(d.dozText, d.periyotText);
     const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText);
     const out = {
-      ad: d.ad, etken: d.etken || '', atc: d.atc || '', kullanim: d.kullanim || '', kullanimKaynak: d.kullanimKaynak || '', prospektus: d.prospektus || null, raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
+      ad: d.ad, etken: d.etken || '', atc: d.atc || '', raporTakip: (String(d.raporText || '').match(/\d{6,}/) || [''])[0], raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
       surekli: false, gun: null, doz, kutuBoyu, kutu: null, uyarilar: [], neden: null
     };
     if (d.raporlu == null) out.uyarilar.push('Rapor sütunu okunamadı, raporsuz kabul edildi');
@@ -266,7 +266,6 @@
     const lines = [`${trUpper(hasta) || 'HASTA'} - İLAÇ LİSTESİ (${fmt(tarih)})`];
     for (const it of items) {
       let l = `${it.ad} - ${it.kutu == null ? '?' : it.kutu} kutu - ${it.doz ? it.doz.etiket : 'Doz ?'}`;
-      if (s.kullanimYaz && it.kullanim) l += ` - ${it.kullanim}`;
       const show = s.tarihGoster === 'her-zaman' || (s.tarihGoster === 'gelecek' && it.efektif && it.efektif > tarih);
       if (show && it.efektif) l += ` - (${fmt(it.efektif)})`;
       lines.push(l);
@@ -308,10 +307,90 @@
     return true;
   }
 
+  // ---------- Rapor kontrolü: ilacın etken maddesi raporda var mı ----------
+  // Yazım farklarını giderir (clopidogrel = KLOPIDOGREL, hydrochlorothiazide = HIDROKLOROTIYAZID).
+  function fonetik(w) {
+    let t = norm(w).replace(/[^A-Z]/g, '');
+    t = t.replace(/PH/g, 'F').replace(/TH/g, 'T').replace(/CH/g, 'K').replace(/QU/g, 'KV').replace(/X/g, 'KS')
+      .replace(/C/g, 'K').replace(/Y/g, 'I').replace(/Z/g, 'S').replace(/W/g, 'V').replace(/(.)\1+/g, '$1');
+    if (t.length > 5) t = t.replace(/E$/, '');
+    return t;
+  }
+  const TUZ = new Set(['HIDROKLORUR', 'HKL', 'HIDROBROMUR', 'SODIUM', 'POTASIUM', 'MAGNESIUM', 'KALSIUM', 'FUMARAT', 'HEMIFUMARAT',
+    'MALEAT', 'BESILAT', 'MESILAT', 'TARTARAT', 'SUKSINAT', 'SUKINAT', 'SITRAT', 'KITRAT', 'ASETAT', 'AKETAT', 'FOSFAT', 'SULFAT',
+    'BISULFAT', 'HIDROJENSULFAT', 'MONOHIDRAT', 'DIHIDRAT', 'TRIHIDRAT', 'SESKIHIDRAT', 'SESKUIHIDRAT', 'HEMIHIDRAT', 'HIDRAT',
+    'ANHIDR', 'ANHIDRAT', 'ANHIDRIT', 'ASIT', 'AKID', 'BROMUR', 'KLORUR', 'NITRAT', 'LAKTAT', 'GLUKONAT', 'PROPIONAT',
+    'DIPROPIONAT', 'SILEKSETIL', 'MEDOKSOMIL', 'DISOPROKSIL', 'ERBUMIN', 'TOSILAT', 'OKSALAT', 'HIDROKSIT', 'KARBONAT',
+    'TABLET', 'KAPSUL', 'ORAL', 'FORM', 'KOMBINASION', 'KOMBINASIONS', 'KOMBINATIONS', 'EKSKL', 'BASKA', 'DIGER']);
+  // Etken maddeyi bileşenlerine ayırır; her bileşen için asıl kelimeler (tuz adları hariç).
+  function etkenParcalari(etken) {
+    return norm(etken).split(/\s*(?:[,+\/;]|\bVE\b|\bAND\b|\bILE\b)\s*/).map(p => {
+      const kel = p.split(/[^A-Z]+/).map(fonetik).filter(k => k.length >= 4);
+      const asil = kel.filter(k => !TUZ.has(k));
+      return asil.length ? asil : kel;
+    }).filter(p => p.length);
+  }
+  const kelimeEs = (a, b) => a === b || (Math.min(a.length, b.length) >= 6 && (a.startsWith(b) || b.startsWith(a)));
+  function raporKelimeleri(r) {
+    const kaynak = (r.etkenler && r.etkenler.length ? r.etkenler.join(' ') : (r.metin || ''));
+    return [...new Set(norm(kaynak).split(/[^A-Z]+/).map(fonetik).filter(k => k.length >= 4))];
+  }
+  function raporIceriyor(r, parcalar, kelimeler) {
+    kelimeler = kelimeler || raporKelimeleri(r);
+    return parcalar.length > 0 && parcalar.every(p => p.some(k => kelimeler.some(x => kelimeEs(k, x))));
+  }
+
+  // drugs: listeye girenler; raporlar: [{no, takip, baslangic, bitis, etkenler, metin}]
+  function raporKontrol(drugs, raporlar, opt) {
+    opt = opt || {};
+    const t = opt.today || today();
+    const ay = opt.ay == null ? 3 : opt.ay;
+    const sinir = addMonths(t, ay);
+    const rs = (raporlar || []).map(r => ({ ...r, bitisT: parseDate(r.bitis), basT: parseDate(r.baslangic), kel: raporKelimeleri(r) }));
+    return drugs.map(d => {
+      const out = { ad: d.ad, etken: d.etken || '', raporlu: !!d.raporlu, durum: 'yok', raporlar: [], bitis: null, kalanGun: null, not: '', uyari: false };
+      const parcalar = etkenParcalari(d.etken || '');
+      if (!parcalar.length) {
+        out.durum = 'bilinmiyor';
+        out.not = 'Etken madde bilinmiyor, raporu elle kontrol edin.';
+        out.uyari = true;
+        return out;
+      }
+      const es = rs.filter(r => raporIceriyor(r, parcalar, r.kel));
+      out.raporlar = es.map(r => ({ no: r.takip || r.no || '', bitis: r.bitisT ? fmt(r.bitisT) : (r.bitis || '') }));
+      if (!es.length) {
+        out.not = d.raporlu ? `Etken madde (${d.etken}) hastanın raporlarında bulunamadı.` : 'Raporda yok (raporsuz ilaç).';
+        out.uyari = !!d.raporlu;
+        return out;
+      }
+      out.durum = 'var';
+      // En geç biten rapor esas alınır
+      const tarihli = es.filter(r => r.bitisT).sort((a, b) => b.bitisT - a.bitisT);
+      const r = tarihli[0] || es[0];
+      const no = r.takip || r.no ? ` (rapor ${r.takip || r.no})` : '';
+      if (!r.bitisT) { out.not = `Raporda var${no}. Bitiş tarihi okunamadı.`; return out; }
+      out.bitis = r.bitisT;
+      out.kalanGun = Math.round((r.bitisT - t) / DAY);
+      if (r.bitisT < t) {
+        out.durum = 'bitmis';
+        out.not = `Raporun süresi dolmuş${no}: bitiş ${fmt(r.bitisT)}. Rapor yenilenmeli.`;
+        out.uyari = true;
+      } else if (r.bitisT < sinir) {
+        out.durum = 'az';
+        out.not = `Raporun bitimine ${out.kalanGun} gün kaldı${no}: bitiş ${fmt(r.bitisT)}. Rapor yenilenmeli.`;
+        out.uyari = true;
+      } else {
+        out.not = `Raporda var${no}, bitiş ${fmt(r.bitisT)}.`;
+      }
+      return out;
+    });
+  }
+
   const api = {
     norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
     workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, evaluate,
-    formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI
+    formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
+    fonetik, etkenParcalari, raporIceriyor, raporKontrol
   };
   root.MedulaRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

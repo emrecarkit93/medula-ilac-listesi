@@ -38,20 +38,8 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(4500);
   console.log('DURUM:', await win.textContent('#durum'));
   console.log('ETKEN MADDELER:', JSON.stringify(await win.$$eval('#girenler .etken', e => e.map(x => x.textContent))));
-  console.log('PROSPEKTÜS (önce):', JSON.stringify(await win.$$eval('#girenler input.kullanim', e => e.map(x => x.value))),
-    JSON.stringify(await win.$$eval('#girenler details.prospektus div', e => e.map(x => x.textContent.slice(0, 90)))));
-  if (process.env.EKRAN) {
-    await win.click('#girenler details.prospektus summary >> nth=1');
-    await win.waitForTimeout(300);
-    await (await win.$('#girenler')).screenshot({ path: process.env.EKRAN });
-  }
-  await win.fill('#girenler input.kullanim >> nth=0', 'Sabah aç karnına');
-  await win.press('#girenler input.kullanim >> nth=0', 'Tab');
-  await win.waitForTimeout(500);
+  console.log('AÇ/TOK KUTUSU VAR MI:', !!(await win.$('#girenler input.kullanim')));
   console.log('--- ÇIKTI ---\n' + await win.textContent('#cikti'));
-  const kp = require('path').join(process.env.HOME, '.config', 'Medula Ilac Listesi', 'kullanim.json');
-  console.log('KULLANIM KAYDI:', require('fs').readFileSync(kp, 'utf8').replace(/\s+/g, ' '));
-  console.log('GERİ DÖN BUTONU:', JSON.stringify(await win.$$eval('#girenler button.baglanti', e => e.map(x => x.textContent))));
   const girmeyen = await win.$$eval('#girmeyenler tr', trs => trs.map(t => [...t.cells].slice(0, 2).map(c => c.textContent).join(' => ')));
   console.log('--- GİRMEYENLER ---\n' + girmeyen.join('\n'));
 
@@ -87,6 +75,22 @@ const { _electron: electron } = require('playwright-core');
   // 3) Medula tablosundaki yeni sütun
   const sutun = await medulaJs(`[...document.querySelectorAll('.mil-ek')].map(c => c.innerText.replace(/\\n/g, ' '))`);
   console.log('EKLENEN SÜTUN:', JSON.stringify(sutun));
+
+  // 4) Rapor Kontrol: Geri Dön > Rapor > raporları aç > etken madde ve bitiş tarihi
+  await win.click('#raporKontrol');
+  await win.waitForFunction(() => document.getElementById('raporOzet').textContent.length > 0 || /bulunamad|okunamad|hata/i.test(document.getElementById('raporDurum').textContent), null, { timeout: 90000 });
+  console.log('RAPOR DURUM:', await win.textContent('#raporDurum'));
+  console.log('RAPOR SONUÇ:\n' + (await win.$$eval('#raporListe li', ls => ls.map(l => '  ' + l.innerText.replace(/\n/g, ' | ')))).join('\n'));
+  console.log('RAPOR ÖZET:', await win.textContent('#raporOzet'));
+  console.log('SATIR NOTLARI:', JSON.stringify(await win.$$eval('#girenler .rapor-not', e => e.map(x => x.textContent))));
+  console.log('MEDULA ADRESİ:', (await medulaJs('location.pathname + location.search')));
+  if (process.env.EKRAN) await (await win.$('#raporSonuc')).screenshot({ path: process.env.EKRAN });
+  // Rapor ekranındayken yeni liste: program önce "Geri Dön" ile T.C. ekranına dönmeli
+  await win.fill('#tc', '10000000146');
+  await win.click('#listele');
+  await win.waitForTimeout(1000);
+  await win.waitForFunction(() => !document.getElementById('listele').disabled, null, { timeout: 40000 });
+  console.log('RAPOR SONRASI LİSTE:', await win.textContent('#durum'), '| satır:', (await win.$$('#girenler tr')).length);
 
   const png = await app.evaluate(async ({ webContents }) => {
     const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));

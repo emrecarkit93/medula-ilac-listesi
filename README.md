@@ -35,7 +35,7 @@ Rehber yalnız bu bilgisayarda ve şifreli saklanır. Program TEBEOS veritabanı
 
 Güvenlik kontrolü: Medula sayfasında T.C. numarasının ilk 8 hanesi görünür. Program bunu yazdığınız numara ile karşılaştırır. Numaralar tutmazsa kırmızı bir uyarı gösterir ve adı rehbere kaydetmez.
 
-## İlaç bilgileri: etken madde ve kullanım
+## İlaç bilgileri: etken madde
 
 Program, ilaçların etken maddesini ve ATC kodunu kendi veritabanından bulur. Veritabanı iki resmi listeden hazırlandı:
 
@@ -46,13 +46,28 @@ Program ilacı Medula'daki barkoddan bulur. Etken madde ve ATC kodu, listede ila
 
 Program ilacın grubunu (antibiyotik, ağrı kesici, kas gevşetici, mide koruyucu) önce ATC koduna göre bulur. ATC kodu yoksa ilacın adına bakar.
 
-**Kullanım bilgisi (aç / tok karnına):** Her ilacın altında bir kullanım kutusu var. Bilgi liste satırında doz bilgisinden sonra yazılır. Bunu Ayarlar > İlaç bilgileri bölümünden kapatabilirsiniz.
+## Rapor Kontrol
 
-- **Prospektüsten gelen bilgi:** Program, TİTCK'nın yayımladığı kullanma talimatlarından (prospektüs) aç / tok bilgisini çıkardı. Bu bilgi kutuda kendiliğinden görünür. Altında "Prospektüsten, kontrol edin" yazar. Bu yazıya tıklayın. Program bilginin alındığı ürünü ve prospektüsteki cümleyi gösterir.
-- **Sizin yazdığınız bilgi:** Kutuya bilgiyi bir kez yazın, ör. "Sabah aç karnına". Program bilgiyi etken maddeye göre kaydeder. Aynı etken maddeli bütün ilaçlarda bu bilgi çıkar. Sizin bilginiz prospektüs bilgisinden önce gelir. Prospektüs bilgisine geri dönmek için kutunun altındaki "Prospektüs bilgisine dön" yazısına tıklayın.
-- Kutuyu boşaltırsanız o etken madde için kullanım yazılmaz.
+Liste hazır olunca, siyah liste bölümünün altındaki **Rapor Kontrol** butonuna basın. Program şunları yapar:
 
-Uyarı: Prospektüs bilgisi bir bilgisayar programı ile çıkarıldı. Bazı ilaçlarda yanlış veya eksik olabilir. Hastaya söylemeden önce kontrol edin.
+1. Medula'da sağ üstteki "Geri Dön" butonuna basar.
+2. Hastanın T.C. numarasını yazar ve "Rapor" butonuna basar.
+3. Ekrandaki raporları tek tek açar. Her raporun etken maddelerini ve bitiş tarihini okur.
+4. Listedeki her ilacın etken maddesini raporlarda arar.
+
+Sonuç, butonun altında ve ilaç tablosunda ilacın altında görünür:
+
+- **Raporda var:** rapor numarası ve bitiş tarihi yazar.
+- **Raporun bitimine 3 aydan az kaldı:** kırmızı not çıkar, ör. "Raporun bitimine 57 gün kaldı: bitiş 10.02.2027. Rapor yenilenmeli."
+- **Raporun süresi dolmuş:** kırmızı not çıkar.
+- **Raporlu ilacın etken maddesi raporlarda yok:** kırmızı not çıkar.
+- **Raporsuz ilaç raporda yok:** yalnız bilgi olarak yazar.
+
+Program etken madde yazım farklarını dikkate alır (ör. "clopidogrel" ve "KLOPİDOGREL"). Kombine ilaçlarda bütün etken maddeler raporda olmalı.
+
+Kontrolden sonra Medula rapor ekranında kalır. Yeni bir liste yaptığınızda program "Geri Dön" butonuna kendisi basar ve T.C. ekranına döner.
+
+Program rapor ekranlarını okuyamazsa butonun altında hata yazar. Bu durumda rapor ekranını açık bırakın. Sonra Ayarlar > İleri düzey > "Tanı bilgisini kopyala" butonuna basın ve metni geliştiriciye gönderin.
 
 ## Raporlu Reçete Giriş Tarihi sütunu
 
@@ -108,10 +123,8 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 ```
 HASTA ADI - İLAÇ LİSTESİ (tarih)
-İLAÇ ADI - N kutu - Günde AxB - Kullanım
+İLAÇ ADI - N kutu - Günde AxB
 ```
-
-Kullanım bilgisi yalnız kutuya yazdığınız ilaçlarda görünür.
 
 Yazılma tarihi bugünden sonra olan ilaçlarda satırın sonuna o tarih eklenir. Bunu Ayarlar sekmesinden değiştirebilirsiniz.
 
@@ -138,7 +151,7 @@ Program, Medula ekranını görmeden yazıldı. Alan, buton ve sütun adlarını
 
 ## Gizlilik
 
-Program hiçbir veriyi internete göndermez. İlaç ve prospektüs bilgileri programın içindedir, program bunları internetten almaz. Yalnız Medula sayfasını açar. Hasta bilgileri yalnız bu bilgisayarda kalır.
+Program hiçbir veriyi internete göndermez. İlaç bilgileri programın içindedir, program bunları internetten almaz. Yalnız Medula sayfasını açar. Hasta bilgileri yalnız bu bilgisayarda kalır.
 
 ## Geliştirici notları
 
@@ -157,14 +170,6 @@ python3 scripts/ilac_veritabani.py RUHSATLI.xlsx EK4A.xlsx "TİTCK tarihi" "SGK 
 ```
 
 Komut `data/ilaclar.json` dosyasını yeniden yazar.
-
-Prospektüs (kullanma talimatı) bilgisini yenilemek için:
-
-1. TİTCK KÜB/KT listesini `getkubktviewdatatable` adresinden 1000'erli sayfalar hâlinde indirin (`s0.json`, `s1.json` ...).
-2. `python3 -I scripts/kt_esle.py data/ilaclar.json LISTE_KLASORU secim.json` komutunu çalıştırın.
-3. `secim.json` dosyasındaki PDF'leri indirin ve `pdftotext -layout` ile metne çevirin. `urls.txt` dosyasının her satırında adresin MD5 özeti ve adres olmalı. Metin dosyasının adı da bu özettir (`ÖZET.txt`).
-4. `python3 -I scripts/kt_cikar.py secim.json urls.txt TXT_KLASORU sonuc.json` komutunu çalıştırın.
-5. `python3 -I scripts/kt_ekle.py data/ilaclar.json sonuc.json "TİTCK KÜB/KT listesi TARİH"` komutunu çalıştırın.
 
 ```bash
 npm test

@@ -248,8 +248,14 @@ async function tumCercevelerde(wc, code, sure = 3000) {
 ipcMain.handle('medula:doldur', async (_e, tc) => {
   const a = ayarlariOku();
   const code = `(${P.pageFill.toString()})(${JSON.stringify(tc)}, ${JSON.stringify({ tcSecici: a.tcSecici, ilacSecici: a.ilacSecici })})`;
-  for (const wc of tumSayfalar()) {
-    for (const r of await tumCercevelerde(wc, code)) if (r && r.ok) return r;
+  const ilk = await herSayfada(code, r => r.ok);
+  if (ilk) return ilk.r;
+  // T.C. alanı yoksa (ör. ilaç veya rapor ekranı açık) "Geri Dön" butonuna bas (en çok 3 kez)
+  for (let k = 0; k < 3; k++) {
+    const geri = await herSayfada(`(${P.pageButon.toString()})(['GERIDON','GERI'])`, r => r.ok);
+    if (!geri) return { ok: false };
+    const x = await bekleSonuc(code, r => r.ok, 6000);
+    if (x) return x.r;
   }
   return { ok: false };
 });
@@ -268,7 +274,102 @@ ipcMain.handle('medula:oku', async () => {
       for (const t of r.tables) if (!best || t.rows.length > best.rows.length) best = t;
     }
   }
-  return { table: best, hasta, tcOnEk, imza, tani };
+  // Rapor ekranları için tanı bilgisi (T.C. numaraları gizlenir)
+  const raporTani = [];
+  const gizle = x => JSON.parse(JSON.stringify(x).replace(/\d{11}/g, '***********'));
+  for (const wc of tumSayfalar()) {
+    for (const k of ['liste', 'detay']) {
+      for (const r of await tumCercevelerde(wc, `(${P.pageRapor.toString()})('${k}')`)) {
+        if (r && (r.tablo || r.var)) raporTani.push(gizle({ ekran: k, ...r, metin: r.metin ? r.metin.slice(0, 1500) : undefined }));
+      }
+    }
+  }
+  return { table: best, hasta, tcOnEk, imza, tani, raporTani };
+});
+
+// ---------- Rapor kontrolü ----------
+// Geri Dön > T.C. yaz > Rapor > raporları tek tek aç ve oku.
+async function herSayfada(code, kabul) {
+  for (const wc of tumSayfalar()) {
+    for (const r of await tumCercevelerde(wc, code)) if (r && kabul(r)) return { r, wc };
+  }
+  return null;
+}
+async function bekleSonuc(code, kabul, sure, aralik = 500) {
+  const son = Date.now() + sure;
+  for (;;) {
+    const x = await herSayfada(code, kabul);
+    if (x) return x;
+    if (Date.now() > son) return null;
+    await bekle(aralik);
+  }
+}
+let raporMesgul = false;
+ipcMain.handle('rapor:kontrol', async (e, tc) => {
+  if (raporMesgul) return { ok: false, hata: 'Rapor kontrolü zaten çalışıyor.' };
+  raporMesgul = true;
+  const durum = m => { try { e.sender.send('rapor:durum', m); } catch {} };
+  const a = ayarlariOku();
+  const liste = `(${P.pageRapor.toString()})('liste')`;
+  const detay = `(${P.pageRapor.toString()})('detay')`;
+  try {
+    // 1) Sağ üstteki "Geri Dön" butonu
+    durum('Medula: "Geri Dön" butonuna basılıyor...');
+    const geri = await herSayfada(`(${P.pageButon.toString()})(['GERIDON','GERI'])`, r => r.ok);
+    if (geri) await bekle(1500);
+
+    // 2) T.C. alanını doldur ve "Rapor" butonuna bas
+    durum('Medula: T.C. yazılıyor ve "Rapor" butonuna basılıyor...');
+    const dol = await bekleSonuc(`(${P.pageFill.toString()})(${JSON.stringify(tc)}, ${JSON.stringify({ tcSecici: a.tcSecici, buton: 'RAPOR', butonSecici: a.raporSecici })})`, r => r.ok, 12000);
+    if (!dol) return { ok: false, hata: geri ? 'Geri dönüldü ama "Reçete Sahibi T.C." alanı bulunamadı.' : '"Geri Dön" butonu ve "Reçete Sahibi T.C." alanı bulunamadı. Medula\'da T.C. ekranını açın.' };
+    if (!dol.r.buton) return { ok: false, hata: '"Rapor" butonu bulunamadı.' };
+
+    // 3) Rapor listesi
+    durum('Medula: rapor listesi bekleniyor...');
+    const l = await bekleSonuc(liste, r => r.tablo || r.yok, 20000);
+    if (!l) return { ok: false, hata: 'Rapor listesi okunamadı. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgi gönderin.' };
+    if (!l.r.tablo) return { ok: true, raporlar: [], bilgi: 'Hastanın raporu yok.' };
+    const satirlar = l.r.satirlar;
+    if (l.r.etkenSutunu) return { ok: true, raporlar: satirlar };
+
+    // 4) Raporları tek tek aç
+    const raporlar = [];
+    const enFazla = Math.min(satirlar.length, 20);
+    let onceki = null;
+    for (let i = 0; i < enFazla; i++) {
+      const s0 = satirlar[i];
+      durum(`Medula: rapor ${i + 1}/${enFazla} açılıyor${s0.takip ? ' (' + s0.takip + ')' : ''}...`);
+      const eskiPopup = new Set(popups);
+      const ac = await herSayfada(`(${P.pageRapor.toString()})('ac', ${i})`, r => r.ok);
+      if (!ac) { raporlar.push({ ...s0, okunamadi: true }); continue; }
+      const basla = Date.now();
+      const d = await bekleSonuc(detay, r => r.var && (r.imza !== onceki || Date.now() - basla > 6000), 15000);
+      if (!d) { raporlar.push({ ...s0, okunamadi: true }); }
+      else {
+        onceki = d.r.imza;
+        raporlar.push({
+          takip: d.r.takip || s0.takip, no: d.r.no || s0.no, baslangic: d.r.baslangic || s0.baslangic,
+          bitis: d.r.bitis || s0.bitis, etkenler: d.r.etkenler, metin: d.r.metin
+        });
+      }
+      if (i === enFazla - 1) break;
+      // Listeye dön: açılan pencereyi kapat, gerekirse "Geri Dön"
+      for (const w of [...popups]) if (!eskiPopup.has(w) && !w.isDestroyed()) { try { BrowserWindow.fromWebContents(w).close(); } catch {} }
+      await bekle(400);
+      if (await herSayfada(liste, r => r.tablo)) continue;
+      const g = await herSayfada(`(${P.pageButon.toString()})(['GERIDON','GERI'])`, r => r.ok);
+      if (!g && medula.webContents.navigationHistory.canGoBack()) medula.webContents.navigationHistory.goBack();
+      if (!await bekleSonuc(liste, r => r.tablo, 12000)) {
+        durum('Rapor listesine dönülemedi.');
+        break;
+      }
+    }
+    return { ok: true, raporlar };
+  } catch (err) {
+    return { ok: false, hata: 'Rapor kontrolü sırasında hata: ' + (err && err.message || err) };
+  } finally {
+    raporMesgul = false;
+  }
 });
 
 ipcMain.handle('nav:adres', () => (medula ? medula.webContents.getURL() : ''));
@@ -308,40 +409,16 @@ function ilacDbOku() {
   }
   return ilacDb;
 }
-// Eczacının girdiği kullanım bilgisi (aç/tok): etken madde -> metin
-const kullanimDosyasi = () => path.join(app.getPath('userData'), 'kullanim.json');
-function kullanimOku() { try { return JSON.parse(fs.readFileSync(kullanimDosyasi(), 'utf8')); } catch { return {}; } }
 ipcMain.handle('ilac:bilgi', (_e, barkodlar) => {
-  const db = ilacDbOku(), k = kullanimOku(), out = {};
+  const db = ilacDbOku(), out = {};
   for (const b of barkodlar || []) {
     const g = db.ilaclar[b] ? b : db.eski[b];
     const r = g && db.ilaclar[g];
-    if (!r) continue;
-    const anahtar = R.norm(r[1]);
-    // Önce eczacının girdiği bilgi, yoksa kullanma talimatından (prospektüs) çıkarılan bilgi
-    const p = (anahtar && db.kullanim && db.kullanim[anahtar]) || null;
-    const elle = !!anahtar && Object.prototype.hasOwnProperty.call(k, anahtar);
-    out[b] = {
-      ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4],
-      kullanim: elle ? k[anahtar] : (p ? p[0] : ''),
-      kullanimKaynak: elle ? 'elle' : (p ? 'prospektus' : ''),
-      prospektus: p ? { bilgi: p[0], cumle: p[1], urun: p[2] } : null,
-    };
+    if (r) out[b] = { ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4] };
   }
   return out;
 });
-ipcMain.handle('ilac:kullanimKaydet', (_e, { etken, bilgi, sil }) => {
-  const anahtar = R.norm(etken);
-  if (!anahtar) return false;
-  const k = kullanimOku();
-  // sil: eczacının bilgisini kaldır (varsa prospektüs bilgisi geri gelir).
-  // Boş metin: bu etken madde için kullanım yazılmaz.
-  if (sil) delete k[anahtar]; else k[anahtar] = String(bilgi || '').trim();
-  fs.mkdirSync(path.dirname(kullanimDosyasi()), { recursive: true });
-  fs.writeFileSync(kullanimDosyasi(), JSON.stringify(k, null, 2), 'utf8');
-  return true;
-});
-ipcMain.handle('ilac:kaynak', () => ({ ...ilacDbOku().kaynak, kayit: Object.keys(ilacDbOku().ilaclar).length, kullanimSayi: Object.keys(ilacDbOku().kullanim || {}).length }));
+ipcMain.handle('ilac:kaynak', () => ({ ...ilacDbOku().kaynak, kayit: Object.keys(ilacDbOku().ilaclar).length }));
 
 // ---------- Hasta rehberi (yalnız bu bilgisayarda, şifreli) ----------
 const rehberDosyasi = () => path.join(app.getPath('userData'), 'hasta-rehberi.dat');

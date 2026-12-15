@@ -177,12 +177,11 @@
       if (!b) continue;
       if (!d.atc) d.atc = b.atc;
       d.etken = b.etken;
-      d.kullanim = b.kullanim;
-      d.kullanimKaynak = b.kullanimKaynak;
-      d.prospektus = b.prospektus;
     }
     const res = R.evaluate(drugs, { settings: st.ayarlar, mode: mod() });
     st.sonuc = res;
+    st.rapor = null;
+    $('raporSonuc').classList.add('gizli');
     st.girenler = res.included;
     st.girmeyenler = res.excluded;
     const uyarilar = [];
@@ -213,38 +212,9 @@
       if (it.eklendi) et.append(el('span', 'etiket', 'Elle eklendi'));
       ad.append(et);
       if (it.etken) ad.append(el('div', 'etken', it.etken + (it.atc ? ' · ' + it.atc : '')));
-      if (it.etken) {
-        const k = el('input', 'kullanim');
-        k.value = it.kullanim || '';
-        k.placeholder = 'Kullanım: aç / tok ...';
-        k.title = (it.kullanim ? it.kullanim + '\n' : '') + 'Bu bilgi bu etken maddeli tüm ilaçlar için saklanır';
-        k.setAttribute('list', 'kullanimSecenek');
-        k.onchange = async () => {
-          const v = k.value.trim();
-          await api.kullanimKaydet({ etken: it.etken, bilgi: v });
-          for (const x of st.girenler.concat(st.girmeyenler)) if (x.etken === it.etken) { x.kullanim = v; x.kullanimKaynak = 'elle'; }
-          ciz();
-        };
-        ad.append(k);
-        const p = it.prospektus;
-        if (p && it.kullanimKaynak === 'prospektus') {
-          // Otomatik bilgi: eczacı kaynağı görüp kontrol edebilsin
-          const d = el('details', 'prospektus');
-          d.append(el('summary', null, 'Prospektüsten, kontrol edin'));
-          d.append(el('div', null, `${p.urun}: "${p.cumle}"`));
-          ad.append(d);
-        } else if (p && it.kullanimKaynak === 'elle') {
-          const geri = el('button', 'baglanti', 'Prospektüs bilgisine dön (' + p.bilgi + ')');
-          geri.type = 'button';
-          geri.onclick = async () => {
-            await api.kullanimKaydet({ etken: it.etken, sil: true });
-            for (const x of st.girenler.concat(st.girmeyenler)) if (x.etken === it.etken) { x.kullanim = p.bilgi; x.kullanimKaynak = 'prospektus'; }
-            ciz();
-          };
-          ad.append(geri);
-        }
-      }
       it.uyarilar.forEach(u => ad.append(el('div', 'uyari-yazi', u)));
+      const rk = st.rapor && st.rapor.find(x => x.ad === it.ad);
+      if (rk && (rk.uyari || rk.durum === 'var')) ad.append(el('div', 'rapor-not ' + (rk.uyari ? 'uyari' : 'tamam'), rk.not));
       tr.append(ad);
       const tarih = el('td', 'nowrap');
       tarih.append(el('div', it.raporlu ? 'soluk' : null, R.fmt(it.verilebilecek)));
@@ -292,6 +262,42 @@
     $('kayitYolu').textContent = '';
     $('klasor').classList.add('gizli');
   }
+
+  // ---------- Rapor kontrolü ----------
+  async function raporKontrol() {
+    const tc = st.sonTc || (tcTemizle($('tc').value).length === 11 ? tcTemizle($('tc').value) : '');
+    $('raporSonuc').classList.remove('gizli');
+    $('raporListe').textContent = '';
+    $('raporOzet').textContent = '';
+    const rd = (m, c) => { $('raporDurum').textContent = m; $('raporDurum').className = 'durum ' + (c || ''); };
+    if (!tc) { rd('Önce hastanın T.C. numarası ile listeyi yapın.', 'hata'); return; }
+    if (!st.girenler || !st.girenler.length) { rd('Listede ilaç yok.', 'uyari'); return; }
+    $('raporKontrol').disabled = true;
+    rd('Rapor kontrolü başladı...');
+    try {
+      const r = await api.raporKontrol(tc);
+      if (!r.ok) { rd(r.hata, 'hata'); return; }
+      const sonuc = R.raporKontrol(st.girenler, r.raporlar, { today: st.sonuc.today, ay: 3 });
+      st.rapor = sonuc;
+      const okunamayan = r.raporlar.filter(x => x.okunamadi).length;
+      const uyariSay = sonuc.filter(x => x.uyari).length;
+      rd(r.bilgi || (uyariSay ? `${uyariSay} ilaç için not var.` : 'Rapor kontrolü tamam. Not yok.'), uyariSay ? 'uyari' : 'tamam');
+      for (const x of sonuc) {
+        const li = el('li', x.uyari ? 'uyari' : (x.durum === 'var' ? 'tamam' : 'soluk'));
+        li.append(el('b', null, x.ad));
+        li.append(el('div', null, x.not));
+        $('raporListe').append(li);
+      }
+      $('raporOzet').textContent = `${r.raporlar.length} rapor okundu` +
+        (okunamayan ? `, ${okunamayan} rapor açılamadı` : '') + '. ' +
+        r.raporlar.filter(x => !x.okunamadi).map(x => (x.takip || x.no || 'Rapor') + (x.bitis ? ' (bitiş ' + x.bitis + ')' : '')).join(', ');
+      ciz();
+    } finally {
+      $('raporKontrol').disabled = false;
+    }
+  }
+  $('raporKontrol').onclick = raporKontrol;
+  api.onRaporDurum(m => { $('raporDurum').textContent = m; $('raporDurum').className = 'durum'; });
 
   // ---------- Olaylar ----------
   $('listele').onclick = () => listele();
@@ -374,7 +380,7 @@
 
   $('tani').onclick = async () => {
     const r = await api.oku();
-    const metin = JSON.stringify({ tarih: new Date().toISOString(), sayfalar: r.tani }, null, 2);
+    const metin = JSON.stringify({ tarih: new Date().toISOString(), sayfalar: r.tani, rapor: r.raporTani }, null, 2);
     await api.panoYaz(metin);
     $('ayarDurum').textContent = 'Tanı bilgisi panoya kopyalandı.';
     $('ayarDurum').className = 'durum tamam';
@@ -389,7 +395,7 @@
   async function kaynakGoster() {
     const k = await api.ilacKaynak();
     $('ilacKaynak').textContent = k.kayit
-      ? `${k.titck}; ${k.sgk}. Toplam ${k.kayit} ilaç.` + (k.kullanimSayi ? ` ${k.kullanimSayi} etken madde için kullanım bilgisi (${k.kt || 'TİTCK kullanma talimatları'}).` : '')
+      ? `${k.titck}; ${k.sgk}. Toplam ${k.kayit} ilaç.`
       : 'İlaç veritabanı yüklenemedi.';
   }
 

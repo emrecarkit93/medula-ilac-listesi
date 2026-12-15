@@ -122,9 +122,17 @@ details > summary { cursor: pointer; font-weight: 600; }
 #sigdir.aktif { background: #e3f4ee; border-color: var(--vurgu); color: var(--vurgu-koyu); }
 
 .liste .etken { font-size: 12px; color: var(--soluk); margin-top: 2px; }
-.liste input.kullanim { margin-top: 4px; padding: 3px 6px; font-size: 12px; }
-.liste input.kullanim:not(:placeholder-shown) { border-color: var(--vurgu); background: #f2faf7; }
-.liste details.prospektus { font-size: 11px; color: var(--soluk); margin-top: 2px; }
-.liste details.prospektus summary { cursor: pointer; }
-.liste details.prospektus div { margin-top: 2px; font-style: italic; }
-.liste button.baglanti { display: block; border: 0; background: none; padding: 0; margin-top: 2px; font-size: 11px; color: var(--vurgu); cursor: pointer; text-decoration: underline; }
+
+/* Rapor kontrolü */
+.rapor-buton { display: block; width: 100%; margin: 4px 0 12px; padding: 9px; font-weight: 600; background: #1f3b5c; color: #fff; border-color: #1f3b5c; }
+.rapor-buton:hover { background: #2b4f7a; border-color: #2b4f7a; }
+.rapor-sonuc h3 { margin-top: 0; }
+.rapor-liste { list-style: none; margin: 8px 0 0; padding: 0; }
+.rapor-liste li { padding: 6px 8px; border-left: 4px solid var(--cizgi); margin-bottom: 6px; background: #fafbfc; }
+.rapor-liste li.uyari { border-left-color: var(--hata); background: #fff4f2; }
+.rapor-liste li.tamam { border-left-color: var(--vurgu); }
+.rapor-liste li.soluk { color: var(--soluk); }
+.rapor-liste li div { font-size: 12px; margin-top: 2px; }
+.liste .rapor-not { font-size: 12px; margin-top: 4px; }
+.liste .rapor-not.uyari { color: var(--hata); font-weight: 600; }
+.liste .rapor-not.tamam { color: var(--vurgu-koyu); }
