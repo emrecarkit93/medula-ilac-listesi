@@ -318,20 +318,30 @@ ipcMain.handle('ilac:bilgi', (_e, barkodlar) => {
     const r = g && db.ilaclar[g];
     if (!r) continue;
     const anahtar = R.norm(r[1]);
-    out[b] = { ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4], kullanim: (anahtar && k[anahtar]) || '' };
+    // Önce eczacının girdiği bilgi, yoksa kullanma talimatından (prospektüs) çıkarılan bilgi
+    const p = (anahtar && db.kullanim && db.kullanim[anahtar]) || null;
+    const elle = !!anahtar && Object.prototype.hasOwnProperty.call(k, anahtar);
+    out[b] = {
+      ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4],
+      kullanim: elle ? k[anahtar] : (p ? p[0] : ''),
+      kullanimKaynak: elle ? 'elle' : (p ? 'prospektus' : ''),
+      prospektus: p ? { bilgi: p[0], cumle: p[1], urun: p[2] } : null,
+    };
   }
   return out;
 });
-ipcMain.handle('ilac:kullanimKaydet', (_e, { etken, bilgi }) => {
+ipcMain.handle('ilac:kullanimKaydet', (_e, { etken, bilgi, sil }) => {
   const anahtar = R.norm(etken);
   if (!anahtar) return false;
   const k = kullanimOku();
-  if (bilgi) k[anahtar] = String(bilgi).trim(); else delete k[anahtar];
+  // sil: eczacının bilgisini kaldır (varsa prospektüs bilgisi geri gelir).
+  // Boş metin: bu etken madde için kullanım yazılmaz.
+  if (sil) delete k[anahtar]; else k[anahtar] = String(bilgi || '').trim();
   fs.mkdirSync(path.dirname(kullanimDosyasi()), { recursive: true });
   fs.writeFileSync(kullanimDosyasi(), JSON.stringify(k, null, 2), 'utf8');
   return true;
 });
-ipcMain.handle('ilac:kaynak', () => ({ ...ilacDbOku().kaynak, kayit: Object.keys(ilacDbOku().ilaclar).length }));
+ipcMain.handle('ilac:kaynak', () => ({ ...ilacDbOku().kaynak, kayit: Object.keys(ilacDbOku().ilaclar).length, kullanimSayi: Object.keys(ilacDbOku().kullanim || {}).length }));
 
 // ---------- Hasta rehberi (yalnız bu bilgisayarda, şifreli) ----------
 const rehberDosyasi = () => path.join(app.getPath('userData'), 'hasta-rehberi.dat');

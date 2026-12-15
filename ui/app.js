@@ -178,6 +178,8 @@
       if (!d.atc) d.atc = b.atc;
       d.etken = b.etken;
       d.kullanim = b.kullanim;
+      d.kullanimKaynak = b.kullanimKaynak;
+      d.prospektus = b.prospektus;
     }
     const res = R.evaluate(drugs, { settings: st.ayarlar, mode: mod() });
     st.sonuc = res;
@@ -215,15 +217,32 @@
         const k = el('input', 'kullanim');
         k.value = it.kullanim || '';
         k.placeholder = 'Kullanım: aç / tok ...';
-        k.title = 'Bu bilgi bu etken maddeli tüm ilaçlar için saklanır';
+        k.title = (it.kullanim ? it.kullanim + '\n' : '') + 'Bu bilgi bu etken maddeli tüm ilaçlar için saklanır';
         k.setAttribute('list', 'kullanimSecenek');
         k.onchange = async () => {
           const v = k.value.trim();
           await api.kullanimKaydet({ etken: it.etken, bilgi: v });
-          for (const x of st.girenler.concat(st.girmeyenler)) if (x.etken === it.etken) x.kullanim = v;
+          for (const x of st.girenler.concat(st.girmeyenler)) if (x.etken === it.etken) { x.kullanim = v; x.kullanimKaynak = 'elle'; }
           ciz();
         };
         ad.append(k);
+        const p = it.prospektus;
+        if (p && it.kullanimKaynak === 'prospektus') {
+          // Otomatik bilgi: eczacı kaynağı görüp kontrol edebilsin
+          const d = el('details', 'prospektus');
+          d.append(el('summary', null, 'Prospektüsten, kontrol edin'));
+          d.append(el('div', null, `${p.urun}: "${p.cumle}"`));
+          ad.append(d);
+        } else if (p && it.kullanimKaynak === 'elle') {
+          const geri = el('button', 'baglanti', 'Prospektüs bilgisine dön (' + p.bilgi + ')');
+          geri.type = 'button';
+          geri.onclick = async () => {
+            await api.kullanimKaydet({ etken: it.etken, sil: true });
+            for (const x of st.girenler.concat(st.girmeyenler)) if (x.etken === it.etken) { x.kullanim = p.bilgi; x.kullanimKaynak = 'prospektus'; }
+            ciz();
+          };
+          ad.append(geri);
+        }
       }
       it.uyarilar.forEach(u => ad.append(el('div', 'uyari-yazi', u)));
       tr.append(ad);
@@ -369,7 +388,9 @@
 
   async function kaynakGoster() {
     const k = await api.ilacKaynak();
-    $('ilacKaynak').textContent = k.kayit ? `${k.titck}; ${k.sgk}. Toplam ${k.kayit} ilaç.` : 'İlaç veritabanı yüklenemedi.';
+    $('ilacKaynak').textContent = k.kayit
+      ? `${k.titck}; ${k.sgk}. Toplam ${k.kayit} ilaç.` + (k.kullanimSayi ? ` ${k.kullanimSayi} etken madde için kullanım bilgisi (${k.kt || 'TİTCK kullanma talimatları'}).` : '')
+      : 'İlaç veritabanı yüklenemedi.';
   }
 
   async function rehberSayiGoster() {

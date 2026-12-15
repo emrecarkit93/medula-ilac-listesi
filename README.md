@@ -46,7 +46,13 @@ Program ilacı Medula'daki barkoddan bulur. Etken madde ve ATC kodu, listede ila
 
 Program ilacın grubunu (antibiyotik, ağrı kesici, kas gevşetici, mide koruyucu) önce ATC koduna göre bulur. ATC kodu yoksa ilacın adına bakar.
 
-**Kullanım bilgisi (aç / tok karnına):** Her ilacın altında bir kullanım kutusu var. Kutuya bilgiyi bir kez yazın, ör. "Sabah aç karnına". Program bilgiyi etken maddeye göre kaydeder. Aynı etken maddeli bütün ilaçlarda bu bilgi kendiliğinden çıkar. Bilgi liste satırında doz bilgisinden sonra yazılır. Bunu Ayarlar > İlaç bilgileri bölümünden kapatabilirsiniz.
+**Kullanım bilgisi (aç / tok karnına):** Her ilacın altında bir kullanım kutusu var. Bilgi liste satırında doz bilgisinden sonra yazılır. Bunu Ayarlar > İlaç bilgileri bölümünden kapatabilirsiniz.
+
+- **Prospektüsten gelen bilgi:** Program, TİTCK'nın yayımladığı kullanma talimatlarından (prospektüs) aç / tok bilgisini çıkardı. Bu bilgi kutuda kendiliğinden görünür. Altında "Prospektüsten, kontrol edin" yazar. Bu yazıya tıklayın. Program bilginin alındığı ürünü ve prospektüsteki cümleyi gösterir.
+- **Sizin yazdığınız bilgi:** Kutuya bilgiyi bir kez yazın, ör. "Sabah aç karnına". Program bilgiyi etken maddeye göre kaydeder. Aynı etken maddeli bütün ilaçlarda bu bilgi çıkar. Sizin bilginiz prospektüs bilgisinden önce gelir. Prospektüs bilgisine geri dönmek için kutunun altındaki "Prospektüs bilgisine dön" yazısına tıklayın.
+- Kutuyu boşaltırsanız o etken madde için kullanım yazılmaz.
+
+Uyarı: Prospektüs bilgisi bir bilgisayar programı ile çıkarıldı. Bazı ilaçlarda yanlış veya eksik olabilir. Hastaya söylemeden önce kontrol edin.
 
 ## Raporlu Reçete Giriş Tarihi sütunu
 
@@ -132,7 +138,7 @@ Program, Medula ekranını görmeden yazıldı. Alan, buton ve sütun adlarını
 
 ## Gizlilik
 
-Program hiçbir veriyi internete göndermez. Yalnız Medula sayfasını açar. Hasta bilgileri yalnız bu bilgisayarda kalır.
+Program hiçbir veriyi internete göndermez. İlaç ve prospektüs bilgileri programın içindedir, program bunları internetten almaz. Yalnız Medula sayfasını açar. Hasta bilgileri yalnız bu bilgisayarda kalır.
 
 ## Geliştirici notları
 
@@ -151,6 +157,14 @@ python3 scripts/ilac_veritabani.py RUHSATLI.xlsx EK4A.xlsx "TİTCK tarihi" "SGK 
 ```
 
 Komut `data/ilaclar.json` dosyasını yeniden yazar.
+
+Prospektüs (kullanma talimatı) bilgisini yenilemek için:
+
+1. TİTCK KÜB/KT listesini `getkubktviewdatatable` adresinden 1000'erli sayfalar hâlinde indirin (`s0.json`, `s1.json` ...).
+2. `python3 -I scripts/kt_esle.py data/ilaclar.json LISTE_KLASORU secim.json` komutunu çalıştırın.
+3. `secim.json` dosyasındaki PDF'leri indirin ve `pdftotext -layout` ile metne çevirin. `urls.txt` dosyasının her satırında adresin MD5 özeti ve adres olmalı. Metin dosyasının adı da bu özettir (`ÖZET.txt`).
+4. `python3 -I scripts/kt_cikar.py secim.json urls.txt TXT_KLASORU sonuc.json` komutunu çalıştırın.
+5. `python3 -I scripts/kt_ekle.py data/ilaclar.json sonuc.json "TİTCK KÜB/KT listesi TARİH"` komutunu çalıştırın.
 
 ```bash
 npm test

@@ -212,7 +212,7 @@
     const doz = parseDose(d.dozText, d.periyotText);
     const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText);
     const out = {
-      ad: d.ad, etken: d.etken || '', atc: d.atc || '', kullanim: d.kullanim || '', raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
+      ad: d.ad, etken: d.etken || '', atc: d.atc || '', kullanim: d.kullanim || '', kullanimKaynak: d.kullanimKaynak || '', prospektus: d.prospektus || null, raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
       surekli: false, gun: null, doz, kutuBoyu, kutu: null, uyarilar: [], neden: null
     };
     if (d.raporlu == null) out.uyarilar.push('Rapor sütunu okunamadı, raporsuz kabul edildi');

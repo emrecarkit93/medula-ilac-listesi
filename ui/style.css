@@ -124,3 +124,7 @@ details > summary { cursor: pointer; font-weight: 600; }
 .liste .etken { font-size: 12px; color: var(--soluk); margin-top: 2px; }
 .liste input.kullanim { margin-top: 4px; padding: 3px 6px; font-size: 12px; }
 .liste input.kullanim:not(:placeholder-shown) { border-color: var(--vurgu); background: #f2faf7; }
+.liste details.prospektus { font-size: 11px; color: var(--soluk); margin-top: 2px; }
+.liste details.prospektus summary { cursor: pointer; }
+.liste details.prospektus div { margin-top: 2px; font-style: italic; }
+.liste button.baglanti { display: block; border: 0; background: none; padding: 0; margin-top: 2px; font-size: 11px; color: var(--vurgu); cursor: pointer; text-decoration: underline; }

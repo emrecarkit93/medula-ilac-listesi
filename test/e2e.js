@@ -38,12 +38,20 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(4500);
   console.log('DURUM:', await win.textContent('#durum'));
   console.log('ETKEN MADDELER:', JSON.stringify(await win.$$eval('#girenler .etken', e => e.map(x => x.textContent))));
+  console.log('PROSPEKTÜS (önce):', JSON.stringify(await win.$$eval('#girenler input.kullanim', e => e.map(x => x.value))),
+    JSON.stringify(await win.$$eval('#girenler details.prospektus div', e => e.map(x => x.textContent.slice(0, 90)))));
+  if (process.env.EKRAN) {
+    await win.click('#girenler details.prospektus summary >> nth=1');
+    await win.waitForTimeout(300);
+    await (await win.$('#girenler')).screenshot({ path: process.env.EKRAN });
+  }
   await win.fill('#girenler input.kullanim >> nth=0', 'Sabah aç karnına');
   await win.press('#girenler input.kullanim >> nth=0', 'Tab');
   await win.waitForTimeout(500);
   console.log('--- ÇIKTI ---\n' + await win.textContent('#cikti'));
   const kp = require('path').join(process.env.HOME, '.config', 'Medula Ilac Listesi', 'kullanim.json');
   console.log('KULLANIM KAYDI:', require('fs').readFileSync(kp, 'utf8').replace(/\s+/g, ' '));
+  console.log('GERİ DÖN BUTONU:', JSON.stringify(await win.$$eval('#girenler button.baglanti', e => e.map(x => x.textContent))));
   const girmeyen = await win.$$eval('#girmeyenler tr', trs => trs.map(t => [...t.cells].slice(0, 2).map(c => c.textContent).join(' => ')));
   console.log('--- GİRMEYENLER ---\n' + girmeyen.join('\n'));
 
