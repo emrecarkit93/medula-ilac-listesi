@@ -1,0 +1,299 @@
+// İlaç listesi kuralları. Medula'dan bağımsızdır, testle doğrulanır.
+(function (root) {
+  'use strict';
+
+  const DAY = 86400000;
+  const TR_MAP = { 'İ': 'I', 'I': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+
+  // Karşılaştırma için: Türkçe harfleri sadeleştir, büyük harf yap, boşlukları tekle.
+  function norm(s) {
+    return String(s == null ? '' : s)
+      .replace(/[İIıiŞşĞğÜüÖöÇç]/g, c => TR_MAP[c])
+      .toUpperCase()
+      .normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  // ---------- Tarih ----------
+  function ymd(y, m, d) { return new Date(Date.UTC(y, m - 1, d)); }
+  function valid(y, m, d) {
+    const dt = ymd(y, m, d);
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d ? dt : null;
+  }
+  function today() { const n = new Date(); return ymd(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+  function parseDate(s) {
+    const t = String(s || '');
+    let m = t.match(/(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+    if (m) return valid(+m[3], +m[2], +m[1]);
+    m = t.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (m) return valid(+m[1], +m[2], +m[3]);
+    return null;
+  }
+  function addDays(d, n) { return new Date(d.getTime() + n * DAY); }
+  function addMonths(d, n) {
+    const y = d.getUTCFullYear(), m = d.getUTCMonth() + n;
+    const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+    return new Date(Date.UTC(y, m, Math.min(d.getUTCDate(), last)));
+  }
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  function fmt(d) {
+    if (!d) return '';
+    const p = n => String(n).padStart(2, '0');
+    return `${p(d.getUTCDate())}.${p(d.getUTCMonth() + 1)}.${d.getUTCFullYear()}`;
+  }
+  const GUNLER = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+  function gunAdi(d) { return GUNLER[d.getUTCDay()]; }
+
+  // "01.01.2026" veya "20.03.2026 - 22.03.2026" satırlarından tatil kümesi.
+  function parseHolidays(text) {
+    const set = new Set();
+    for (const raw of String(text || '').split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith('#')) continue;
+      const dates = [...line.matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{4})/g)]
+        .map(m => valid(+m[3], +m[2], +m[1])).filter(Boolean);
+      if (dates.length === 1) set.add(iso(dates[0]));
+      else if (dates.length >= 2) {
+        for (let d = dates[0]; d <= dates[1]; d = addDays(d, 1)) set.add(iso(d));
+      }
+    }
+    return set;
+  }
+  function isWorkday(d, hol) {
+    const w = d.getUTCDay();
+    return w !== 0 && w !== 6 && !hol.has(iso(d));
+  }
+  // Bugün dahil n. iş günü (bugün iş günü değilse sayım sonraki iş gününden başlar).
+  function workdayLimit(start, n, hol) {
+    let d = start, c = 0;
+    for (let i = 0; i < 400; i++) {
+      if (isWorkday(d, hol) && ++c >= n) return d;
+      d = addDays(d, 1);
+    }
+    return d;
+  }
+
+  // ---------- Doz ve kutu ----------
+  // "2 x 1" + "Günde" -> { a:2, b:1, gunluk:2, etiket:'Günde 2x1' }
+  function parseDose(dozText, periyotText) {
+    const num = '(\\d+(?:[.,]\\d+)?)';
+    const re = new RegExp(num + '\\s*[X×*]\\s*' + num);
+    const all = norm((dozText || '') + ' ' + (periyotText || ''));
+    const m = all.match(re);
+    if (!m) return null;
+    const a = parseFloat(m[1].replace(',', '.'));
+    const b = parseFloat(m[2].replace(',', '.'));
+    const units = [
+      [/(\d+)?\s*(GUNDE|GUNLUK|GUN)\b/, 1, 'Günde'],
+      [/(\d+)?\s*(HAFTADA|HAFTALIK|HAFTA)\b/, 7, 'Haftada'],
+      [/(\d+)?\s*(AYDA|AYLIK|AY)\b/, 30, 'Ayda'],
+      [/(\d+)?\s*(YILDA|YILLIK|YIL)\b/, 365, 'Yılda']
+    ];
+    const rest = all.replace(m[0], ' ');
+    let unitDays = 1, word = 'Günde', count = 1;
+    for (const [rx, days, w] of units) {
+      const pm = rest.match(rx);
+      if (pm) { count = pm[1] ? parseInt(pm[1], 10) || 1 : 1; unitDays = days; word = w; break; }
+    }
+    const show = x => String(x).replace('.', ',');
+    const etiket = (count > 1 ? `${count} ${word}` : word) + ` ${show(a)}x${show(b)}`;
+    return { a, b, gunluk: (a * b) / (unitDays * count), etiket };
+  }
+
+  // Kutudaki adet: önce sütundan, yoksa ilaç adından ("30 FILM TABLET", "28 KAPSUL").
+  function parseBoxSize(name, explicit) {
+    const e = parseFloat(String(explicit || '').replace(',', '.'));
+    if (e > 0) return e;
+    const n = norm(name);
+    const mod = '(?:(?:FILM|ENTERIK|EFERVESAN|CIGNEME|AGIZDA|DAGILAN|DAGILABILIR|SUDA|UZATILMIS|MODIFIYE|KONTROLLU|SALIMLI|SALINIMLI|SERT|YUMUSAK|JELATIN|KAPLI|MIKROPELLET|PELLET|ORAL|DILALTI|BUKKAL)\\s*)*';
+    const form = '(?:TABLETI|TABLET|TBL|TB|TAB|F\\.?\\s?TB|FTB|FT|KAPSULU|KAPSUL|KAPS|KAP|KPS|DRAJE|SASE|PASTIL)';
+    const re = new RegExp('(\\d+)\\s*' + mod + form + '(?![A-Z])', 'g');
+    let last = null, m;
+    while ((m = re.exec(n))) last = m;
+    return last ? parseInt(last[1], 10) : null;
+  }
+
+  // ---------- Sınıflandırma ----------
+  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function hasKeyword(nameN, list) {
+    return (list || []).some(k => {
+      const kn = norm(k);
+      return kn && new RegExp('(^|[^A-Z0-9])' + esc(kn)).test(nameN);
+    });
+  }
+  function classify(name, atc, s) {
+    const n = norm(name);
+    const a = norm(atc).replace(/\s/g, '');
+    const kw = s.anahtarlar || {}, at = s.atc || {};
+    const atcIs = list => !!a && (list || []).some(p => p && a.startsWith(norm(p)));
+    const solid = /(^|[^A-Z])(TABLETI?|TBL?|TAB|FTB|KAPSULU?|KAP|DRAJE)(?![A-Z])/.test(n);
+    if (atcIs(at.mide) || hasKeyword(n, kw.mide)) return hasKeyword(n, kw.mideAkut) ? 'mideAkut' : 'mide';
+    if (atcIs(at.akut) || hasKeyword(n, kw.akut)) return 'akut';
+    if (!solid && hasKeyword(n, kw.akutForm)) return 'akut';
+    if (atcIs(at.antibiyotik) || hasKeyword(n, kw.antibiyotik)) return 'antibiyotik';
+    if (atcIs(at.kas) || hasKeyword(n, kw.kas)) return 'kas';
+    if (atcIs(at.agri) || hasKeyword(n, kw.agri)) return 'agri';
+    return 'diger';
+  }
+  const KATEGORI_ADI = {
+    antibiyotik: 'antibiyotik', agri: 'ağrı kesici', kas: 'kas gevşetici', mide: 'mide koruyucu',
+    mideAkut: 'akut mide ilacı', akut: 'akut ilaç', diger: ''
+  };
+
+  // ---------- Medula tablosu -> ilaç kayıtları ----------
+  function mapColumns(headers, aliases) {
+    const H = headers.map(norm);
+    const order = ['verilebilecek', 'alim', 'periyotBirim', 'periyot', 'rapor', 'barkod', 'atc', 'kutuBoyu', 'doz', 'ad'];
+    const map = {}, used = new Set();
+    for (const pass of ['exact', 'contains']) {
+      for (const f of order) {
+        if (map[f] != null) continue;
+        const al = (aliases[f] || []).map(norm).filter(Boolean).sort((x, y) => y.length - x.length);
+        for (const a of al) {
+          const idx = H.findIndex((h, i) => !used.has(i) && (pass === 'exact' ? h === a : h.includes(a)));
+          if (idx >= 0) { map[f] = idx; used.add(idx); break; }
+        }
+      }
+    }
+    return map;
+  }
+  function isRaporlu(text) {
+    const t = norm(text);
+    if (!t) return false;
+    if (/^(-+|YOK|HAYIR|0|RAPORSUZ.*|FALSE|NONE)$/.test(t)) return false;
+    return true;
+  }
+  function rowsToDrugs(table, aliases) {
+    const map = mapColumns(table.headers || [], aliases || {});
+    const get = (row, f) => (map[f] != null ? String(row[map[f]] == null ? '' : row[map[f]]).trim() : '');
+    const drugs = [];
+    for (const row of table.rows || []) {
+      const ad = get(row, 'ad');
+      if (!ad) continue;
+      const vText = get(row, 'verilebilecek');
+      drugs.push({
+        ad,
+        verilebilecekText: vText,
+        verilebilecek: parseDate(vText),
+        alim: get(row, 'alim'),
+        dozText: get(row, 'doz'),
+        periyotText: (get(row, 'periyot') + ' ' + get(row, 'periyotBirim')).trim(),
+        raporText: get(row, 'rapor'),
+        raporlu: map.rapor != null ? isRaporlu(get(row, 'rapor')) : null,
+        barkod: get(row, 'barkod'),
+        atc: get(row, 'atc'),
+        kutuBoyuText: get(row, 'kutuBoyu')
+      });
+    }
+    return { drugs, map };
+  }
+
+  // Aynı ilaç birden çok satırda varsa en geç "verilebileceği tarih"li satır kalır.
+  function dedupe(drugs) {
+    const m = new Map();
+    for (const d of drugs) {
+      const k = d.barkod ? 'B' + norm(d.barkod) : 'N' + norm(d.ad);
+      const p = m.get(k);
+      if (!p || (d.verilebilecek && (!p.verilebilecek || d.verilebilecek > p.verilebilecek))) m.set(k, d);
+    }
+    return [...m.values()];
+  }
+
+  // ---------- Kuralların uygulanması ----------
+  function assess(d, ctx) {
+    const s = ctx.settings;
+    const kategori = classify(d.ad, d.atc, s);
+    const raporlu = d.raporlu === true;
+    const doz = parseDose(d.dozText, d.periyotText);
+    const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText);
+    const out = {
+      ad: d.ad, raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
+      surekli: false, gun: null, doz, kutuBoyu, kutu: null, uyarilar: [], neden: null
+    };
+    if (d.raporlu == null) out.uyarilar.push('Rapor sütunu okunamadı, raporsuz kabul edildi');
+
+    if (d.verilebilecek) {
+      out.efektif = raporlu ? addDays(d.verilebilecek, -s.raporluGunOnce) : d.verilebilecek;
+      out.surekli = d.verilebilecek >= ctx.surekliSinir;
+      out.gun = out.surekli ? s.surekliGun : s.ilkAlimGun;
+    }
+
+    if (doz && kutuBoyu && out.gun) {
+      let k = Math.ceil(doz.gunluk * out.gun / kutuBoyu - 1e-9);
+      if ((kategori === 'agri' || kategori === 'kas') && k > s.agriKasMaxKutu) {
+        k = s.agriKasMaxKutu;
+        out.uyarilar.push(`${KATEGORI_ADI[kategori]}: en fazla ${s.agriKasMaxKutu} kutu`);
+      }
+      out.kutu = Math.max(1, k);
+    } else {
+      if (!doz) out.uyarilar.push('Doz okunamadı, kutuyu elle girin');
+      if (!kutuBoyu) out.uyarilar.push('Kutudaki adet okunamadı, kutuyu elle girin');
+    }
+
+    if (ctx.mode === 'raporlu' && !raporlu) out.neden = 'Raporsuz ("İlaçlara bak" yalnız raporluları gösterir)';
+    else if (kategori === 'akut' || kategori === 'mideAkut') out.neden = 'Akut ilaç (krem, balgam söktürücü, çiğneme tableti vb.)';
+    else if (!raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
+    else if (!d.verilebilecek) out.neden = 'Verilebileceği tarih okunamadı' + (d.verilebilecekText ? ` ("${d.verilebilecekText}")` : '');
+    else if (out.efektif > ctx.limit) out.neden = `Zamanı gelmedi (${fmt(out.efektif)} ${gunAdi(out.efektif)})`;
+    return out;
+  }
+
+  function evaluate(drugs, opt) {
+    const s = opt.settings;
+    const t = opt.today || today();
+    const hol = parseHolidays(s.tatiller);
+    const ctx = {
+      settings: s, mode: opt.mode || 'tum',
+      limit: workdayLimit(t, s.isGunuSayisi, hol),
+      surekliSinir: addMonths(t, -s.surekliAy)
+    };
+    const included = [], excluded = [];
+    for (const d of dedupe(drugs)) {
+      const r = assess(d, ctx);
+      (r.neden ? excluded : included).push(r);
+    }
+    return { today: t, limit: ctx.limit, raporluLimit: addDays(ctx.limit, s.raporluGunOnce), included, excluded };
+  }
+
+  function trUpper(s) { return String(s || '').toLocaleUpperCase('tr-TR'); }
+
+  function formatList(hasta, tarih, items, s) {
+    const lines = [`${trUpper(hasta) || 'HASTA'} - İLAÇ LİSTESİ (${fmt(tarih)})`];
+    for (const it of items) {
+      let l = `${it.ad} - ${it.kutu == null ? '?' : it.kutu} kutu - ${it.doz ? it.doz.etiket : 'Doz ?'}`;
+      const show = s.tarihGoster === 'her-zaman' || (s.tarihGoster === 'gelecek' && it.efektif && it.efektif > tarih);
+      if (show && it.efektif) l += ` - (${fmt(it.efektif)})`;
+      lines.push(l);
+    }
+    return lines.join('\n');
+  }
+
+  // T.C. kimlik numarası kontrolü.
+  function tcGecerli(tc) {
+    if (!/^[1-9]\d{10}$/.test(tc)) return false;
+    const d = tc.split('').map(Number);
+    const tek = d[0] + d[2] + d[4] + d[6] + d[8];
+    const cift = d[1] + d[3] + d[5] + d[7];
+    const d10 = ((tek * 7 - cift) % 10 + 10) % 10;
+    const d11 = d.slice(0, 10).reduce((x, y) => x + y, 0) % 10;
+    return d[9] === d10 && d[10] === d11;
+  }
+
+  function mergeSettings(defaults, saved) {
+    const out = JSON.parse(JSON.stringify(defaults));
+    for (const [k, v] of Object.entries(saved || {})) {
+      if (v && typeof v === 'object' && !Array.isArray(v) && out[k] && typeof out[k] === 'object') Object.assign(out[k], v);
+      else if (v !== undefined) out[k] = v;
+    }
+    return out;
+  }
+
+  const api = {
+    norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
+    workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, evaluate,
+    formatList, tcGecerli, mergeSettings, trUpper, KATEGORI_ADI
+  };
+  root.MedulaRules = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

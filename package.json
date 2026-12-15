@@ -1,0 +1,44 @@
+{
+  "name": "medula-ilac-listesi",
+  "productName": "Medula Ilac Listesi",
+  "version": "1.0.0",
+  "description": "Eczane için Medula'dan yazılma günü gelen ilaçları listeleyen program",
+  "main": "main.js",
+  "author": "Eczane",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/rules.test.js",
+    "dist": "electron-builder --win portable zip --x64"
+  },
+  "build": {
+    "appId": "tr.eczane.medulailaclistesi",
+    "productName": "Medula Ilac Listesi",
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**",
+      "ui/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "zip"
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "MedulaIlacListesi-${version}-portable.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
+    "playwright-core": "^1.66.0"
+  }
+}

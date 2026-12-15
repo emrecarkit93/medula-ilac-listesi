@@ -1,0 +1,114 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const R = require('../src/rules');
+const D = require('../src/defaults');
+
+const S = R.mergeSettings(D, {});
+const d = s => R.parseDate(s);
+
+test('4 iş günü: 19 Kasım 2026 Perşembe -> 24 Kasım Salı', () => {
+  const hol = R.parseHolidays(S.tatiller);
+  assert.equal(R.fmt(R.workdayLimit(d('19.11.2026'), 4, hol)), '24.11.2026');
+  assert.equal(R.fmt(R.workdayLimit(d('15.12.2026'), 4, hol)), '18.12.2026');
+  // Cumartesi: sayım pazartesiden başlar
+  assert.equal(R.fmt(R.workdayLimit(d('19.12.2026'), 4, hol)), '24.12.2026');
+  // Tatil atlanır: 28.10.2026 Çarşamba, 29 Ekim tatil
+  assert.equal(R.fmt(R.workdayLimit(d('28.10.2026'), 4, hol)), '03.11.2026');
+});
+
+test('tatil aralıkları okunur', () => {
+  const hol = R.parseHolidays(S.tatiller);
+  assert.ok(hol.has('2026-05-28'));
+  assert.ok(hol.has('2026-03-21'));
+  assert.ok(!hol.has('2026-03-19'));
+});
+
+test('kutu sayısı örnekleri', () => {
+  const kutu = (ad, doz, gun) => Math.ceil(R.parseDose(doz, 'Günde').gunluk * gun / R.parseBoxSize(ad) - 1e-9);
+  assert.equal(kutu('CONCOR 5 MG 30 FILM TABLET', '1 x 1', 90), 3);
+  assert.equal(kutu('GLIFOR 1000 MG 30 FILM TABLET', '2 x 1', 90), 6);
+  assert.equal(kutu('ZYPREXA 10 MG 28 TB', '1 x 1', 90), 4);
+  assert.equal(kutu('ZYPREXA 10 MG 28 TB', '1 x 1', 30), 2);
+});
+
+test('kutudaki adet ad içinden okunur', () => {
+  assert.equal(R.parseBoxSize('LANSOR 30 MG 28 KAPSUL'), 28);
+  assert.equal(R.parseBoxSize('PANTPAS 40 MG 28 ENTERIK KAPLI TABLET'), 28);
+  assert.equal(R.parseBoxSize('DIAMICRON MR 60 MG 30 TABLET'), 30);
+  assert.equal(R.parseBoxSize('BEMIKS 20 F.TB'), 20);
+  assert.equal(R.parseBoxSize('ATORVASTATİN 20 MG 90 FİLM KAPLI TABLETİ'), 90);
+  assert.equal(R.parseBoxSize('VENTOLIN 100 MCG INHALER'), null);
+  assert.equal(R.parseBoxSize('X', '56'), 56);
+});
+
+test('doz okuma ve etiket', () => {
+  assert.equal(R.parseDose('2 x 1', 'Günde').etiket, 'Günde 2x1');
+  assert.equal(R.parseDose('Günde 3 X 1').etiket, 'Günde 3x1');
+  assert.equal(R.parseDose('1 x 1', '1 Haftada').etiket, 'Haftada 1x1');
+  assert.equal(R.parseDose('1 x 0,5', 'GÜNDE').gunluk, 0.5);
+  assert.equal(R.parseDose('1 x 1', '2 Günde').gunluk, 0.5);
+  assert.equal(R.parseDose('', ''), null);
+});
+
+test('sınıflandırma', () => {
+  assert.equal(R.classify('AUGMENTIN BID 1000 MG 14 FILM TABLET', '', S), 'antibiyotik');
+  assert.equal(R.classify('ARVELES 25 MG 20 FILM TABLET', '', S), 'agri');
+  assert.equal(R.classify('MUSCORIL 4 MG 20 KAPSUL', '', S), 'kas');
+  assert.equal(R.classify('PANTPAS 40 MG 28 TABLET', '', S), 'mide');
+  assert.equal(R.classify('BİZMOPEN 300 MG 56 ÇİĞNEME TABLETİ', '', S), 'mideAkut');
+  assert.equal(R.classify('ASIST 600 MG 20 EFERVESAN TABLET', '', S), 'akut');
+  assert.equal(R.classify('FUCIDIN %2 KREM 15 G', '', S), 'akut');
+  assert.equal(R.classify('OMEGA 3 YUMUSAK JEL KAPSUL', '', S), 'diger');
+  assert.equal(R.classify('BİLİNMEYEN İLAÇ', 'J01CR02', S), 'antibiyotik');
+  assert.equal(R.classify('CONCOR 5 MG 30 FILM TABLET', '', S), 'diger');
+});
+
+test('T.C. kimlik kontrolü', () => {
+  assert.equal(R.tcGecerli('10000000146'), true);
+  assert.equal(R.tcGecerli('10000000147'), false);
+  assert.equal(R.tcGecerli('01234567890'), false);
+});
+
+// Medula tablosuna benzer örnek
+const TABLE = {
+  headers: ['Barkod', 'İlaç Adı', 'Kullanım Dozu', 'Periyot', 'Rapor No', 'İlaç Alım Tarihi', 'Verilebileceği Tarih'],
+  rows: [
+    ['8690001', 'CONCOR 5 MG 30 FILM TABLET', '1 x 1', 'Günde', '', '20.09.2026', '17.12.2026'],        // raporsuz, sürekli, uygun
+    ['8690002', 'GLIFOR 1000 MG 30 FILM TABLET', '2 x 1', 'Günde', '1234567', '20.09.2026', '01.01.2027'], // raporlu, -15 => 17.12
+    ['8690003', 'LIPITOR 20 MG 28 TB', '1 x 1', 'Günde', '7654321', '01.10.2026', '04.01.2027'],     // raporlu, -15 => 20.12 > 18.12
+    ['8690004', 'AUGMENTIN BID 1000 MG 14 FILM TABLET', '2 x 1', 'Günde', '', '01.12.2026', '08.12.2026'], // raporsuz antibiyotik
+    ['8690005', 'PANTPAS 40 MG 28 TABLET', '1 x 1', 'Günde', '', '01.08.2026', '01.09.2026'],       // raporsuz mide, ilk alım (3 ay dışı)
+    ['8690006', 'ARVELES 25 MG 20 FILM TABLET', '3 x 1', 'Günde', '999', '01.11.2026', '10.12.2026'], // raporlu ağrı -> max 2
+    ['8690007', 'ASIST 600 MG 20 EFERVESAN TABLET', '1 x 1', 'Günde', '', '01.11.2026', '10.11.2026'], // akut
+    ['8690001', 'CONCOR 5 MG 30 FILM TABLET', '1 x 1', 'Günde', '', '20.06.2026', '17.09.2026']         // eski satır, atılır
+  ]
+};
+
+test('uçtan uca: tüm liste', () => {
+  const { drugs } = R.rowsToDrugs(TABLE, S.basliklar);
+  const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
+  const inc = Object.fromEntries(res.included.map(x => [x.ad.split(' ')[0], x]));
+  assert.deepEqual(Object.keys(inc).sort(), ['ARVELES', 'CONCOR', 'GLIFOR', 'PANTPAS']);
+  assert.equal(inc.CONCOR.kutu, 3);
+  assert.equal(inc.GLIFOR.kutu, 6);
+  assert.equal(R.fmt(inc.GLIFOR.efektif), '17.12.2026');
+  assert.equal(inc.PANTPAS.surekli, false);
+  assert.equal(inc.PANTPAS.kutu, 2); // 30 gün / 28
+  assert.equal(inc.ARVELES.kutu, 2);
+  const exc = Object.fromEntries(res.excluded.map(x => [x.ad.split(' ')[0], x.neden]));
+  assert.match(exc.LIPITOR, /Zamanı gelmedi \(20\.12\.2026/);
+  assert.match(exc.AUGMENTIN, /Raporsuz antibiyotik/);
+  assert.match(exc.ASIST, /Akut/);
+
+  const txt = R.formatList('ayşe yılmaz', res.today, res.included, S);
+  assert.equal(txt.split('\n')[0], 'AYŞE YILMAZ - İLAÇ LİSTESİ (15.12.2026)');
+  assert.ok(txt.includes('CONCOR 5 MG 30 FILM TABLET - 3 kutu - Günde 1x1 - (17.12.2026)'));
+  assert.ok(txt.includes('GLIFOR 1000 MG 30 FILM TABLET - 6 kutu - Günde 2x1 - (17.12.2026)'));
+  assert.ok(txt.includes('PANTPAS 40 MG 28 TABLET - 2 kutu - Günde 1x1\n') || txt.endsWith('PANTPAS 40 MG 28 TABLET - 2 kutu - Günde 1x1'));
+});
+
+test('uçtan uca: yalnız raporlu', () => {
+  const { drugs } = R.rowsToDrugs(TABLE, S.basliklar);
+  const res = R.evaluate(drugs, { settings: S, mode: 'raporlu', today: d('15.12.2026') });
+  assert.deepEqual(res.included.map(x => x.ad.split(' ')[0]).sort(), ['ARVELES', 'GLIFOR']);
+});

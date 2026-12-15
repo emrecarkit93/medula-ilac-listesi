@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+<title>Medula İlaç Listesi</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <button id="geri" title="Geri">&#9664;</button>
+    <button id="ileri" title="İleri">&#9654;</button>
+    <button id="yenile" title="Yenile">&#10227;</button>
+    <button id="ana" title="Medula ana sayfa">Medula</button>
+    <input id="adres" spellcheck="false" aria-label="Adres">
+    <span id="navHata" class="nav-hata"></span>
+  </header>
+
+  <aside class="panel">
+    <nav class="sekmeler">
+      <button class="sekme aktif" data-sekme="liste">İlaç listesi</button>
+      <button class="sekme" data-sekme="ayarlar">Ayarlar</button>
+    </nav>
+
+    <section id="sek-liste" class="sekme-icerik">
+      <div class="kart">
+        <label for="tc">Reçete sahibi T.C.</label>
+        <div class="satir">
+          <input id="tc" inputmode="numeric" maxlength="14" placeholder="11 haneli numara" autocomplete="off">
+          <button id="yapistir" title="Panodaki numarayı yapıştır ve listele">Yapıştır ve listele</button>
+        </div>
+        <div class="mod" role="radiogroup">
+          <label><input type="radio" name="mod" value="tum" checked> İlaç listesi (tümü)</label>
+          <label><input type="radio" name="mod" value="raporlu"> İlaçlara bak (yalnız raporlu)</label>
+        </div>
+        <div class="satir">
+          <button id="listele" class="ana-buton">Listele</button>
+          <button id="oku">Açık listeyi oku</button>
+        </div>
+        <p class="ipucu">Kısayol: numarayı kopyalayın, <kbd>Ctrl+Shift+L</kbd> tüm liste, <kbd>Ctrl+Shift+R</kbd> yalnız raporlu.</p>
+        <p id="durum" class="durum"></p>
+      </div>
+
+      <div id="sonuc" class="gizli">
+        <p id="sinir" class="sinir"></p>
+        <div class="kart">
+          <label for="hasta">Hasta adı</label>
+          <input id="hasta" placeholder="Ad Soyad">
+        </div>
+
+        <h3>Listeye girenler <span id="adet" class="rozet"></span></h3>
+        <table class="liste">
+          <thead><tr><th>İlaç</th><th>Tarih</th><th>Doz</th><th>Kutu</th><th></th></tr></thead>
+          <tbody id="girenler"></tbody>
+        </table>
+
+        <h3>Liste</h3>
+        <pre id="cikti" class="cikti"></pre>
+        <div class="satir">
+          <button id="kopyala" class="ana-buton">Kopyala</button>
+          <button id="kaydet">TXT kaydet</button>
+          <button id="klasor" class="gizli">Dosyayı göster</button>
+        </div>
+        <p id="kayitYolu" class="ipucu"></p>
+
+        <details>
+          <summary>Listeye girmeyenler <span id="disAdet" class="rozet gri"></span></summary>
+          <table class="liste">
+            <thead><tr><th>İlaç</th><th>Neden</th><th></th></tr></thead>
+            <tbody id="girmeyenler"></tbody>
+          </table>
+        </details>
+      </div>
+    </section>
+
+    <section id="sek-ayarlar" class="sekme-icerik gizli">
+      <div class="kart form">
+        <h3>Kurallar</h3>
+        <label>Kaç iş günü içinde yazılabilecekler (bugün dahil) <input type="number" min="1" data-ayar="isGunuSayisi"></label>
+        <label>Raporlu ilaçta kaç gün önce yazılır <input type="number" min="0" data-ayar="raporluGunOnce"></label>
+        <label>Sürekli sayılmak için son kaç ay <input type="number" min="1" data-ayar="surekliAy"></label>
+        <label>İlk alımda kaç günlük <input type="number" min="1" data-ayar="ilkAlimGun"></label>
+        <label>Sürekli kullanımda kaç günlük <input type="number" min="1" data-ayar="surekliGun"></label>
+        <label>Ağrı kesici / kas gevşetici en fazla kutu <input type="number" min="1" data-ayar="agriKasMaxKutu"></label>
+        <label>Listede ilaç tarihini yaz
+          <select data-ayar="tarihGoster">
+            <option value="gelecek">Yalnız bugünden sonraki tarihleri</option>
+            <option value="her-zaman">Her ilaçta</option>
+            <option value="hic">Hiç</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="kart form">
+        <h3>Resmi tatiller</h3>
+        <p class="ipucu">Her satıra bir tarih (gg.aa.yyyy) veya "başlangıç - bitiş". Hafta sonu zaten sayılmaz.</p>
+        <textarea data-ayar="tatiller" rows="10"></textarea>
+      </div>
+
+      <div class="kart form">
+        <h3>İlaç grupları (ilaç adında aranan kelimeler, her satıra bir tane)</h3>
+        <label>Antibiyotik <textarea data-liste="antibiyotik" rows="4"></textarea></label>
+        <label>Ağrı kesici <textarea data-liste="agri" rows="4"></textarea></label>
+        <label>Kas gevşetici <textarea data-liste="kas" rows="3"></textarea></label>
+        <label>Mide koruyucu (raporsuz da listeye girer) <textarea data-liste="mide" rows="4"></textarea></label>
+        <label>Akut mide ilacı (listeye girmez) <textarea data-liste="mideAkut" rows="2"></textarea></label>
+        <label>Akut ilaç, ör. balgam söktürücü (listeye girmez) <textarea data-liste="akut" rows="3"></textarea></label>
+        <label>Akut form, ör. krem (adında tablet/kapsül yoksa) <textarea data-liste="akutForm" rows="2"></textarea></label>
+      </div>
+
+      <details class="kart form">
+        <summary>İleri düzey</summary>
+        <label>Medula adresi <input data-ayar="medulaAdres"></label>
+        <label>T.C. alanı CSS seçicisi (boş = otomatik) <input data-ayar="tcSecici"></label>
+        <label>İlaç butonu CSS seçicisi (boş = otomatik) <input data-ayar="ilacSecici"></label>
+        <label>Sütun başlıkları (JSON) <textarea id="basliklar" rows="8" spellcheck="false"></textarea></label>
+        <label>ATC kodları (JSON) <textarea id="atc" rows="5" spellcheck="false"></textarea></label>
+        <button id="tani">Tanı bilgisini kopyala</button>
+        <p class="ipucu">Program tabloyu okuyamazsa bu bilgiyi kopyalayıp geliştiriciye gönderin. T.C. numaraları gizlenir.</p>
+      </details>
+
+      <div class="satir">
+        <button id="ayarKaydet" class="ana-buton">Kaydet</button>
+        <button id="ayarVarsayilan">Varsayılana dön</button>
+      </div>
+      <p id="ayarDurum" class="durum"></p>
+    </section>
+  </aside>
+
+  <script src="../src/defaults.js"></script>
+  <script src="../src/rules.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

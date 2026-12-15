@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Reçete Giriş</title>
+<style>body{font-family:Arial;font-size:12px}td{padding:3px}.btn{padding:2px 10px}</style></head><body>
+<form id="f" action="form.html" method="get">
+<table border="0">
+  <tr><td></td><td><input type="button" class="btn" value="Rapor"> <input type="button" class="btn" value="İlaç" onclick="document.getElementById('islem').value='ilac';document.getElementById('f').submit()"> <input type="button" class="btn" value="Reçete"></td></tr>
+  <tr><td class="lbl">Reçete Sahibi T.C. :</td><td><input type="text" name="tc" id="form1:tcNo" size="15"></td></tr>
+  <tr><td>Doktor T.C. :</td><td><input type="text" name="dr"></td></tr>
+</table>
+<input type="hidden" name="islem" id="islem">
+</form>
+<div id="sonuc"></div>
+<script>
+const q = new URLSearchParams(location.search);
+if (q.get('islem') === 'ilac' && q.get('tc')) {
+  document.querySelector('[name=tc]').value = q.get('tc');
+  const rows = [
+    ['8690001','CONCOR 5 MG 30 FILM TABLET','1 x 1','Günde','','20.09.2026','17.12.2026'],
+    ['8690002','GLİFOR 1000 MG 30 FİLM TABLET','2 x 1','Günde','2026-123','20.09.2026','01.01.2027'],
+    ['8690003','LIPITOR 20 MG 28 TB','1 x 1','Günde','2026-555','01.10.2026','04.01.2027'],
+    ['8690004','AUGMENTIN BID 1000 MG 14 FILM TABLET','2 x 1','Günde','','01.12.2026','08.12.2026'],
+    ['8690005','PANTPAS 40 MG 28 TABLET','1 x 1','Günde','','01.08.2026','01.09.2026'],
+    ['8690006','ARVELES 25 MG 20 FILM TABLET','3 x 1','Günde','2026-999','01.11.2026','10.12.2026'],
+    ['8690007','ASİST 600 MG 20 EFERVESAN TABLET','1 x 1','Günde','','01.11.2026','10.11.2026'],
+    ['8690008','BİZMOPEN 300 MG 56 ÇİĞNEME TABLETİ','2 x 2','Günde','','01.11.2026','01.12.2026'],
+    ['8690009','VENTOLIN 100 MCG INHALER','2 x 2','Günde','2026-777','01.11.2026','15.12.2026']
+  ];
+  setTimeout(() => {
+    let h = '<div>Ad Soyad : AYŞE YILMAZ</div><table border="1" cellspacing="0"><tr><th>Barkod</th><th>İlaç Adı</th><th>Kullanım Dozu</th><th>Periyot</th><th>Rapor No</th><th>İlaç Alım Tarihi</th><th>Verilebileceği Tarih</th></tr>';
+    for (const r of rows) h += '<tr>' + r.map(c => '<td>' + c + '</td>').join('') + '</tr>';
+    document.getElementById('sonuc').innerHTML = h + '</table>';
+  }, 800);
+}
+</script></body></html>

@@ -1,0 +1,118 @@
+// Varsayılan ayarlar. Ayarlar sayfasından değiştirilebilir.
+(function (root) {
+  'use strict';
+
+  const DEFAULTS = {
+    // Programın açtığı Medula adresi.
+    medulaAdres: 'https://medeczane.sgk.gov.tr/',
+    // Bugün dahil kaç iş günü içinde yazılabilecek ilaçlar listeye girer.
+    isGunuSayisi: 4,
+    // Raporlu ilaçlarda "verilebileceği tarih"ten kaç gün önce yazılabilir.
+    raporluGunOnce: 15,
+    // "Verilebileceği tarih" son kaç ay içindeyse ilaç sürekli sayılır.
+    surekliAy: 3,
+    // İlk alımda ve sürekli kullanımda kaç günlük ilaç verilir.
+    ilkAlimGun: 30,
+    surekliGun: 90,
+    // Ağrı kesici ve kas gevşeticide en fazla kutu.
+    agriKasMaxKutu: 2,
+    // Listede her ilacın tarihini göster: 'gelecek' (yalnız bugünden sonra), 'her-zaman', 'hic'
+    tarihGoster: 'gelecek',
+
+    // Resmi tatiller. Her satıra bir tarih veya "başlangıç - bitiş" aralığı.
+    // Yarım gün arifeler iş günü sayılır. # ile başlayan satır açıklamadır.
+    tatiller: [
+      '# 2026',
+      '01.01.2026  Yılbaşı',
+      '20.03.2026 - 22.03.2026  Ramazan Bayramı',
+      '23.04.2026',
+      '01.05.2026',
+      '19.05.2026',
+      '27.05.2026 - 30.05.2026  Kurban Bayramı',
+      '15.07.2026',
+      '30.08.2026',
+      '29.10.2026',
+      '# 2027 (dini bayramları Diyanet takviminden kontrol edin)',
+      '01.01.2027  Yılbaşı',
+      '09.03.2027 - 11.03.2027  Ramazan Bayramı',
+      '23.04.2027',
+      '01.05.2027',
+      '16.05.2027 - 19.05.2027  Kurban Bayramı',
+      '15.07.2027',
+      '30.08.2027',
+      '29.10.2027'
+    ].join('\n'),
+
+    // İlaç adında aranan kelimeler (kelime başında eşleşir, Türkçe harf farkı yok sayılır).
+    anahtarlar: {
+      antibiyotik: [
+        'AMOKSISILIN', 'AMOKSILIN', 'AUGMENTIN', 'KLAMOKS', 'LARGOPEN', 'AMOKLAVIN', 'CROXILEX',
+        'DUOCID', 'ALFOXIL', 'SULTAMISILIN', 'AMPISID', 'SEFUROKSIM', 'ZINNAT', 'AKSEF', 'CEFAKS',
+        'SEFIKSIM', 'SUPRAX', 'SEFDINIR', 'SEFPODOKSIM', 'SEFPROZIL', 'SEFALEKSIN', 'KLARITROMISIN',
+        'KLACID', 'MACROL', 'AZITROMISIN', 'ZITROMAX', 'AZRO', 'AZOMAX', 'ERITROMISIN',
+        'SIPROFLOKSASIN', 'CIPROXIN', 'CIPRO', 'LEVOFLOKSASIN', 'TAVANIC', 'LEVOXIN',
+        'MOKSIFLOKSASIN', 'AVELOX', 'OFLOKSASIN', 'TARIVID', 'DOKSISIKLIN', 'MONODOKS', 'TETRADOX',
+        'METRONIDAZOL', 'FLAGYL', 'NITROFURANTOIN', 'FURADANTIN', 'FOSFOMISIN', 'MONUROL',
+        'BACTRIM', 'TRIMETOPRIM', 'KLINDAMISIN', 'CLEOCIN', 'LINEZOLID'
+      ],
+      agri: [
+        'PAROL', 'PARASETAMOL', 'PARACETAMOL', 'MINOSET', 'TYLOL', 'CALPOL', 'MAJEZIK', 'FLURBIPROFEN',
+        'ARVELES', 'DEKSKETOPROFEN', 'DEXKETOPROFEN', 'DIKLOFENAK', 'DICLOFENAC', 'VOLTAREN',
+        'CATAFLAM', 'DIKLORON', 'DOLOREX', 'APRANAX', 'NAPROKSEN', 'NAPROSYN', 'IBUPROFEN', 'BRUFEN',
+        'NUROFEN', 'PEDIFEN', 'ETODOLAK', 'ETOL', 'LORNOKSIKAM', 'XEFO', 'MELOKSIKAM', 'MELOX',
+        'TENOKSIKAM', 'TILCOTIL', 'PIROKSIKAM', 'FELDENE', 'METAMIZOL', 'NOVALGIN', 'TRAMADOL',
+        'CONTRAMAL', 'KETOPROFEN', 'PROFENID', 'ASEKLOFENAK', 'ACEKLOFENAK', 'BIOFENAC',
+        'INDOMETAZIN', 'ENDOL', 'NIMESULID', 'MESULID', 'SELEKOKSIB', 'CELEBREX', 'ETORIKOKSIB',
+        'ARCOXIA'
+      ],
+      kas: [
+        'TIYOKOLSIKOSID', 'MUSCORIL', 'MUSCOFLEX', 'MYORIL', 'TIZANIDIN', 'SIRDALUD',
+        'KLORZOKSAZON', 'ADOLORIN', 'METOKARBAMOL'
+      ],
+      mide: [
+        'PANTOPRAZOL', 'PANTPAS', 'PULCET', 'LANSOPRAZOL', 'LANSOR', 'OMEPRAZOL', 'LOSEC',
+        'ESOMEPRAZOL', 'NEXIUM', 'RABEPRAZOL', 'PARIET', 'DEKSLANSOPRAZOL', 'DEXILANT',
+        'FAMOTIDIN', 'FAMODIN', 'RANITIDIN', 'NIZATIDIN', 'SUKRALFAT', 'ANTEPSIN', 'BIZMOPEN'
+      ],
+      // Mide ilacı olsa da akut kullanılan, listeye girmeyenler.
+      mideAkut: ['BIZMOPEN', 'CIGNEME'],
+      // Akut ilaçlar (balgam söktürücü vb.). Listeye girmez.
+      akut: [
+        'ASETILSISTEIN', 'ASIST', 'FLUIMUCIL', 'AMBROKSOL', 'MUCOSOLVAN', 'ERDOSTEIN',
+        'KARBOSISTEIN', 'GUAIFENESIN', 'BROMHEKSIN'
+      ],
+      // Akut ilaç formları. Adında TABLET/KAPSÜL geçmeyen ilaçlarda aranır.
+      akutForm: ['KREM', 'POMAD', 'MERHEM', 'JEL', 'LOSYON']
+    },
+
+    // İlaç tablosunda ATC kodu varsa bu kodlarla başlayanlar da o gruba girer.
+    atc: {
+      antibiyotik: ['J01'],
+      agri: ['M01', 'N02'],
+      kas: ['M03'],
+      mide: ['A02B'],
+      akut: ['R05C']
+    },
+
+    // Medula tablosundaki sütun başlıkları (Türkçe harf ve büyük/küçük harf farkı yok sayılır).
+    basliklar: {
+      ad: ['ILAC ADI', 'ILAC', 'ILAC ISMI', 'URUN ADI'],
+      verilebilecek: ['VERILEBILECEGI TARIH', 'VERILEBILECEGI TARIHI', 'VERILEBILECEK TARIH', 'VERILEBILIR TARIH', 'VERILEBILECEGI'],
+      alim: ['ILAC ALIM TARIHI', 'ALIM TARIHI'],
+      doz: ['KULLANIM DOZU', 'DOZ', 'DOZU', 'KULLANIM'],
+      periyot: ['KULLANIM PERIYODU', 'PERIYOT', 'PERIYOD'],
+      periyotBirim: ['PERIYOT BIRIMI', 'PERIYOD BIRIMI', 'BIRIM'],
+      rapor: ['RAPOR', 'RAPOR NO', 'RAPORLU', 'RAPOR KODU', 'RAPOR TAKIP NO', 'RAPOR BILGISI'],
+      barkod: ['BARKOD', 'BARKODU'],
+      atc: ['ATC', 'ATC KODU'],
+      kutuBoyu: ['AMBALAJ MIKTARI', 'KUTUDAKI ADET']
+    },
+
+    // Otomatik bulma çalışmazsa CSS seçici girilebilir (boş = otomatik).
+    tcSecici: '',
+    ilacSecici: ''
+  };
+
+  root.MedulaDefaults = DEFAULTS;
+  if (typeof module !== 'undefined' && module.exports) module.exports = DEFAULTS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
