@@ -298,9 +298,9 @@
     return { ok: true, metin: (list[0].el.value || list[0].el.textContent || '').trim() };
   }
 
-  // Girişten sonra: alttaki "Reçete Listesi" > Sorgula > listeden rastgele bir reçete.
-  // adim: 'menu' (sira. "Reçete Listesi" menüsüne bas, -1: alttaki), 'durum' (açık ekranı oku),
-  // 'sorgula' (Sorgula butonuna bas), 'sec' (listeden rastgele bir reçeteye bas), 'tani' (sayfa yapısı).
+  // Girişten sonra: alttaki "Reçete Listesi" > listeden rastgele bir reçete.
+  // adim: 'menu' (sira. "Reçete Listesi" menüsüne bas, -1: alttaki),
+  // 'sec' (listeden rastgele bir reçeteye bas), 'tani' (sayfa yapısı).
   function pageGunluk(adim, sira) {
     const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
     const buyuk = s => String(s || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase().replace(/\s+/g, ' ').trim();
@@ -344,18 +344,6 @@
       const hedef = m.matches(tiklanir) ? m : (m.querySelector(tiklanir) || m.closest(tiklanir) || m);
       bas(hedef);
       return { ok: true, adet: liste.length, etiket: hedef.tagName + (hedef.getAttribute('href') ? ' href' : '') + (hedef.getAttribute('onclick') ? ' onclick' : '') };
-    }
-    if (adim === 'durum') {
-      const t = govde();
-      const sorgu = /RECETE LISTESI SORGULA/.test(t) || (/RECETE LISTES/.test(t) && /SORGULA/.test(harf([...document.querySelectorAll('input,button')].map(b => b.value || b.textContent).join(' '))));
-      return { ok: true, sorgu, gunluk: sorgu && /GUNLUK/.test(t), aylik: sorgu && /AYLIK/.test(t), liste: !!listeTablosu() };
-    }
-    if (adim === 'sorgula') {
-      const b = [...document.querySelectorAll('button,input[type=button],input[type=submit],input[type=image],a')]
-        .filter(visible).find(el => harf(el.value || el.textContent || el.title || el.alt) === 'SORGULA');
-      if (!b || !/RECETE/.test(govde())) return { ok: false };
-      bas(b);
-      return { ok: true };
     }
     if (adim === 'sec') {
       const lt = listeTablosu();

@@ -92,7 +92,7 @@ async function yenidenGirisKontrol(wc) {
     : 'Medula "yeniden giriş" istedi. Program "Reçete Giriş" ekranını yeniden açtı.');
 }
 
-// Girişten sonra (ana sayfa açılınca): alttaki "Reçete Listesi" > Sorgula > listeden rastgele bir reçete.
+// Girişten sonra (ana sayfa açılınca): alttaki "Reçete Listesi" > listeden rastgele bir reçete.
 // Program açılınca, Medula giriş sayfası görülünce ve "Medula'yı aç" ile bir kez çalışır.
 // Sayfa yüklenince ve ayrıca her saniye denenir (Medula sayfayı yeniden yüklemeden değiştirebilir).
 let gunlukBekliyor = true;
@@ -137,44 +137,26 @@ async function gunlukListeAc(wc, elle) {
     gunlukKayit.adimlar = [];
     adim(`Günlük liste: alttaki "Reçete Listesi" açılıyor (${menu.r.adet} bağlantı, ${menu.r.etiket}).`);
     const son = Date.now() + 15000;
-    let sec = null, sorgulandi = false, ustDenendi = false, menuTekrar = false;
+    let sec = null, bosIlk = 0, menuTekrar = false;
     await bekle(400);
     while (Date.now() < son) {
-      // Reçeteler listelendiyse ilkine basılır (boş tablo, "Sorgula"dan önce sayılmaz)
-      sec = await herSayfada(G('sec'), r => r.ok);
-      if (sec) break;
-      const ekran = await herSayfada(G('durum'), r => r.sorgu);
-      if (ekran) {
-        // Açılan ekran aylık listeyse üstteki "Reçete Listesi" denenir
-        if (ekran.r.aylik && !ekran.r.gunluk && menu.r.adet > 1 && !ustDenendi) {
-          ustDenendi = true;
-          adim('Günlük liste: açılan ekran aylık liste, üstteki "Reçete Listesi" deneniyor.');
-          await herSayfada(G('menu', 0), r => r.ok);
-          await bekle(500);
-          continue;
-        }
-        // Sorgulama ekranı: "Sorgula" butonuna basılır, sonuç 15 saniye beklenir
-        if (await herSayfada(G('sorgula'), r => r.ok)) {
-          sorgulandi = true;
-          adim('Günlük liste: "Sorgula" butonuna basıldı, reçeteler bekleniyor.');
-          await bekle(400);
-          sec = await bekleSonuc(G('sec'), r => r.ok || r.bos, 15000, 200);
-          break;
-        }
-      }
-      // 3 saniyede ekran değişmezse menüye bir kez daha basılır
-      if (!menuTekrar && Date.now() > son - 12000 && !wc.isLoading()) {
+      // Reçeteler listelendiyse rastgele birine basılır
+      const x = await herSayfada(G('sec'), r => r.ok || r.bos);
+      if (x && x.r.ok) { sec = x; break; }
+      if (x && x.r.bos) {
+        // Liste boş görünüyor: reçeteler geç gelebilir, 3 saniye daha beklenir
+        if (!bosIlk) bosIlk = Date.now();
+        else if (Date.now() - bosIlk > 3000) { sec = x; break; }
+      } else if (!menuTekrar && Date.now() > son - 12000 && !wc.isLoading()) {
+        // 3 saniyede liste gelmezse alttaki "Reçete Listesi" bağlantısına bir kez daha basılır
         menuTekrar = true;
-        const m2 = await herSayfada(G('menu', ustDenendi ? 0 : -1), r => r.ok);
-        if (m2) adim('Günlük liste: ekran değişmedi, "Reçete Listesi" bağlantısına yeniden basıldı.');
+        if (await herSayfada(G('menu', -1), r => r.ok)) adim('Günlük liste: liste gelmedi, alttaki "Reçete Listesi" bağlantısına yeniden basıldı.');
       }
       await bekle(200);
     }
     if (!sec) {
-      await gunlukTani(sorgulandi ? 'sorgula sonrası liste bulunamadı' : 'sorgulama ekranı bulunamadı');
-      bildir(sorgulandi
-        ? 'Günlük liste: "Sorgula" sonrası reçete listesi okunamadı. Bir reçeteyi kendiniz açın. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.'
-        : 'Günlük liste: "Reçete Listesi" ekranı açılmadı veya "Sorgula" butonu bulunamadı. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.');
+      await gunlukTani('reçete listesi bulunamadı');
+      bildir('Günlük liste: "Reçete Listesi" açıldı ama reçete listesi okunamadı. Bir reçeteyi kendiniz açın. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.');
       return { ok: false };
     }
     if (sec.r.bos) { adim('Günlük liste: listede reçete yok.'); return { ok: true, bos: true }; }
