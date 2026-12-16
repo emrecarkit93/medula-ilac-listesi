@@ -107,11 +107,34 @@
     if (e > 0) return e;
     const n = norm(name);
     const mod = '(?:(?:FILM|ENTERIK|EFERVESAN|CIGNEME|AGIZDA|DAGILAN|DAGILABILIR|SUDA|UZATILMIS|MODIFIYE|KONTROLLU|SALIMLI|SALINIMLI|SERT|YUMUSAK|JELATIN|KAPLI|MIKROPELLET|PELLET|ORAL|DILALTI|BUKKAL|YUM|KONT|KONTR|SAL|UZT|UZAT|MOD|RETARD|DAG|EFF|EFERV|CIG|ENT|KPL|MR|SR|XR|XL|CR|ER|LA)\\s*)*';
-    const form = '(?:TABLETI|TABLET|TBL|TB|TAB|F\\.?\\s?TB|FTB|FT|KAPSULU|KAPSUL|KAPS|KAP|KPS|DRAJE|SASE|PASTIL|ADET)';
+    const form = '(?:TABLETI|TABLET|TBL|TB|TAB|F\\.?\\s?TB|FTB|FT|KAPSULU|KAPSUL|KAPS|KAP|KPS|DRAJE|SASE|PASTIL|ADET|STRIP|STRIBI|STRIPI|CUBUK)';
     const re = new RegExp('(\\d+)\\s*' + mod + form + '(?![A-Z])', 'g');
     let last = null, m;
     while ((m = re.exec(n))) last = m;
     return last ? parseInt(last[1], 10) : null;
+  }
+
+  // ---------- Tıbbi malzeme (şeker ölçüm çubuğu, insülin iğne ucu) ----------
+  // kod: raporda aranacak SGK kodu, ifade: raporda aranacak ad
+  const MALZEME = {
+    seker: { ad: 'Şeker ölçüm cihazı ve çubukları', kod: 'SGKF0A', kodRx: /SGKF[O0]A/, ifade: 'SEKER OLCUM',
+      adRx: /(^|[^A-Z])(STRIP|STRIB|STR\.|BLOOD GLUCOSE|KAN SEKER|KAN GLUKOZ|OLCUM CUBU|TEST CUBU|GLUKOZ TEST)/ },
+    igne: { ad: 'İnsülin kalem iğne ucu', kod: 'SGKF5M', kodRx: /SGKF5M/, ifade: 'IGNE UCU',
+      adRx: /(^|[^A-Z])(IGNE( |$|SI|LERI)|IGNE UCU|KALEM UCU|PEN NEEDLE)/ }
+  };
+  function malzemeTuru(ad) {
+    const n = norm(ad);
+    for (const [k, m] of Object.entries(MALZEME)) if (m.adRx.test(n)) return k;
+    return null;
+  }
+  // Uzun veya okunamayan etken madde adlarını kısaltır (ör. aşılarda suş adları)
+  const ASI = { J07BB: 'grip (influenza) aşısı', J07AL: 'pnömokok aşısı', J07BC: 'hepatit aşısı', J07AM: 'tetanoz aşısı',
+    J07BM: 'HPV aşısı', J07BK: 'suçiçeği/zona aşısı', J07AJ: 'boğmaca aşısı', J07BD: 'kızamık aşısı' };
+  function etkenKisa(etken, atc) {
+    const a = norm(atc).replace(/\s/g, '');
+    if (/^J07/.test(a)) return ASI[a.slice(0, 5)] || 'aşı';
+    const e = String(etken || '').replace(/\s+/g, ' ').trim();
+    return e.length > 80 ? e.slice(0, 77) + '...' : e;
   }
 
   // ---------- Sınıflandırma ----------
@@ -127,6 +150,7 @@
     const a = norm(atc).replace(/\s/g, '');
     const kw = s.anahtarlar || {}, at = s.atc || {};
     const atcIs = list => !!a && (list || []).some(p => p && a.startsWith(norm(p)));
+    if (/^J07/.test(a)) return 'asi';
     const solid = /(^|[^A-Z])(TABLETI?|TBL?|TAB|FTB|KAPSULU?|KAP|DRAJE)(?![A-Z])/.test(n);
     if (atcIs(at.mide) || hasKeyword(n, kw.mide)) return hasKeyword(n, kw.mideAkut) ? 'mideAkut' : 'mide';
     if (atcIs(at.akut) || hasKeyword(n, kw.akut)) return 'akut';
@@ -138,7 +162,7 @@
   }
   const KATEGORI_ADI = {
     antibiyotik: 'antibiyotik', agri: 'ağrı kesici', kas: 'kas gevşetici', mide: 'mide koruyucu',
-    mideAkut: 'akut mide ilacı', akut: 'akut ilaç', diger: ''
+    mideAkut: 'akut mide ilacı', akut: 'akut ilaç', malzeme: 'tıbbi malzeme', asi: 'aşı', diger: ''
   };
 
   // ---------- Medula tablosu -> ilaç kayıtları ----------
@@ -207,12 +231,13 @@
   // ---------- Kuralların uygulanması ----------
   function assess(d, ctx) {
     const s = ctx.settings;
-    const kategori = classify(d.ad, d.atc, s);
+    const kategori = d.malzeme ? 'malzeme' : classify(d.ad, d.atc, s);
     const raporlu = d.raporlu === true;
     const doz = parseDose(d.dozText, d.periyotText);
-    const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText);
+    // Şeker ölçüm çubukları 50'lik kutudur
+    const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText) || (d.malzeme === 'seker' ? 50 : null);
     const out = {
-      ad: d.ad, etken: d.etken || '', atc: d.atc || '', raporTakip: (String(d.raporText || '').match(/\d{6,}/) || [''])[0], raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
+      ad: d.ad, etken: d.etken || '', atc: d.atc || '', malzeme: d.malzeme || null, raporTakip: (String(d.raporText || '').match(/\d{6,}/) || [''])[0], raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
       surekli: false, gun: null, doz, kutuBoyu, kutu: null, uyarilar: [], neden: null
     };
     if (d.raporlu == null) out.uyarilar.push('Rapor sütunu okunamadı, raporsuz kabul edildi');
@@ -233,6 +258,11 @@
     } else {
       if (!doz) out.uyarilar.push('Doz okunamadı, kutuyu elle girin');
       if (!kutuBoyu) out.uyarilar.push('Kutudaki adet okunamadı, kutuyu elle girin');
+    }
+    // Aşı: tek doz, 1 kutu
+    if (kategori === 'asi') {
+      out.kutu = 1;
+      out.uyarilar = out.uyarilar.filter(u => !/okunamadı/.test(u));
     }
 
     if (kategori === 'akut' && raporlu) out.uyarilar.push('Akut ilaç olabilir (sprey, gargara, krem vb.) ama raporlu, kontrol edin');
@@ -266,7 +296,7 @@
   function formatList(hasta, tarih, items, s) {
     const lines = [`${trUpper(hasta) || 'HASTA'} - İLAÇ LİSTESİ (${fmt(tarih)})`];
     for (const it of items) {
-      let l = `${it.ad} - ${it.kutu == null ? '?' : it.kutu} kutu - ${it.doz ? it.doz.etiket : 'Doz ?'}`;
+      let l = `${it.ad} - ${it.kutu == null ? '?' : it.kutu} kutu - ${it.doz ? it.doz.etiket : (it.kategori === 'asi' ? 'Tek doz' : 'Doz ?')}`;
       const show = s.tarihGoster === 'her-zaman' || (s.tarihGoster === 'gelecek' && it.efektif && it.efektif > tarih);
       if (show && it.efektif) l += ` - (${fmt(it.efektif)})`;
       lines.push(l);
@@ -350,17 +380,24 @@
     const rs = (raporlar || []).map(r => ({ ...r, bitisT: parseDate(r.bitis), basT: parseDate(r.baslangic), kel: raporKelimeleri(r) }));
     return drugs.map(d => {
       const out = { ad: d.ad, etken: d.etken || '', raporlu: !!d.raporlu, durum: 'yok', raporlar: [], bitis: null, kalanGun: null, not: '', uyari: false };
-      const parcalar = etkenParcalari(d.etken || '');
-      if (!parcalar.length) {
+      const m = d.malzeme && MALZEME[d.malzeme];
+      const parcalar = m ? [] : etkenParcalari(d.etken || '');
+      if (m) out.etken = `${m.ad} (${m.kod})`;
+      if (!m && !parcalar.length) {
         out.durum = 'bilinmiyor';
         out.not = 'Etken madde bilinmiyor, raporu elle kontrol edin.';
         out.uyari = true;
         return out;
       }
-      const es = rs.filter(r => raporIceriyor(r, parcalar, r.kel));
+      const es = rs.filter(r => {
+        if (!m) return raporIceriyor(r, parcalar, r.kel);
+        const metin = norm((r.etkenler || []).join(' ') + ' ' + (r.metin || ''));
+        return m.kodRx.test(metin.replace(/[^A-Z0-9]/g, '')) || metin.includes(m.ifade);
+      });
       out.raporlar = es.map(r => ({ no: r.takip || r.no || '', bitis: r.bitisT ? fmt(r.bitisT) : (r.bitis || '') }));
       if (!es.length) {
-        out.not = d.raporlu ? `Etken madde (${d.etken}) hastanın raporlarında bulunamadı.` : `Açılan raporlarda yok (raporsuz ilaç, etken madde: ${d.etken}).`;
+        const ne = m ? `${m.ad} (${m.kod})` : `Etken madde (${d.etken})`;
+        out.not = d.raporlu ? `${ne} hastanın raporlarında bulunamadı.` : `Açılan raporlarda yok (raporsuz, ${m ? 'malzeme' : 'etken madde'}: ${m ? m.ad + ' ' + m.kod : d.etken}).`;
         out.uyari = !!d.raporlu;
         return out;
       }
@@ -391,7 +428,7 @@
     norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
     workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, evaluate,
     formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
-    fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKelimeleri
+    fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa
   };
   root.MedulaRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

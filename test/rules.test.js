@@ -230,3 +230,29 @@ test('Gargara, sprey, pastil gibi akut ilaçlar listeye girmez; inhaler ve göz 
   const desmo = res.included.find(x => x.ad.startsWith('DESMOVITAL'));
   assert.ok(desmo && desmo.uyarilar.some(u => /Akut ilaç olabilir/.test(u)));
 });
+
+test('Tıbbi malzeme: şeker çubuğu ve iğne ucu raporda SGK kodu ile aranır; aşı adı kısaltılır', () => {
+  assert.equal(R.malzemeTuru('FORA G 20 BLOOD GLUCOSE TEST STR.50'), 'seker');
+  assert.equal(R.malzemeTuru('NOVOFINE 32G 4 MM INSULIN KALEMI IGNE UCU'), 'igne');
+  assert.equal(R.malzemeTuru('VAXIGRIP ... ENJEKTOR IGNELI'), null);
+  assert.equal(R.etkenKisa('1)a/california/7/2009 (h1n1)pdm09 benzeri suş', 'J07BB02'), 'grip (influenza) aşısı');
+  const t = d('16.12.2026');
+  const drugs = [
+    { ad: 'ACCU CHEK PERFORMA 50 STRIP', verilebilecek: d('16.12.2026'), dozText: 'Günde 3 x 1', periyotText: '', raporlu: true, malzeme: 'seker', kutuBoyuText: '' },
+    { ad: 'NOVOFINE 32G 4 MM', verilebilecek: d('16.12.2026'), dozText: 'Günde 4 x 1', periyotText: '', raporlu: true, malzeme: 'igne', kutuBoyuText: '' },
+    { ad: 'VAXIGRIP 0.5 ML', verilebilecek: d('16.12.2026'), dozText: '', periyotText: '', raporlu: false, atc: 'J07BB02', kutuBoyuText: '' }
+  ];
+  const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: t });
+  const by = Object.fromEntries(res.included.map(x => [x.ad, x]));
+  assert.equal(by['ACCU CHEK PERFORMA 50 STRIP'].kategori, 'malzeme');
+  assert.equal(by['ACCU CHEK PERFORMA 50 STRIP'].kutuBoyu, 50);
+  assert.equal(by['VAXIGRIP 0.5 ML'].kutu, 1);
+  assert.equal(by['VAXIGRIP 0.5 ML'].uyarilar.length, 0);
+  const raporlar = [{ takip: '1', bitis: '01/02/2027', etkenler: ['SGKFOA SEKER OLCUM CIHAZ VE CUBUKLARI'] },
+    { takip: '2', bitis: '01/12/2027', etkenler: ['SGKF5M IGNE UCU', 'SGKF1A INSULIN GLARJIN'] }];
+  const k = Object.fromEntries(R.raporKontrol(res.included, raporlar, { today: t }).map(x => [x.ad, x]));
+  assert.equal(k['ACCU CHEK PERFORMA 50 STRIP'].durum, 'az');
+  assert.equal(k['NOVOFINE 32G 4 MM'].durum, 'var');
+  // Kod yoksa bulunamaz
+  assert.equal(R.raporKontrol([res.included[1]], [raporlar[0]], { today: t })[0].durum, 'yok');
+});

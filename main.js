@@ -359,7 +359,7 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
     const aktif = satirlar.filter(s0 => !bit(s0) || bit(s0) >= bugun).sort((x, y) => (bit(y) || 9e15) - (bit(x) || 9e15));
     const bitmis = satirlar.filter(s0 => bit(s0) && bit(s0) < bugun).sort((x, y) => bit(y) - bit(x));
     // Aranan: etken maddesi bilinen raporlu ilaçlar
-    const aranan = ilaclar.filter(d => d.raporlu && d.etken).map(d => ({ ad: d.ad, parcalar: R.etkenParcalari(d.etken), bulundu: false }));
+    const aranan = ilaclar.filter(d => d.raporlu && (d.etken || d.malzeme)).map(d => ({ d, bulundu: false }));
     const hepsiBulundu = () => aranan.length > 0 && aranan.every(x => x.bulundu);
     const okunan = new Map(); // satır no -> rapor
     let onceki = null, acilan = 0;
@@ -392,8 +392,7 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
         onceki = d.r.imza;
         rapor = { takip: d.r.takip || s0.takip, no: d.r.no || s0.no, baslangic: d.r.baslangic || s0.baslangic,
           bitis: d.r.bitis || s0.bitis, etkenler: d.r.etkenler, metin: d.r.metin };
-        const kel = R.raporKelimeleri(rapor);
-        for (const x of aranan) if (!x.bulundu && R.raporIceriyor(rapor, x.parcalar, kel)) x.bulundu = true;
+        for (const x of aranan) if (!x.bulundu && R.raporKontrol([x.d], [rapor], { today: bugun })[0].raporlar.length) x.bulundu = true;
       }
       okunan.set(s0.i, rapor);
       // Açılan pencereyi kapat
@@ -446,12 +445,26 @@ function ilacDbOku() {
   }
   return ilacDb;
 }
+// Tıbbi malzeme barkodları (şeker ölçüm çubuğu, insülin iğne ucu)
+let malzemeDb = null;
+function malzemeOku() {
+  if (!malzemeDb) {
+    malzemeDb = new Map();
+    try {
+      const m = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'malzeme.json'), 'utf8'));
+      for (const tur of ['seker', 'igne']) for (const b of m[tur] || []) malzemeDb.set(String(b).replace(/^0+/, ''), tur);
+    } catch {}
+  }
+  return malzemeDb;
+}
 ipcMain.handle('ilac:bilgi', (_e, barkodlar) => {
-  const db = ilacDbOku(), out = {};
+  const db = ilacDbOku(), md = malzemeOku(), out = {};
   for (const b of barkodlar || []) {
     const g = db.ilaclar[b] ? b : db.eski[b];
     const r = g && db.ilaclar[g];
-    if (r) out[b] = { ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4] };
+    const tur = md.get(String(b).replace(/^0+/, ''));
+    if (tur) out[b] = { malzeme: tur };
+    else if (r) out[b] = { ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4] };
   }
   return out;
 });

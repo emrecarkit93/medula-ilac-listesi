@@ -78,6 +78,15 @@ Kontrolden sonra Medula rapor ekranında kalır. Yeni bir liste yaptığınızda
 
 Program rapor ekranlarını okuyamazsa butonun altında hata yazar. Bu durumda rapor ekranını açık bırakın. Sonra Ayarlar > İleri düzey > "Tanı bilgisini kopyala" butonuna basın ve metni geliştiriciye gönderin.
 
+## Tıbbi malzeme ve aşılar
+
+- Program şeker ölçüm çubuklarını ve insülin kalem iğne uçlarını tanır.
+- Tanıma için önce barkod listesine bakar (`data/malzeme.json`). Barkod listede yoksa ürün adına bakar (STRIP, IGNE UCU, PEN NEEDLE vb.).
+- Rapor Kontrol, şeker çubukları için raporda `SGKF0A - SEKER OLCUM CIHAZ VE CUBUKLARI` satırını arar. Kod SGKF0A veya SGKFOA olarak yazılsa da bulunur.
+- Rapor Kontrol, iğne uçları için raporda `SGKF5M - IGNE UCU` satırını arar.
+- Kutu sayısı: şeker çubuğu kutusunda adet yazmıyorsa 50 adet kabul edilir. İğne ucu kutusunda adet yazmıyorsa kutu sayısı "?" olur. Bu durumda kutu sayısını elle yazın.
+- Aşılar (örnek: Vaxigrip) kısa adla gösterilir (örnek: "grip (influenza) aşısı"). Aşı her zaman 1 kutu ve "Tek doz" olarak yazılır.
+
 ## Raporlu Reçete Giriş Tarihi sütunu
 
 Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sütununu ekler. Bu tarih, raporlu ilaçlarda "Verilebileceği Tarih"in 15 gün öncesidir. Yanında gün adı da yazar (ör. 18/3/2027 Perşembe). Raporsuz ilaçlarda bu sütun boş kalır. Sütunu Ayarlar sekmesinden kapatabilirsiniz.

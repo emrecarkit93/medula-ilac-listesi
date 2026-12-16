@@ -174,9 +174,12 @@
     const bilgi = await api.ilacBilgi(drugs.map(d => d.barkod).filter(Boolean));
     for (const d of drugs) {
       const b = bilgi[d.barkod];
+      // Tıbbi malzeme: barkod listesinden veya adından (veritabanında ilaç olarak yoksa)
+      d.malzeme = (b && b.malzeme) || (!b || !b.atc ? R.malzemeTuru(d.ad) : null);
+      if (d.malzeme) { d.etken = `${R.MALZEME[d.malzeme].ad} · ${R.MALZEME[d.malzeme].kod}`; continue; }
       if (!b) continue;
       if (!d.atc) d.atc = b.atc;
-      d.etken = b.etken;
+      d.etken = R.etkenKisa(b.etken, d.atc);
     }
     const res = R.evaluate(drugs, { settings: st.ayarlar, mode: mod() });
     st.sonuc = res;
@@ -275,7 +278,7 @@
     $('raporKontrol').disabled = true;
     rd('Rapor kontrolü başladı...');
     try {
-      const r = await api.raporKontrol({ tc, ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, raporlu: x.raporlu })) });
+      const r = await api.raporKontrol({ tc, ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, raporlu: x.raporlu, malzeme: x.malzeme })) });
       if (!r.ok) { rd(r.hata, 'hata'); return; }
       const acilan = r.raporlar.filter(x => !x.atlandi);
       const sonuc = R.raporKontrol(st.girenler, acilan, { today: st.sonuc.today, ay: 3 });
