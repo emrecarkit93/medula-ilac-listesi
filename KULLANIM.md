@@ -28,6 +28,16 @@ Bundan sonra program, Medula giriş sayfasında kullanıcı adı ve şifre alanl
 
 Program güvenlik kodunu kendisi okumaz. Bu kod, Medula'ya bir kişinin girdiğini doğrulamak için vardır.
 
+### Girişten sonra: günlük reçete listesi
+
+Giriş yapınca Medula ana sayfası (Duyurular) açılır. Program bundan sonra bu adımları kendisi ve hızlıca yapar:
+
+1. Soldaki menüden "Reçete Listesi" ekranını açar. Açılan ekran aylık listeyse öteki "Reçete Listesi" bağlantısını açar. Böylece "Reçete Listesi Sorgulama (Günlük)" ekranı gelir.
+2. "Sorgula" butonuna basar. "Fatura Türü" alanı Medula'nın seçtiği gibi kalır.
+3. Listedeki ilk reçeteyi açar.
+
+Sağ paneldeki durum satırında sonuç yazar (ör. "Günlük reçete listesinden ilk reçete açıldı"). Listede reçete yoksa program bunu yazar ve durur. Program bu işi her girişte bir kez yapar: program açılınca, Medula'ya giriş yapınca ve "Medula'yı aç" butonundan sonra. Bu işi Ayarlar sekmesinde "Girişten sonra Reçete Listesi (Günlük) ekranını aç" kutusundan kapatabilirsiniz.
+
 ## "Reçete Giriş ekranına yeniden giriş yapınız" uyarısı
 
 - Bu uyarı genellikle tarayıcının geri tuşu kullanılınca çıkar. Programın üst çubuktaki ◀ butonu artık önce Medula'nın "Geri Dön" butonuna basar. Bu buton yoksa tarayıcı geri tuşunu kullanır.
@@ -113,10 +123,10 @@ Hasta listede olmayan bir ilaç isterse siyah listenin üstündeki "İlaç ekle"
 4. Program kutu sayısını hesaplar. Kutu sayısını isterseniz elle değiştirin.
 
 - Elle eklenen ilaç raporsuz ve ilk alım (30 gün) kabul edilir.
-- Hastanın Medula kayıtlarında olan ama listeye girmeyen ilaçlar sonuçlarda önce gelir ("Hastanın kayıtlarında"). Bunlar Medula'daki doz ve tarihleri ile eklenir.
+- Hastanın Medula kayıtlarında olan ama listeye girmeyen ilaçlar sonuçlarda önce gelir ("Hastanın kayıtlarında"). Bunlar Medula'daki doz ve tarihleri ile eklenir. Dozu yanındaki alanlardan değiştirebilirsiniz.
 - Listede zaten olan ilaç "Listede var" olarak gösterilir ve tekrar eklenmez.
 - "pasif" ve "SGK listesinde yok" etiketleri dikkat içindir.
-- Ağrı kesici, kas gevşetici ve antibiyotik eklerseniz program bir uyarı yazar. Ağrı kesici ve kas gevşeticide en fazla 2 kutu kuralı geçerlidir.
+- Ağrı kesici, kas gevşetici ve antibiyotik eklerseniz program bir uyarı yazar. Ağrı kesici ve kas gevşeticiye her zaman 2 kutu yazılır.
 - Arama şeker ölçüm çubuklarını ve insülin iğne uçlarını da bulur.
 - Yeni hasta listelendiğinde elle eklenen ilaçlar silinir.
 
@@ -143,6 +153,7 @@ Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sü
 4. "Yapıştır ve listele" butonuna basın. Numarayı T.C. kutusuna yazıp "Listele" butonuna da basabilirsiniz.
 5. Program numarayı Medula'daki alana yazar ve "İlaç" butonuna basar. Tablo gelince listeyi hazırlar.
 6. Listeyi kontrol edin. Gerekirse kutu sayısını değiştirin, × ile ilaç çıkarın veya "Listeye girmeyenler" bölümünden ilaç ekleyin.
+   - "Listeye girmeyenler" bölümünden "Ekle" ile eklenen ilaçta doz alanları açılır: [Günde ▼] [1x1]. Alanlarda Medula'daki doz yazar. Dozu değiştirince kutu sayısı yeniden hesaplanır. Medula'da doz yoksa "Günde 1x1" yazar.
 7. "Kopyala" ile listeyi panoya alın, "TXT kaydet" ile dosya yapın veya "Yazdır" ile yazıcıya gönderin.
    - "Yazdır" butonu, yanındaki "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Önce hastanın veresiye kaydına bakın, sonra işaretleyin. Her yeni hastada işaret kalkar. Yanlışlıkla işaretlerseniz bir daha tıklayın.
 
@@ -168,14 +179,15 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 - "Verilebileceği tarih" son 3 ay içindeyse ilaç sürekli sayılır ve 90 günlük verilir. Değilse ilk alım sayılır ve 30 günlük verilir.
 - Kutu = (günlük doz × gün) ÷ kutudaki adet. Sonuç her zaman yukarı yuvarlanır.
-- Ağrı kesici ve kas gevşeticiye (ör. Muskazon) en fazla 2 kutu yazılır. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar.
-- Program ilacın grubunu ATC koduna göre bulur. Bu nedenle baklofen ve tizanidin gibi kas gevşeticiler de en fazla 2 kutu yazılır.
+- Ağrı kesici ve kas gevşeticiye (ör. Muskazon) her zaman 2 kutu yazılır. Program bu ilaçlarda dozu ve kutudaki adedi hesaba katmaz. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
+- Program ilacın grubunu ATC koduna göre bulur. Bu nedenle baklofen ve tizanidin gibi kas gevşeticiler de 2 kutu yazılır.
 - Program bir ilacı tanımazsa onu normal ilaç sayar. Bu durumda ilacın adını Ayarlar > İlaç grupları bölümünde doğru listeye ekleyin.
 - Kutudaki adet ilaç adından okunur (ör. "30 FILM TABLET"). Okunamazsa kutu alanı sarı görünür. Kutuyu elle girin.
 
 **Listeye girmeyenler**
 
 - Raporsuz antibiyotik, ağrı kesici ve kas gevşetici.
+- Grip ve soğuk algınlığı ilaçları (ör. Tylol Hot, Gripin, Theraflu, Brufen Cold&Flu, Sudafed, öksürük kesiciler). Bu ilaçlar raporlu olsa da listeye girmez. Program bu ilaçları ATC kodundan (R05X, R05D, R05F, R01B), adından ve etken maddeden (ör. psödoefedrin) bulur. Listeyi Ayarlar > İlaç grupları > "Grip / soğuk algınlığı" bölümünde değiştirebilirsiniz.
 - Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, Bizmopen gibi çiğneme tabletleri. Astım inhalerleri ve göz damlaları listeye girer.
 - Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.
 - Mide koruyucular raporsuz olsa da listeye girer.
@@ -194,7 +206,7 @@ Yazılma tarihi bugünden sonra olan ilaçlarda satırın sonuna o tarih eklenir
 
 Ayarlar sekmesinde şunları değiştirebilirsiniz:
 
-- Gün sayıları (4 iş günü, 15 gün, 3 ay, 30/90 gün, en fazla 2 kutu).
+- Gün sayıları (4 iş günü, 15 gün, 3 ay, 30/90 gün, ağrı kesici ve kas gevşeticide 2 kutu).
 - Resmi tatiller. 2027 dini bayram tarihlerini Diyanet takviminden kontrol edin.
 - İlaç grupları. Program bir ilacı yanlış gruba koyarsa, ilacın adını doğru listeye ekleyin.
 - Medula girişi: kullanıcı adı ve şifre.

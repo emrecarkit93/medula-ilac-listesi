@@ -145,7 +145,7 @@
       return kn && new RegExp('(^|[^A-Z0-9])' + esc(kn)).test(nameN);
     });
   }
-  function classify(name, atc, s) {
+  function classify(name, atc, s, etken) {
     const n = norm(name);
     const a = norm(atc).replace(/\s/g, '');
     const kw = s.anahtarlar || {}, at = s.atc || {};
@@ -153,6 +153,7 @@
     if (/^J07/.test(a)) return 'asi';
     const solid = /(^|[^A-Z])(TABLETI?|TBL?|TAB|FTB|KAPSULU?|KAP|DRAJE)(?![A-Z])/.test(n);
     if (atcIs(at.mide) || hasKeyword(n, kw.mide)) return hasKeyword(n, kw.mideAkut) ? 'mideAkut' : 'mide';
+    if (atcIs(at.grip) || hasKeyword(n, kw.grip) || (etken && hasKeyword(norm(etken), kw.grip))) return 'grip';
     if (atcIs(at.akut) || hasKeyword(n, kw.akut)) return 'akut';
     if (!solid && hasKeyword(n, kw.akutForm)) return 'akut';
     if (atcIs(at.antibiyotik) || hasKeyword(n, kw.antibiyotik)) return 'antibiyotik';
@@ -162,7 +163,7 @@
   }
   const KATEGORI_ADI = {
     antibiyotik: 'antibiyotik', agri: 'ağrı kesici', kas: 'kas gevşetici', mide: 'mide koruyucu',
-    mideAkut: 'akut mide ilacı', akut: 'akut ilaç', malzeme: 'tıbbi malzeme', asi: 'aşı', diger: ''
+    mideAkut: 'akut mide ilacı', grip: 'grip / soğuk algınlığı ilacı', akut: 'akut ilaç', malzeme: 'tıbbi malzeme', asi: 'aşı', diger: ''
   };
 
   // ---------- Medula tablosu -> ilaç kayıtları ----------
@@ -231,7 +232,7 @@
   // ---------- Kuralların uygulanması ----------
   function assess(d, ctx) {
     const s = ctx.settings;
-    const kategori = d.malzeme ? 'malzeme' : classify(d.ad, d.atc, s);
+    const kategori = d.malzeme ? 'malzeme' : classify(d.ad, d.atc, s, d.etken);
     const raporlu = d.raporlu === true;
     const doz = parseDose(d.dozText, d.periyotText);
     // Şeker ölçüm çubukları 50'lik kutudur
@@ -252,6 +253,7 @@
 
     if (kategori === 'akut' && raporlu) out.uyarilar.push('Akut ilaç olabilir (sprey, gargara, krem vb.) ama raporlu, kontrol edin');
     if (ctx.mode === 'raporlu' && !raporlu) out.neden = 'Raporsuz ("İlaçlara bak" yalnız raporluları gösterir)';
+    else if (kategori === 'grip') out.neden = 'Grip / soğuk algınlığı ilacı';
     else if (kategori === 'mideAkut' || (kategori === 'akut' && !raporlu)) out.neden = 'Akut ilaç (gargara, sprey, krem, balgam söktürücü vb.)';
     else if (!raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
     else if (!d.verilebilecek) out.neden = 'Verilebileceği tarih okunamadı' + (d.verilebilecekText ? ` ("${d.verilebilecekText}")` : '');
@@ -263,14 +265,15 @@
   function kutuHesapla(out, s) {
     const { doz, kutuBoyu, kategori } = out;
     out.kutu = null;
-    out.uyarilar = out.uyarilar.filter(u => !/okunamadı, kutuyu|en fazla \d+ kutu|^Dozu yazın/.test(u));
+    out.uyarilar = out.uyarilar.filter(u => !/okunamadı, kutuyu|en fazla \d+ kutu|^Dozu yazın|^Doz okunamadı$/.test(u));
+    // Ağrı kesici ve kas gevşetici: doz ve kutudaki adet ne olursa olsun sabit kutu (varsayılan 2)
+    if (kategori === 'agri' || kategori === 'kas') {
+      out.kutu = Math.max(1, Number(s.agriKasMaxKutu) || 2);
+      if (!doz) out.uyarilar.push(out.elle ? 'Dozu yazın (ör. 1x1)' : 'Doz okunamadı');
+      return out;
+    }
     if (doz && kutuBoyu && out.gun) {
-      let k = Math.ceil(doz.gunluk * out.gun / kutuBoyu - 1e-9);
-      if ((kategori === 'agri' || kategori === 'kas') && k > s.agriKasMaxKutu) {
-        k = s.agriKasMaxKutu;
-        out.uyarilar.push(`${KATEGORI_ADI[kategori]}: en fazla ${s.agriKasMaxKutu} kutu`);
-      }
-      out.kutu = Math.max(1, k);
+      out.kutu = Math.max(1, Math.ceil(doz.gunluk * out.gun / kutuBoyu - 1e-9));
     } else {
       if (!doz) out.uyarilar.push(out.elle ? 'Dozu yazın (ör. 1x1)' : 'Doz okunamadı, kutuyu elle girin');
       if (!kutuBoyu) out.uyarilar.push('Kutudaki adet okunamadı, kutuyu elle girin');
@@ -296,7 +299,7 @@
     out.gun = s.ilkAlimGun;
     out.uyarilar = [];
     kutuHesapla(out, s);
-    if (['antibiyotik', 'agri', 'kas', 'akut', 'mideAkut'].includes(out.kategori)) out.uyarilar.push(`Bu ilaç ${KATEGORI_ADI[out.kategori]}. Kurallara göre listeye girmez, elle eklendi`);
+    if (['antibiyotik', 'agri', 'kas', 'akut', 'mideAkut', 'grip'].includes(out.kategori)) out.uyarilar.push(`Bu ilaç ${KATEGORI_ADI[out.kategori]}. Kurallara göre listeye girmez, elle eklendi`);
     if (d.pasif) out.uyarilar.push('Ruhsatı pasif (piyasada olmayabilir)');
     if (d.sgk === false && !d.malzeme) out.uyarilar.push('SGK ödeme listesinde (EK-4/A) yok');
     return out;

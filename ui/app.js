@@ -266,8 +266,9 @@
         it.neden = 'Elle çıkarıldı'; st.girmeyenler.unshift(it); ciz();
       };
       sil.append(b);
-      if (it.elle && it.kategori !== 'asi') {
-        // Elle eklenen ilaç: [Günde ▼] [1x1] doz alanları, kutu kendiliğinden hesaplanır
+      if ((it.elle || it.dozForm) && it.kategori !== 'asi') {
+        // Elle eklenen veya listeye girmeyenlerden eklenen ilaç: [Günde ▼] [1x1] doz alanları,
+        // kutu kendiliğinden hesaplanır
         tr.append(dozHucresi(it, inp));
         kt.append(inp);
         tr.append(kt);
@@ -291,7 +292,7 @@
       tr.append(el('td', null, it.neden));
       const td = el('td');
       const b = el('button', null, 'Ekle'); b.title = 'Listeye ekle';
-      b.onclick = () => { st.girmeyenler.splice(i, 1); it.neden = null; it.eklendi = true; st.girenler.push(it); ciz(); };
+      b.onclick = () => { girmeyenEkle(it); ciz(); dozOdakla(it); };
       td.append(b);
       tr.append(td);
       ex.append(tr);
@@ -318,13 +319,30 @@
   function dozGuncelle(it) {
     const f = it.dozForm;
     const t = f.doz.trim();
-    R.elleDoz(it, /^\d/.test(t) ? t.replace(/\s*[xX×*]\s*/, ' x ') : '', st.ayarlar, '1 ' + f.birim);
+    R.elleDoz(it, /^\d/.test(t) ? t.replace(/\s*[xX×*]\s*/, ' x ') : '', st.ayarlar, (f.sayi || 1) + ' ' + f.birim);
+  }
+  // Listeye girmeyenlerden eklenen ilaç: Medula'daki doz düzenlenebilir alanlara yazılır
+  function girmeyenEkle(it) {
+    st.girmeyenler = st.girmeyenler.filter(x => x !== it);
+    it.neden = null; it.eklendi = true;
+    if (it.kategori !== 'asi' && !it.dozForm) {
+      const m = it.doz && String(it.doz.etiket).match(/^(?:(\d+) )?(Günde|Haftada|Ayda|Yılda) (.+)$/);
+      it.dozForm = m ? { sayi: m[1] ? Number(m[1]) : 1, birim: m[2], doz: m[3] } : { birim: 'Günde', doz: it.doz ? '' : '1x1' };
+      if (!it.gun) it.gun = st.ayarlar.ilkAlimGun;
+      if (!m) dozGuncelle(it);
+      else R.kutuHesapla(it, st.ayarlar);
+    }
+    st.girenler.push(it);
+  }
+  function dozOdakla(it) {
+    const di = document.querySelector(`#girenler input.mdoz.doz[data-elle="${st.girenler.indexOf(it)}"]`);
+    if (di) { di.focus(); di.select(); }
   }
   function dozHucresi(it, kutuInp) {
     const f = it.dozForm || (it.dozForm = { birim: 'Günde', doz: '1x1' });
     const td = el('td', 'nowrap');
     const kap = el('div', 'doz-hucre');
-    const sira = String(st.elle.indexOf(it));
+    const sira = String(st.girenler.indexOf(it));
     const birim = el('select', 'mdoz birim');
     for (const b of ['Günde', 'Haftada', 'Ayda', 'Yılda']) { const o = el('option', null, b); o.value = b; birim.append(o); }
     birim.value = f.birim; birim.title = 'Periyot';
@@ -395,10 +413,9 @@
     for (const h of hasta) {
       const it = h.kayit;
       satir(it.ad, [el('span', 'etiket hasta', 'Hastanın kayıtlarında'), it.neden || ''], () => {
-        st.girmeyenler = st.girmeyenler.filter(x => x !== it);
-        it.neden = null; it.eklendi = true; st.girenler.push(it);
-        $('ilacAra').value = ''; ilacSonucGizle(); ciz();
-        durum(`${it.ad} listeye eklendi.`, 'tamam');
+        girmeyenEkle(it);
+        $('ilacAra').value = ''; ilacSonucGizle(); ciz(); dozOdakla(it);
+        durum(`${it.ad} listeye eklendi. Dozu gerekirse değiştirin.`, 'tamam');
       });
     }
     for (const x of db) {
@@ -414,8 +431,7 @@
         const it = elleEkle(x);
         $('ilacAra').value = ''; ilacSonucGizle(); ciz();
         durum(`${it.ad} listeye eklendi (Günde 1x1). Dozu gerekirse değiştirin.`, 'tamam');
-        const di = document.querySelector(`#girenler input.mdoz.doz[data-elle="${st.elle.indexOf(it)}"]`);
-        if (di) { di.focus(); di.select(); }
+        dozOdakla(it);
       }, listede);
     }
     if (!kutu.children.length) kutu.append(el('div', 'oneri-yok', `"${q}" adlı ilaç bulunamadı.`));

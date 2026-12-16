@@ -298,6 +298,66 @@
     return { ok: true, metin: (list[0].el.value || list[0].el.textContent || '').trim() };
   }
 
+  // Girişten sonra: "Reçete Listesi (Günlük)" > Sorgula > ilk reçete.
+  // adim: 'menu' (sira. "Reçete Listesi" menüsüne bas), 'durum' (açık ekranı oku),
+  // 'sorgula' (Sorgula butonuna bas), 'sec' (listedeki ilk reçeteye bas).
+  function pageGunluk(adim, sira) {
+    const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+    const buyuk = s => String(s || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase().replace(/\s+/g, ' ').trim();
+    const harf = s => buyuk(s).replace(/[^A-Z]/g, '');
+    const visible = el => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
+    const bas = el => { setTimeout(() => el.click(), 50); };
+    const tiklanir = 'a,button,input[type=button],input[type=submit],input[type=image],[onclick]';
+    // Menüdeki "Reçete Listesi" bağlantıları (en içteki öğe, sayfadaki sırayla)
+    const menuler = () => [...document.querySelectorAll('a,td,div,span,li')]
+      .filter(el => harf(el.textContent) === 'RECETELISTESI' && visible(el))
+      .filter(el => ![...el.children].some(c => harf(c.textContent) === 'RECETELISTESI'));
+    const govde = () => buyuk(document.body ? document.body.innerText : '');
+
+    if (adim === 'menu') {
+      const m = menuler()[sira || 0];
+      if (!m) return { ok: false };
+      const hedef = m.matches(tiklanir) ? m : (m.querySelector(tiklanir) || m.closest(tiklanir) || m);
+      bas(hedef);
+      return { ok: true, adet: menuler().length };
+    }
+    if (adim === 'durum') {
+      const t = govde();
+      const sorgu = /RECETE LISTESI SORGULA/.test(t);
+      return { ok: true, sorgu, gunluk: sorgu && /GUNLUK/.test(t), aylik: sorgu && /AYLIK/.test(t) };
+    }
+    if (adim === 'sorgula') {
+      if (!/RECETE LISTESI SORGULA/.test(govde())) return { ok: false };
+      const b = [...document.querySelectorAll('button,input[type=button],input[type=submit],input[type=image],a')]
+        .filter(visible).find(el => harf(el.value || el.textContent || el.title || el.alt) === 'SORGULA');
+      if (!b) return { ok: false };
+      bas(b);
+      return { ok: true };
+    }
+    if (adim === 'sec') {
+      // Başlığında "Reçete No" (veya "Reçete Tarihi", "E-Reçete") olan, menü olmayan tablo
+      for (const table of document.querySelectorAll('table')) {
+        if (!visible(table)) continue;
+        if ([...table.querySelectorAll('a,td')].some(el => harf(el.textContent) === 'RECETELISTESI')) continue;
+        const rows = [...table.rows];
+        const bi = rows.slice(0, 3).findIndex(r => r.cells.length >= 3 && /RECETE ?NO|RECETE TARIHI|E-?RECETE|TAKIP NO/.test(buyuk(r.innerText)));
+        if (bi < 0) continue;
+        const veri = rows.slice(bi + 1).filter(r => r.cells.length >= 3 && visible(r) && buyuk(r.innerText).length > 3 && !r.querySelector('th'));
+        if (!veri.length) return { ok: false, bos: true };
+        const r = veri[0];
+        const hedef = r.querySelector('a[href],a[onclick],input[type=button],input[type=submit],input[type=image],input[type=radio],button,[onclick]')
+          || (r.onclick || r.getAttribute('onclick') ? r : null)
+          || [...r.cells].find(c => /^[0-9A-Z]{5,10}$/.test(buyuk(c.innerText))) || r.cells[0];
+        const metin = String(r.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        bas(hedef);
+        return { ok: true, metin, adet: veri.length };
+      }
+      if (/KAYIT BULUNAMADI|RECETE BULUNAMADI|SONUC BULUNAMADI|LISTELENECEK RECETE YOK/.test(govde())) return { ok: false, bos: true };
+      return { ok: false };
+    }
+    return { ok: false };
+  }
+
   // Rapor ekranları. islem: 'liste' (rapor listesini oku), 'ac' (i. raporu aç), 'detay' (açık raporu oku).
   function pageRapor(islem, i) {
     const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
@@ -451,7 +511,7 @@
     return null;
   }
 
-  const api = { pageFill, pageRead, pageEkSutun, pageGiris, pageButon, pageRapor, pageYenidenGiris };
+  const api = { pageFill, pageRead, pageEkSutun, pageGiris, pageButon, pageRapor, pageYenidenGiris, pageGunluk };
   root.MedulaPage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

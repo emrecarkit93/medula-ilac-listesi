@@ -53,11 +53,13 @@
 
     // İlaç grupları, ATC kodları ve sütun başlıkları listelerinin sürümü.
     // Artınca yeni kelimeler kullanıcının kayıtlı listelerine eklenir.
-    listeSurum: 3,
+    listeSurum: 4,
 
     // Medula sayfasının yakınlığı ve pencereye otomatik sığdırma.
     medulaYakinlik: 0.85,
     otomatikSigdir: true,
+    // Girişten sonra "Reçete Listesi (Günlük)" > Sorgula > ilk reçete
+    gunlukListe: true,
 
     // İlaç adında aranan kelimeler (kelime başında eşleşir, Türkçe harf farkı yok sayılır).
     anahtarlar: {
@@ -92,6 +94,15 @@
       ],
       // Mide ilacı olsa da akut kullanılan, listeye girmeyenler.
       mideAkut: ['BIZMOPEN', 'CIGNEME'],
+      // Grip ve soğuk algınlığı ilaçları (raporlu olsa da listeye girmez).
+      // Etken maddede de aranır (ör. psödoefedrin).
+      grip: [
+        'GRIP', 'GRIBEX', 'GRIBEKS', 'GRIBO', 'THERAFLU', 'TERAGRIP', 'KATARIN', 'KATACOLD', 'A-FERIN', 'AFERIN',
+        'COLD', 'IBUCOLD', 'MULTICOLD', 'MEDICOLD', 'TRICOLD', 'PENCOLD', 'DAYCOLD', 'COLDREX',
+        'DEFLU', 'DROFLU', 'FORFLU', 'CETAFLU', 'PAFEFLU', 'SUDAFED', 'ACTIFED', 'VICKS', 'TYLOL HOT', 'TYLOLHOT',
+        'TYLOLFEN HOT', 'PAROL HOT', 'MAXIHOT', 'GERALGINE-HOT', 'SINECOD', 'SOGUK ALGINLIGI',
+        'PSODOEFEDRIN', 'PSEUDOEFEDRIN', 'PSEUDOEPHEDRINE', 'DEKSTROMETORFAN', 'BUTAMIRAT', 'LEVODROPROPIZIN'
+      ],
       // Akut ilaçlar (balgam söktürücü vb.). Listeye girmez.
       akut: [
         'ASETILSISTEIN', 'ASIST', 'FLUIMUCIL', 'AMBROKSOL', 'MUCOSOLVAN', 'ERDOSTEIN',
@@ -110,6 +121,8 @@
       mide: ['A02B'],
       // R05C balgam söktürücü, R01A burun spreyi/damlası, R02A boğaz, A01AD ağız/gargara,
       // D01A deri mantar, M02A ağrı jeli/spreyi, S02 kulak, G01A vajinal
+      // R05X soğuk algınlığı karışımları, R05D öksürük kesici, R05F karışımlar, R01B ağızdan burun açıcı
+      grip: ['R05X', 'R05D', 'R05F', 'R01B'],
       akut: ['R05C', 'R01A', 'R02A', 'A01AD', 'D01A', 'M02A', 'S02', 'G01A']
     },
 

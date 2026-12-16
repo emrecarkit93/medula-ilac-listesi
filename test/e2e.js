@@ -39,7 +39,16 @@ const { _electron: electron } = require('playwright-core');
   // 2) Giriş yap: kodu yaz, KVKK kutusunu işaretle, Enter'a bas (program "Giriş Yap" butonuna basar)
   await medulaJs(`(() => { const k = document.getElementById('kod'); if (!k) return null; k.value = '21769'; document.getElementById('kvkk').checked = true;
     k.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return 1; })()`);
-  await win.waitForTimeout(2500);
+  // 2-) Girişten sonra: Reçete Listesi (Günlük) > Sorgula > ilk reçete (ilk menü aylık listedir)
+  const gBas = Date.now();
+  let gYer = null;
+  for (let i = 0; i < 60; i++) {
+    gYer = (await medulaJs(`window.name === 'icerik' ? location.href.split('/').pop() : null`))[0];
+    if (gYer && gYer.includes('recete=')) break;
+    await win.waitForTimeout(200);
+  }
+  console.log('GÜNLÜK LİSTE AKIŞI:', gYer, '|', ((Date.now() - gBas) / 1000).toFixed(1), 'sn |', await win.textContent('#durum'));
+  await win.waitForTimeout(1000);
   await win.click('[data-sekme=liste]');
   await win.fill('#tc', '10000000146');
   await win.click('#listele');
@@ -51,6 +60,16 @@ const { _electron: electron } = require('playwright-core');
   console.log('--- ÇIKTI ---\n' + await win.textContent('#cikti'));
   const girmeyen = await win.$$eval('#girmeyenler tr', trs => trs.map(t => [...t.cells].slice(0, 2).map(c => c.textContent).join(' => ')));
   console.log('--- GİRMEYENLER ---\n' + girmeyen.join('\n'));
+  // 2-) Listeye girmeyenlerden ekleme: doz alanları gelir, kutu yeniden hesaplanır
+  await win.evaluate(() => [...document.querySelectorAll('#girmeyenler tr')].find(t => t.textContent.includes('ARVELES')).querySelector('button').click());
+  await win.waitForTimeout(300);
+  const arvSatir = () => win.evaluate(() => { const t = [...document.querySelectorAll('#girenler tr')].find(x => x.textContent.includes('ARVELES'));
+    return t && [[...t.querySelectorAll('.doz-hucre select, .doz-hucre input')].map(i => i.value), t.querySelector('input.kutu').value, document.activeElement && document.activeElement.className]; });
+  console.log('GİRMEYENDEN EKLENEN (ARVELES) doz / kutu / odak:', JSON.stringify(await arvSatir()));
+  await win.keyboard.type('1x1');
+  await win.keyboard.press('Tab');
+  await win.waitForTimeout(200);
+  console.log('ARVELES 1x1 SONRASI:', JSON.stringify(await arvSatir()), '|', (await win.textContent('#cikti')).split('\n').find(l => l.includes('ARVELES')));
 
   // 2a) İlaç ekle: veritabanından arama ve hastanın kayıtlarından ekleme
   await win.type('#ilacAra', 'parol 500');
@@ -80,7 +99,7 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
   await win.press('#ilacAra', 'Enter');
   await win.waitForTimeout(300);
-  await win.selectOption('#girenler select.mdoz[data-elle="1"]', 'Haftada');
+  await win.selectOption('#girenler tr:last-child select.mdoz', 'Haftada');
   await win.waitForTimeout(200);
   console.log('ELLE EKLENEN SATIRLAR:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => t.innerText.includes('Elle eklendi')).map(t => t.innerText.replace(/\s+/g, ' ')))));
   console.log('--- EKLEMELİ ÇIKTI ---\n' + await win.textContent('#cikti'));

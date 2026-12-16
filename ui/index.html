@@ -111,6 +111,7 @@
           <span class="satir sifre-satir"><input type="password" data-ayar="sifre" autocomplete="off"><button type="button" id="sifreGoster">Göster</button></span>
         </label>
         <label class="onay"><input type="checkbox" data-ayar="girisSutunu"> Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekle</label>
+        <label class="onay"><input type="checkbox" data-ayar="gunlukListe"> Girişten sonra "Reçete Listesi (Günlük)" ekranını aç, "Sorgula" butonuna bas ve listedeki ilk reçeteyi aç</label>
       </div>
 
       <div class="kart form">
@@ -144,7 +145,7 @@
         <label>Sürekli sayılmak için son kaç ay <input type="number" min="1" data-ayar="surekliAy"></label>
         <label>İlk alımda kaç günlük <input type="number" min="1" data-ayar="ilkAlimGun"></label>
         <label>Sürekli kullanımda kaç günlük <input type="number" min="1" data-ayar="surekliGun"></label>
-        <label>Ağrı kesici / kas gevşetici en fazla kutu <input type="number" min="1" data-ayar="agriKasMaxKutu"></label>
+        <label>Ağrı kesici / kas gevşetici kutu sayısı (her zaman bu kadar yazılır) <input type="number" min="1" data-ayar="agriKasMaxKutu"></label>
         <label>Listede ilaç tarihini yaz
           <select data-ayar="tarihGoster">
             <option value="gelecek">Yalnız bugünden sonraki tarihleri</option>
@@ -167,6 +168,7 @@
         <label>Kas gevşetici <textarea data-liste="kas" rows="3"></textarea></label>
         <label>Mide koruyucu (raporsuz da listeye girer) <textarea data-liste="mide" rows="4"></textarea></label>
         <label>Akut mide ilacı (listeye girmez) <textarea data-liste="mideAkut" rows="2"></textarea></label>
+        <label>Grip / soğuk algınlığı (listeye girmez, etken maddede de aranır) <textarea data-liste="grip" rows="3"></textarea></label>
         <label>Akut ilaç, ör. balgam söktürücü (listeye girmez) <textarea data-liste="akut" rows="3"></textarea></label>
         <label>Akut form, ör. krem (adında tablet/kapsül yoksa) <textarea data-liste="akutForm" rows="2"></textarea></label>
       </div>

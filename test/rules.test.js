@@ -66,6 +66,15 @@ test('sınıflandırma', () => {
   assert.equal(R.classify('OMEGA 3 YUMUSAK JEL KAPSUL', '', S), 'diger');
   assert.equal(R.classify('BİLİNMEYEN İLAÇ', 'J01CR02', S), 'antibiyotik');
   assert.equal(R.classify('CONCOR 5 MG 30 FILM TABLET', '', S), 'diger');
+  // Grip / soğuk algınlığı: adından, ATC kodundan veya etken maddeden
+  assert.equal(R.classify('TYLOL HOT 500 MG 12 POSET', '', S), 'grip');
+  assert.equal(R.classify('BRUFEN COLD&FLU 200 MG/30 MG FILMKAPLI TABLET, 20 ADET', 'M01AE51', S), 'grip');
+  assert.equal(R.classify('GRIPAL 500/30 MG TABLET, 20 TABLET', 'N02BE51', S), 'grip');
+  assert.equal(R.classify('TYLOL PLUS TABLET, 30 ADET', 'N02BE51', S, 'parasetamol, psödoefedrin hcl'), 'grip');
+  assert.equal(R.classify('SINEKOD DAMLA', 'R05DB13', S), 'grip');
+  assert.equal(R.classify('PAROL PLUS 30 TB', 'N02BE51', S, 'parasetamol, kafein'), 'agri');
+  assert.equal(R.classify('FLUOKSETIN 20 MG 30 KAPSUL', 'N06AB03', S), 'diger');
+  assert.equal(R.classify('EFEDRIN 50 MG AMPUL', 'C01CA26', S, 'efedrin hidroklorür'), 'diger');
 });
 
 test('T.C. kimlik kontrolü', () => {
@@ -144,7 +153,7 @@ test('Medula tablo düzeni: barkod, Rap. Teşhisi, İlaç Kullanımı', () => {
   assert.deepEqual(res.excluded.map(x => x.ad.split(' ')[0]).sort(), ['BELOC', 'PLAVIX']);
 });
 
-test('Muskazon kas gevşetici: raporlu ve sürekli olsa da en fazla 2 kutu', () => {
+test('Muskazon kas gevşetici: raporlu ve sürekli olsa da 2 kutu', () => {
   assert.equal(R.classify('MUSKAZON 250 MG/300 MG 30 TABLET', '', S), 'kas');
   const T = {
     headers: ['İlaç Adı', 'Verilebileceği Tarih', 'İlaç Kullanımı', 'Rap. Teşhisi/ Rap. Tak. No'],
@@ -154,6 +163,23 @@ test('Muskazon kas gevşetici: raporlu ve sürekli olsa da en fazla 2 kutu', () 
   assert.equal(res.included.length, 1);
   assert.equal(res.included[0].surekli, true);
   assert.equal(res.included[0].kutu, 2); // 3 x 90 / 30 = 9 olurdu
+});
+
+test('ağrı kesici ve kas gevşetici her zaman 2 kutu (az dozda ve doz okunamazsa da)', () => {
+  const T = {
+    headers: ['İlaç Adı', 'Verilebileceği Tarih', 'İlaç Kullanımı', 'Rap. Teşhisi/ Rap. Tak. No'],
+    rows: [
+      ['ARCOXIA 90 MG 28 FILM TABLET', '10/12/2026', 'Günde 1 x 1.0', '20.01 - 123456'], // 30 / 28 = 2 olurdu, 90 gün: 4
+      ['MUSCORIL 4 MG 20 KAPSUL', '10/12/2026', 'Günde 1 x 0.5', '20.01 - 123456'],    // 1 olurdu
+      ['TIZANIDIN 4 MG 30 TABLET', '10/12/2026', '', '20.01 - 123456']                  // doz yok
+    ]
+  };
+  const res = R.evaluate(R.rowsToDrugs(T, S.basliklar).drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
+  assert.deepEqual(res.included.map(x => x.kutu), [2, 2, 2]);
+  assert.ok(res.included[2].uyarilar.includes('Doz okunamadı'));
+  assert.ok(!res.included.some(x => x.uyarilar.some(u => /kutuyu elle/.test(u))));
+  const S3 = R.mergeSettings(D, { agriKasMaxKutu: 3 });
+  assert.equal(R.evaluate(R.rowsToDrugs(T, S3.basliklar).drugs, { settings: S3, mode: 'tum', today: d('15.12.2026') }).included[1].kutu, 3);
 });
 
 test('eski kayıtlı ayarlara yeni ilaç adları eklenir, kullanıcının eklediği kalır', () => {
