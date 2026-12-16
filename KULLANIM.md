@@ -96,8 +96,8 @@ Hasta listede olmayan bir ilaç isterse siyah listenin üstündeki "İlaç ekle"
 
 1. Kutuya ilacın adını yazın (ör. `parol 500`). Adın bir bölümü yeterlidir.
 2. Açılan listeden ilacı seçin. <kbd>Enter</kbd> ilk sonucu seçer. Ok tuşları ile listede gezebilirsiniz.
-3. İlacın altında Medula'daki gibi "Adet / Periyot / Doz" alanları çıkar. İmleç doz alanına gelir. Dozu yazın (ör. `1 Günde 3 x 1`). Periyot birimini (Günde, Haftada, Ayda, Yılda) listeden seçebilirsiniz.
-4. Program "Adet" (kutu sayısı) alanını hesaplar. Adeti isterseniz elle değiştirin.
+3. İlaç "Günde 1x1" dozu ile eklenir. Doz sütununda bir açılır liste (Günde, Haftada, Ayda, Yılda) ve yanında doz kutusu vardır. İmleç doz kutusuna gelir. Gerekirse dozu değiştirin (ör. `3x1`).
+4. Program kutu sayısını hesaplar. Kutu sayısını isterseniz elle değiştirin.
 
 - Elle eklenen ilaç raporsuz ve ilk alım (30 gün) kabul edilir.
 - Hastanın Medula kayıtlarında olan ama listeye girmeyen ilaçlar sonuçlarda önce gelir ("Hastanın kayıtlarında"). Bunlar Medula'daki doz ve tarihleri ile eklenir.
@@ -131,6 +131,7 @@ Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sü
 5. Program numarayı Medula'daki alana yazar ve "İlaç" butonuna basar. Tablo gelince listeyi hazırlar.
 6. Listeyi kontrol edin. Gerekirse kutu sayısını değiştirin, × ile ilaç çıkarın veya "Listeye girmeyenler" bölümünden ilaç ekleyin.
 7. "Kopyala" ile listeyi panoya alın, "TXT kaydet" ile dosya yapın veya "Yazdır" ile yazıcıya gönderin.
+   - "Yazdır" butonu, yanındaki "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Önce hastanın veresiye kaydına bakın, sonra işaretleyin. Her yeni hastada işaret kalkar. Yanlışlıkla işaretlerseniz bir daha tıklayın.
 
 **Kısayollar** (program arkada açıkken de çalışır): T.C. numarasını kopyalayın, sonra:
 

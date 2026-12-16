@@ -146,14 +146,13 @@ details > summary { cursor: pointer; font-weight: 600; }
 .ilac-sonuc:disabled { opacity: .6; cursor: default; background: #fafbfc; }
 .etiket.dikkat { background: #fff1d6; color: var(--uyari); }
 .etiket.hasta { background: #e3f4ee; color: var(--vurgu-koyu); }
-/* Elle eklenen ilaç: Medula biçiminde Adet / Periyot / Doz */
-.liste tr.elle-ust td { border-bottom: none; }
-.liste tr.doz-satir td { padding-top: 0; }
-.mdoz-alan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; background: #eef3f8; border: 1px solid #c9d6e3; border-radius: 6px; padding: 6px 8px; }
-.mdoz-baslik { font-size: 12px; font-weight: 600; color: #1f3b5c; margin-right: 4px; width: 100%; }
-.mdoz-ayrac { color: var(--soluk); font-weight: 600; padding: 0 2px; }
-.liste input.mdoz { width: 46px; padding: 3px 5px; text-align: right; }
-.liste input.mdoz.adet { width: 52px; }
-.liste select.mdoz { width: auto; padding: 3px 4px; }
+/* Elle eklenen ilaç: [Günde ▼] [1x1] */
+.doz-hucre { display: flex; gap: 4px; align-items: center; }
+.liste select.mdoz { width: auto; padding: 3px 2px; font-size: 13px; }
+.liste input.mdoz.doz { width: 52px; padding: 3px 5px; }
 .liste .mdoz.bos { border-color: var(--uyari); background: #fff8e6; }
-.kutu-yazi { text-align: right; font-weight: 600; }
+
+/* Veresiye kontrolü */
+.veresiye { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.veresiye input { width: auto; margin: 0; }
+button:disabled { opacity: .5; cursor: not-allowed; }

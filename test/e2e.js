@@ -58,11 +58,11 @@ const { _electron: electron } = require('playwright-core');
   await win.press('#ilacAra', 'Enter');
   await win.waitForTimeout(300);
   console.log('ODAK DOZ KUTUSUNDA MI:', await win.evaluate(() => document.activeElement && document.activeElement.className));
-  await win.keyboard.type('3');
+  console.log('VARSAYILAN DOZ:', JSON.stringify(await win.$$eval('#girenler .doz-hucre', ts => ts.map(t => [...t.querySelectorAll('input,select')].map(i => i.value)))));
+  await win.keyboard.type('3x1');
   await win.keyboard.press('Tab');
   await win.waitForTimeout(200);
   console.log('TAB SONRASI ODAK:', await win.evaluate(() => document.activeElement && document.activeElement.className));
-  console.log('DOZ SATIRI:', JSON.stringify(await win.$$eval('#girenler tr.doz-satir', trs => trs.map(t => [t.innerText.replace(/\s+/g, ' '), ...[...t.querySelectorAll('input,select')].map(i => i.value)]))));
   await win.fill('#ilacAra', '');
   await win.type('#ilacAra', 'trental');
   await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
@@ -79,16 +79,28 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
   await win.press('#ilacAra', 'Enter');
   await win.waitForTimeout(300);
+  await win.selectOption('#girenler select.mdoz[data-elle="1"]', 'Haftada');
+  await win.waitForTimeout(200);
   console.log('ELLE EKLENEN SATIRLAR:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => t.innerText.includes('Elle eklendi')).map(t => t.innerText.replace(/\s+/g, ' ')))));
   console.log('--- EKLEMELİ ÇIKTI ---\n' + await win.textContent('#cikti'));
   // 2c) Medula "yeniden giriş yapınız" derse program Reçete Giriş ekranını açar ve T.C. yazar
   await medulaJs(`window.name === 'icerik' ? (location = 'hata.html', 1) : null`);
   await win.waitForTimeout(4000);
   console.log('YENİDEN GİRİŞ SONRASI:', JSON.stringify(await medulaJs(`window.name === 'icerik' ? [location.pathname.split('/').pop(), (document.getElementById('form1:tcNo') || {}).value] : null`)), '|', await win.textContent('#durum'));
+  // 2d) Yazdır, "Veresiyeye Bakıldı" işaretlenmeden çalışmaz
+  const yazdirDurum = async () => win.evaluate(() => [document.getElementById('veresiye').checked, document.getElementById('yazdir').disabled]);
+  console.log('VERESİYE (önce):', JSON.stringify(await yazdirDurum()));
+  await win.click('#veresiye');
+  console.log('VERESİYE (işaretli):', JSON.stringify(await yazdirDurum()));
+  await win.click('#veresiye');
+  console.log('VERESİYE (ikinci tık):', JSON.stringify(await yazdirDurum()));
+  await win.click('#veresiye');
   if (process.env.EKRAN2) {
-    await win.evaluate(() => document.querySelector('#girenler tr.doz-satir').closest('tr').previousElementSibling.scrollIntoView());
+    await win.evaluate(() => document.querySelector('#girenler .doz-hucre').closest('tr').scrollIntoView());
     await win.waitForTimeout(300);
     await win.screenshot({ path: process.env.EKRAN2 });
+    await win.evaluate(() => document.getElementById('yazdir').scrollIntoView({ block: 'center' }));
+    await win.screenshot({ path: process.env.EKRAN2.replace('.png', '-yazdir.png') });
   }
 
   // 2b) Hasta rehberi: otomatik kayıt, adla arama, içe aktarma

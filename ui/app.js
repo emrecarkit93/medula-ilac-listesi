@@ -120,6 +120,7 @@
     st.sonTani = r.tani;
     st.sonTablo = r.table;
     st.elle = [];
+    veresiyeSifirla();
     $('hasta').value = R.trUpper(r.hasta || '');
     hesapla();
     const tutmuyor = st.sonTc && r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk);
@@ -241,13 +242,12 @@
       };
       sil.append(b);
       if (it.elle && it.kategori !== 'asi') {
-        // Elle eklenen ilaç: Medula'daki gibi Adet / Periyot / Doz alanları
-        tr.classList.add('elle-ust');
-        const dozYazi = el('td', 'nowrap', it.doz ? it.doz.etiket : '?');
-        const kutuYazi = el('td', 'nowrap kutu-yazi', it.kutu == null ? '?' : String(it.kutu));
-        tr.append(dozYazi, kutuYazi, sil);
+        // Elle eklenen ilaç: [Günde ▼] [1x1] doz alanları, kutu kendiliğinden hesaplanır
+        tr.append(dozHucresi(it, inp));
+        kt.append(inp);
+        tr.append(kt);
+        tr.append(sil);
         tb.append(tr);
-        tb.append(dozSatiri(it, dozYazi, kutuYazi));
         return;
       }
       tr.append(el('td', 'nowrap', it.doz ? it.doz.etiket : (it.kategori === 'asi' ? 'Tek doz' : '?')));
@@ -279,62 +279,48 @@
   function cizOdakli() {
     setTimeout(() => {
       const ak = document.activeElement;
-      const sinif = ak && ak.classList && ak.classList.contains('mdoz') ? [...ak.classList].find(c => c !== 'mdoz' && c !== 'bos') : null;
-      const satirlar = () => [...$('girenler').querySelectorAll('tr.doz-satir')];
-      const sira = sinif ? satirlar().indexOf(ak.closest('tr.doz-satir')) : -1;
+      const tr = ak && ak.closest && ak.closest('#girenler tr');
+      const sinif = tr && ['birim', 'doz', 'kutu'].find(c => ak.classList.contains(c));
+      const sira = sinif ? [...$('girenler').children].indexOf(tr) : -1;
       ciz();
-      const hedef = sira >= 0 && satirlar()[sira] && satirlar()[sira].querySelector('.mdoz.' + sinif);
+      const yeni = sira >= 0 && $('girenler').children[sira];
+      const hedef = yeni && yeni.querySelector('.' + sinif);
       if (hedef) { hedef.focus(); if (hedef.select) hedef.select(); }
     }, 0);
   }
 
-  // Medula "Adet / Periyot / Doz" alanları: [adet] / [periyot] [Günde▼] / [a] x [b]
-  function dozSatiri(it, dozYazi, kutuYazi) {
-    const f = it.dozForm || (it.dozForm = { periyot: '1', birim: 'Günde', a: '', b: '1' });
-    const tr = el('tr', 'doz-satir');
-    const td = el('td');
-    td.colSpan = 5;
-    const sayi = (cls, deger, baslik, ondalik) => {
-      const i = el('input', 'mdoz ' + cls);
-      i.type = 'text'; i.inputMode = ondalik ? 'decimal' : 'numeric';
-      i.value = deger; i.title = baslik;
-      return i;
-    };
-    const adet = sayi('adet', it.kutu == null ? '' : String(it.kutu), 'Adet (kutu sayısı)');
-    const periyot = sayi('periyot', f.periyot, 'Periyot');
+  // Elle eklenen ilaçta doz: [Günde ▼] [1x1]
+  function dozGuncelle(it) {
+    const f = it.dozForm;
+    const t = f.doz.trim();
+    R.elleDoz(it, /^\d/.test(t) ? t.replace(/\s*[xX×*]\s*/, ' x ') : '', st.ayarlar, '1 ' + f.birim);
+  }
+  function dozHucresi(it, kutuInp) {
+    const f = it.dozForm || (it.dozForm = { birim: 'Günde', doz: '1x1' });
+    const td = el('td', 'nowrap');
+    const kap = el('div', 'doz-hucre');
+    const sira = String(st.elle.indexOf(it));
     const birim = el('select', 'mdoz birim');
     for (const b of ['Günde', 'Haftada', 'Ayda', 'Yılda']) { const o = el('option', null, b); o.value = b; birim.append(o); }
-    birim.value = f.birim; birim.title = 'Periyot birimi';
-    const a = sayi('doz-a', f.a, 'Doz: kaç kez', true);
-    a.dataset.elle = String(st.elle.indexOf(it));
-    const bb = sayi('doz-b', f.b, 'Doz: kaç adet', true);
-    const goster = () => {
-      dozYazi.textContent = it.doz ? it.doz.etiket : '?';
-      kutuYazi.textContent = it.kutu == null ? '?' : String(it.kutu);
-      adet.classList.toggle('bos', it.kutu == null);
-      a.classList.toggle('bos', !it.doz);
+    birim.value = f.birim; birim.title = 'Periyot';
+    birim.dataset.elle = sira;
+    const doz = el('input', 'mdoz doz' + (it.doz ? '' : ' bos'));
+    doz.type = 'text'; doz.value = f.doz; doz.title = 'Doz, ör. 1x1, 2x1, 1x0,5';
+    doz.dataset.elle = sira;
+    const degisti = () => {
+      f.birim = birim.value; f.doz = doz.value;
+      dozGuncelle(it);
+      doz.classList.toggle('bos', !it.doz);
+      kutuInp.value = it.kutu == null ? '' : it.kutu;
+      kutuInp.classList.toggle('bos', it.kutu == null);
       cikti();
     };
-    const dozDegisti = () => {
-      Object.assign(f, { periyot: periyot.value.trim(), birim: birim.value, a: a.value.trim(), b: bb.value.trim() });
-      const n = parseFloat(f.a.replace(',', '.'));
-      const m = parseFloat((f.b || '1').replace(',', '.'));
-      const p = parseInt(f.periyot, 10) > 0 ? parseInt(f.periyot, 10) : 1;
-      R.elleDoz(it, n > 0 ? `${f.a} x ${m > 0 ? f.b || '1' : '1'}` : '', st.ayarlar, `${p} ${f.birim}`);
-      adet.value = it.kutu == null ? '' : String(it.kutu);
-      goster();
-    };
-    [periyot, a, bb].forEach(i => { i.oninput = dozDegisti; i.onchange = cizOdakli; });
-    birim.onchange = () => { dozDegisti(); cizOdakli(); };
-    adet.oninput = () => { const v = parseInt(adet.value, 10); it.kutu = v > 0 ? v : null; goster(); };
-    const ayrac = t => el('span', 'mdoz-ayrac', t);
-    const kutu = el('div', 'mdoz-alan');
-    kutu.append(el('span', 'mdoz-baslik', 'Adet / Periyot / Doz'), adet, ayrac('/'), periyot, birim, ayrac('/'), a, ayrac('x'), bb);
-    td.append(kutu);
-    tr.append(td);
-    adet.classList.toggle('bos', it.kutu == null);
-    a.classList.toggle('bos', !it.doz);
-    return tr;
+    doz.oninput = degisti;
+    doz.onchange = cizOdakli;
+    birim.onchange = () => { degisti(); cizOdakli(); };
+    kap.append(birim, doz);
+    td.append(kap);
+    return td;
   }
 
   function cikti() {
@@ -353,6 +339,8 @@
     if (d.malzeme) d.etken = `${R.MALZEME[d.malzeme].ad} · ${R.MALZEME[d.malzeme].kod}`;
     else d.etken = R.etkenKisa(x.etken, x.atc);
     const it = R.elleIlac(d, { settings: st.ayarlar });
+    // Varsayılan doz: Günde 1x1 (aşıda tek doz)
+    if (it.kategori !== 'asi') { it.dozForm = { birim: 'Günde', doz: '1x1' }; dozGuncelle(it); }
     st.elle.push(it);
     st.girenler.push(it);
     return it;
@@ -398,9 +386,9 @@
       satir(x.ad, alt, () => {
         const it = elleEkle(x);
         $('ilacAra').value = ''; ilacSonucGizle(); ciz();
-        durum(`${it.ad} listeye eklendi. Dozu yazın.`, 'tamam');
-        const di = document.querySelector(`input.doz-a[data-elle="${st.elle.indexOf(it)}"]`);
-        if (di) di.focus();
+        durum(`${it.ad} listeye eklendi (Günde 1x1). Dozu gerekirse değiştirin.`, 'tamam');
+        const di = document.querySelector(`#girenler input.mdoz.doz[data-elle="${st.elle.indexOf(it)}"]`);
+        if (di) { di.focus(); di.select(); }
       }, listede);
     }
     if (!kutu.children.length) kutu.append(el('div', 'oneri-yok', `"${q}" adlı ilaç bulunamadı.`));
@@ -486,7 +474,18 @@
     $('kayitYolu').textContent = 'Kaydedildi: ' + yol;
     $('klasor').classList.remove('gizli');
   };
+  // Yazdır, "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Her yeni hastada işaret kalkar.
+  function veresiyeSifirla() { $('veresiye').checked = false; $('yazdir').disabled = true; }
+  let veresiyeOnce = false;
+  $('veresiye').addEventListener('mousedown', () => { veresiyeOnce = $('veresiye').checked; });
+  $('veresiye').addEventListener('click', () => {
+    if (veresiyeOnce) $('veresiye').checked = false; // ikinci tıklamada işaret kalkar
+    veresiyeOnce = false;
+    $('yazdir').disabled = !$('veresiye').checked;
+  });
+  veresiyeSifirla();
   $('yazdir').onclick = async () => {
+    if (!$('veresiye').checked) { durum('Yazdırmak için önce "Veresiyeye Bakıldı" kutusunu işaretleyin.', 'uyari'); return; }
     const r = await api.yazdir($('cikti').textContent);
     if (r && r.ok) durum('Liste yazıcıya gönderildi.', 'tamam');
     else if (r && r.hata && !/cancel/i.test(r.hata)) durum('Yazdırılamadı: ' + r.hata, 'hata');
