@@ -33,12 +33,20 @@ Program güvenlik kodunu kendisi okumaz. Bu kod, Medula'ya bir kişinin girdiği
 Giriş yapınca Medula ana sayfası (Duyurular) açılır. Program bundan sonra bu adımları kendisi ve hızlıca yapar:
 
 1. Soldaki menüde alttaki (2.) "Reçete Listesi" bağlantısına basar. Bu bağlantı günlük reçete listesini açar.
-2. "Reçete Listesi Sorgulama (Günlük)" ekranı gelirse "Sorgula" butonuna basar. "Fatura Türü" alanı Medula'nın seçtiği gibi kalır. Reçeteler hemen listelenirse program bu adımı atlar.
-3. Listedeki ilk reçeteyi açar.
+2. "Sorgula" butonu olan ekran gelirse bu butona basar. "Fatura Türü" alanı Medula'nın seçtiği gibi kalır. Reçeteler hemen listelenirse program bu adımı atlar.
+3. Listeden rastgele bir reçeteyi açar.
 
-Açılan ekran aylık listeyse program üstteki "Reçete Listesi" bağlantısını dener.
+Açılan ekran aylık listeyse program üstteki "Reçete Listesi" bağlantısını dener. Ekran 3 saniyede değişmezse program bağlantıya bir kez daha basar.
 
-Sağ paneldeki durum satırında sonuç yazar (ör. "Günlük reçete listesinden ilk reçete açıldı"). Listede reçete yoksa program bunu yazar ve durur. Program bu işi her girişte bir kez yapar: program açılınca, Medula'ya giriş yapınca ve "Medula'yı aç" butonundan sonra. Bu işi Ayarlar sekmesinde "Girişten sonra Reçete Listesi (Günlük) ekranını aç" kutusundan kapatabilirsiniz.
+Program her adımı sağ paneldeki durum satırına yazar (ör. "Günlük listeden 2. reçete açıldı"). Listede reçete yoksa program bunu yazar ve durur. Program bu işi her girişte bir kez yapar: program açılınca, Medula'ya giriş yapınca ve "Medula'yı aç" butonundan sonra. Medula sayfayı yeniden yüklemeden değiştirse de program menüyü her saniye arar ve bulur.
+
+Ayarlar sekmesindeki "Girişten sonra Reçete Listesi (Günlük) ekranını aç" kutusu bu işi açar veya kapatır. Yanındaki "Şimdi dene" butonu bu işi hemen yapar. Medula'ya giriş yaptıktan sonra bu butonu kullanın.
+
+**Çalışmazsa:**
+
+1. Durum satırındaki uyarıyı okuyun. Uyarı, programın hangi adımda durduğunu söyler.
+2. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" butonuna basın.
+3. Kopyalanan metni geliştiriciye gönderin. Metinde programın adımları ve Medula sayfasının yapısı (menü, butonlar, tablo başlıkları) yazar. T.C. numaraları ve hasta adları gizlenir.
 
 ## "Reçete Giriş ekranına yeniden giriş yapınız" uyarısı
 

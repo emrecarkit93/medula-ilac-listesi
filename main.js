@@ -92,55 +92,111 @@ async function yenidenGirisKontrol(wc) {
     : 'Medula "yeniden giriş" istedi. Program "Reçete Giriş" ekranını yeniden açtı.');
 }
 
-// Girişten sonra (ana sayfa açılınca): "Reçete Listesi (Günlük)" > Sorgula > listedeki ilk reçete.
+// Girişten sonra (ana sayfa açılınca): alttaki "Reçete Listesi" > Sorgula > listeden rastgele bir reçete.
 // Program açılınca, Medula giriş sayfası görülünce ve "Medula'yı aç" ile bir kez çalışır.
+// Sayfa yüklenince ve ayrıca her saniye denenir (Medula sayfayı yeniden yüklemeden değiştirebilir).
 let gunlukBekliyor = true;
 let gunlukMesgul = false;
-async function gunlukListeAc(wc) {
-  if (!medula || wc !== medula.webContents || !gunlukBekliyor || gunlukMesgul || raporMesgul) return;
+let gunlukGirisYok = 0; // giriş formu olmayan bir sayfanın ilk görüldüğü an
+let gunlukKayit = { adimlar: [], sayfalar: [] }; // tanı bilgisi
+const gunlukKod = (adim, sira) => `(${P.pageGunluk.toString()})(${JSON.stringify(adim)}, ${Number(sira) || 0})`;
+async function gunlukTani(not) {
+  gunlukKayit.adimlar.push(`${new Date().toLocaleTimeString('tr-TR')} ${not}`);
+  if (gunlukKayit.adimlar.length > 40) gunlukKayit.adimlar.shift();
+  const sayfalar = [];
+  for (const wc of tumSayfalar()) {
+    let url = '';
+    try { url = new URL(wc.getURL()).pathname; } catch {}
+    for (const r of await tumCercevelerde(wc, gunlukKod('tani'))) if (r) sayfalar.push({ pencere: url, ...r });
+  }
+  gunlukKayit.sayfalar = sayfalar;
+}
+async function gunlukListeAc(wc, elle) {
+  if (!medula || wc !== medula.webContents || !medulaAcik || gunlukMesgul || raporMesgul) return { ok: false };
+  if (!gunlukBekliyor && !elle) return { ok: false };
   gunlukMesgul = true;
   const bildir = m => { if (win && !win.isDestroyed()) win.webContents.send('medula:bilgi', m); };
-  const G = (adim, sira) => `(${P.pageGunluk.toString()})(${JSON.stringify(adim)}, ${Number(sira) || 0})`;
+  const G = gunlukKod;
+  const adim = m => { gunlukKayit.adimlar.push(`${new Date().toLocaleTimeString('tr-TR')} ${m}`); bildir(m); };
   try {
-    // Giriş sayfasındayken menü yoktur: sonraki sayfa yüklenince yeniden denenir
-    // Menüdeki alttaki (son) "Reçete Listesi" günlük listedir
-    const menu = await herSayfada(G('menu', -1), r => r.ok);
-    if (!menu) return;
+    let menu = await herSayfada(G('menu', -1), r => r.ok);
+    if (!menu) {
+      // Giriş sayfasında menü yoktur. Giriş formu olmayan sayfada 10 saniye menü bulunamazsa uyarı verilir.
+      const giris = (await tumCercevelerde(wc, `!![...document.querySelectorAll('input[type=password]')].length`)).some(Boolean);
+      if (giris || wc.isLoading()) { gunlukGirisYok = 0; }
+      else if (!gunlukGirisYok) gunlukGirisYok = Date.now();
+      if (elle || (gunlukGirisYok && Date.now() - gunlukGirisYok > 10000)) {
+        gunlukBekliyor = false;
+        await gunlukTani('menü bulunamadı');
+        bildir('Günlük liste: Medula menüsünde "Reçete Listesi" bulunamadı. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.');
+      }
+      return { ok: false };
+    }
     gunlukBekliyor = false;
-    const son = Date.now() + 12000;
-    let sec = null, sorgulandi = false, ustDenendi = false;
+    gunlukGirisYok = 0;
+    gunlukKayit.adimlar = [];
+    adim(`Günlük liste: alttaki "Reçete Listesi" açılıyor (${menu.r.adet} bağlantı, ${menu.r.etiket}).`);
+    const son = Date.now() + 15000;
+    let sec = null, sorgulandi = false, ustDenendi = false, menuTekrar = false;
+    await bekle(400);
     while (Date.now() < son) {
-      // Reçeteler listelendiyse ilkine basılır
-      sec = await herSayfada(G('sec'), r => r.ok || r.bos);
+      // Reçeteler listelendiyse ilkine basılır (boş tablo, "Sorgula"dan önce sayılmaz)
+      sec = await herSayfada(G('sec'), r => r.ok);
       if (sec) break;
-      const ekran = !sorgulandi && await herSayfada(G('durum'), r => r.sorgu);
+      const ekran = await herSayfada(G('durum'), r => r.sorgu);
       if (ekran) {
         // Açılan ekran aylık listeyse üstteki "Reçete Listesi" denenir
         if (ekran.r.aylik && !ekran.r.gunluk && menu.r.adet > 1 && !ustDenendi) {
           ustDenendi = true;
+          adim('Günlük liste: açılan ekran aylık liste, üstteki "Reçete Listesi" deneniyor.');
           await herSayfada(G('menu', 0), r => r.ok);
-          await bekle(400);
+          await bekle(500);
           continue;
         }
         // Sorgulama ekranı: "Sorgula" butonuna basılır, sonuç 15 saniye beklenir
         if (await herSayfada(G('sorgula'), r => r.ok)) {
           sorgulandi = true;
-          await bekle(300);
-          sec = await bekleSonuc(G('sec'), r => r.ok || r.bos, 15000, 150);
+          adim('Günlük liste: "Sorgula" butonuna basıldı, reçeteler bekleniyor.');
+          await bekle(400);
+          sec = await bekleSonuc(G('sec'), r => r.ok || r.bos, 15000, 200);
           break;
         }
       }
-      await bekle(150);
+      // 3 saniyede ekran değişmezse menüye bir kez daha basılır
+      if (!menuTekrar && Date.now() > son - 12000 && !wc.isLoading()) {
+        menuTekrar = true;
+        const m2 = await herSayfada(G('menu', ustDenendi ? 0 : -1), r => r.ok);
+        if (m2) adim('Günlük liste: ekran değişmedi, "Reçete Listesi" bağlantısına yeniden basıldı.');
+      }
+      await bekle(200);
     }
-    if (!sec) bildir('Günlük reçete listesi okunamadı. Listeden bir reçeteyi kendiniz açın.');
-    else if (sec.r.bos) bildir('Günlük reçete listesinde reçete yok.');
-    else bildir(`Günlük reçete listesinden ilk reçete açıldı (${sec.r.adet} reçete var).`);
-  } catch {
-    // Medula sayfası değişirken hata olabilir: kullanıcı işlemi elle yapar
+    if (!sec) {
+      await gunlukTani(sorgulandi ? 'sorgula sonrası liste bulunamadı' : 'sorgulama ekranı bulunamadı');
+      bildir(sorgulandi
+        ? 'Günlük liste: "Sorgula" sonrası reçete listesi okunamadı. Bir reçeteyi kendiniz açın. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.'
+        : 'Günlük liste: "Reçete Listesi" ekranı açılmadı veya "Sorgula" butonu bulunamadı. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.');
+      return { ok: false };
+    }
+    if (sec.r.bos) { adim('Günlük liste: listede reçete yok.'); return { ok: true, bos: true }; }
+    adim(`Günlük listeden ${sec.r.sira}. reçete açıldı (rastgele seçildi, listede ${sec.r.adet} reçete var).`);
+    return { ok: true };
+  } catch (e) {
+    gunlukKayit.adimlar.push('hata: ' + (e && e.message));
+    return { ok: false };
   } finally {
     gunlukMesgul = false;
   }
 }
+setInterval(() => {
+  if (!gunlukBekliyor || !medula || !medulaAcik) return;
+  if (ayarlariOku().gunlukListe === false) return;
+  gunlukListeAc(medula.webContents);
+}, 1000);
+ipcMain.handle('gunluk:calistir', async () => {
+  if (!medula) return { ok: false };
+  gunlukKayit.adimlar = [];
+  return gunlukListeAc(medula.webContents, true);
+});
 
 // ---------- Pencere ----------
 function yerlesim() {
@@ -366,7 +422,7 @@ ipcMain.handle('medula:oku', async () => {
       }
     }
   }
-  return { table: best, hasta, tcOnEk, imza, tani, raporTani };
+  return { table: best, hasta, tcOnEk, imza, tani, raporTani, gunluk: gunlukKayit };
 });
 
 // ---------- Rapor kontrolü ----------

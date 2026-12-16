@@ -58,7 +58,7 @@
     // Medula sayfasının yakınlığı ve pencereye otomatik sığdırma.
     medulaYakinlik: 0.85,
     otomatikSigdir: true,
-    // Girişten sonra "Reçete Listesi (Günlük)" > Sorgula > ilk reçete
+    // Girişten sonra alttaki "Reçete Listesi" > Sorgula > rastgele bir reçete
     gunlukListe: true,
 
     // İlaç adında aranan kelimeler (kelime başında eşleşir, Türkçe harf farkı yok sayılır).

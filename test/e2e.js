@@ -18,7 +18,8 @@ const { _electron: electron } = require('playwright-core');
   const medulaJs = code => app.evaluate(async ({ webContents }, code) => {
     const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));
     const frames = wc.mainFrame.framesInSubtree;
-    const r = await Promise.all(frames.map(f => f.executeJavaScript(code).catch(() => null)));
+    // Yenilenen bir çerçeve cevap vermeyebilir: her çerçeve için en çok 3 saniye beklenir
+    const r = await Promise.all(frames.map(f => Promise.race([Promise.resolve().then(() => f.executeJavaScript(code)).catch(() => null), new Promise(ok => setTimeout(() => ok(null), 3000))])));
     return r.filter(x => x != null);
   }, code);
   await win.waitForTimeout(2000);
@@ -44,7 +45,7 @@ const { _electron: electron } = require('playwright-core');
   let gYer = null;
   for (let i = 0; i < 60; i++) {
     gYer = (await medulaJs(`window.name === 'icerik' ? location.href.split('/').pop() : null`))[0];
-    if (gYer && gYer.includes('recete=')) break;
+    if (gYer && gYer.includes('recete=')) break; // 2 reçeteden biri rastgele açılır
     await win.waitForTimeout(200);
   }
   console.log('GÜNLÜK LİSTE AKIŞI:', gYer, '|', ((Date.now() - gBas) / 1000).toFixed(1), 'sn |', await win.textContent('#durum'));

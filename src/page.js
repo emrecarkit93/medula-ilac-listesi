@@ -298,63 +298,109 @@
     return { ok: true, metin: (list[0].el.value || list[0].el.textContent || '').trim() };
   }
 
-  // Girişten sonra: "Reçete Listesi (Günlük)" > Sorgula > ilk reçete.
-  // adim: 'menu' (sira. "Reçete Listesi" menüsüne bas), 'durum' (açık ekranı oku),
-  // 'sorgula' (Sorgula butonuna bas), 'sec' (listedeki ilk reçeteye bas).
+  // Girişten sonra: alttaki "Reçete Listesi" > Sorgula > listeden rastgele bir reçete.
+  // adim: 'menu' (sira. "Reçete Listesi" menüsüne bas, -1: alttaki), 'durum' (açık ekranı oku),
+  // 'sorgula' (Sorgula butonuna bas), 'sec' (listeden rastgele bir reçeteye bas), 'tani' (sayfa yapısı).
   function pageGunluk(adim, sira) {
     const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
     const buyuk = s => String(s || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase().replace(/\s+/g, ' ').trim();
     const harf = s => buyuk(s).replace(/[^A-Z]/g, '');
     const visible = el => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
-    const bas = el => { setTimeout(() => el.click(), 50); };
+    // Fare basma, bırakma ve tıklama olayları (bazı menüler basma olayını dinler)
+    const bas = el => setTimeout(() => {
+      try {
+        for (const t of ['mouseover', 'mousedown', 'mouseup']) el.dispatchEvent(new MouseEvent(t, { bubbles: true, cancelable: true, view: window }));
+      } catch (e) {}
+      el.click();
+    }, 50);
     const tiklanir = 'a,button,input[type=button],input[type=submit],input[type=image],[onclick]';
-    // Menüdeki "Reçete Listesi" bağlantıları (en içteki öğe, sayfadaki sırayla)
-    const menuler = () => [...document.querySelectorAll('a,td,div,span,li')]
-      .filter(el => harf(el.textContent) === 'RECETELISTESI' && visible(el))
-      .filter(el => ![...el.children].some(c => harf(c.textContent) === 'RECETELISTESI'));
+    const yazi = el => (el.tagName === 'INPUT' ? el.value : el.textContent) || el.title || '';
+    const MENU = /^RECETELISTESI(GUNLUK)?$/;
+    // Menüdeki "Reçete Listesi" öğeleri (en içteki öğe, sayfadaki sırayla)
+    const menuler = () => [...document.querySelectorAll('a,td,th,div,span,li,font,b,label,input[type=button],input[type=submit]')]
+      .filter(el => MENU.test(harf(yazi(el))) && visible(el))
+      .filter(el => ![...el.children].some(c => MENU.test(harf(yazi(c)))));
     const govde = () => buyuk(document.body ? document.body.innerText : '');
+    // Reçete listesi tablosunun başlık hücresi (ör. "Reçete No", "Reçete Tarihi", "E-Reçete No")
+    const BASLIK = /^E?RECETE(NO|NUMARASI|TARIHI?|TAR|SIRANO|TURU)$|^TAKIPNO$/;
+    const listeTablosu = () => {
+      for (const table of document.querySelectorAll('table')) {
+        if (!visible(table)) continue;
+        if ([...table.querySelectorAll('a,td')].some(el => MENU.test(harf(el.textContent)))) continue;
+        const rows = [...table.rows];
+        const bi = rows.slice(0, 4).findIndex(r => r.cells.length >= 3 && [...r.cells].some(c => BASLIK.test(harf(c.innerText))));
+        if (bi < 0) continue;
+        const veri = rows.slice(bi + 1).filter(r => r.cells.length >= 3 && visible(r) && harf(r.innerText).length + (r.innerText.match(/\d/g) || []).length > 3 && !r.querySelector('th'));
+        return { table, veri };
+      }
+      return null;
+    };
 
     if (adim === 'menu') {
       const liste = menuler();
-      const m = sira < 0 ? liste[liste.length - 1] : liste[sira || 0];
+      const adiGunluk = liste.find(el => /GUNLUK/.test(harf(yazi(el) + ' ' + (el.title || ''))));
+      const m = sira < 0 ? (adiGunluk || liste[liste.length - 1]) : liste[sira || 0];
       if (!m) return { ok: false };
       const hedef = m.matches(tiklanir) ? m : (m.querySelector(tiklanir) || m.closest(tiklanir) || m);
       bas(hedef);
-      return { ok: true, adet: liste.length };
+      return { ok: true, adet: liste.length, etiket: hedef.tagName + (hedef.getAttribute('href') ? ' href' : '') + (hedef.getAttribute('onclick') ? ' onclick' : '') };
     }
     if (adim === 'durum') {
       const t = govde();
-      const sorgu = /RECETE LISTESI SORGULA/.test(t);
-      return { ok: true, sorgu, gunluk: sorgu && /GUNLUK/.test(t), aylik: sorgu && /AYLIK/.test(t) };
+      const sorgu = /RECETE LISTESI SORGULA/.test(t) || (/RECETE LISTES/.test(t) && /SORGULA/.test(harf([...document.querySelectorAll('input,button')].map(b => b.value || b.textContent).join(' '))));
+      return { ok: true, sorgu, gunluk: sorgu && /GUNLUK/.test(t), aylik: sorgu && /AYLIK/.test(t), liste: !!listeTablosu() };
     }
     if (adim === 'sorgula') {
-      if (!/RECETE LISTESI SORGULA/.test(govde())) return { ok: false };
       const b = [...document.querySelectorAll('button,input[type=button],input[type=submit],input[type=image],a')]
         .filter(visible).find(el => harf(el.value || el.textContent || el.title || el.alt) === 'SORGULA');
-      if (!b) return { ok: false };
+      if (!b || !/RECETE/.test(govde())) return { ok: false };
       bas(b);
       return { ok: true };
     }
     if (adim === 'sec') {
-      // Başlığında "Reçete No" (veya "Reçete Tarihi", "E-Reçete") olan, menü olmayan tablo
-      for (const table of document.querySelectorAll('table')) {
-        if (!visible(table)) continue;
-        if ([...table.querySelectorAll('a,td')].some(el => harf(el.textContent) === 'RECETELISTESI')) continue;
-        const rows = [...table.rows];
-        const bi = rows.slice(0, 3).findIndex(r => r.cells.length >= 3 && /RECETE ?NO|RECETE TARIHI|E-?RECETE|TAKIP NO/.test(buyuk(r.innerText)));
-        if (bi < 0) continue;
-        const veri = rows.slice(bi + 1).filter(r => r.cells.length >= 3 && visible(r) && buyuk(r.innerText).length > 3 && !r.querySelector('th'));
-        if (!veri.length) return { ok: false, bos: true };
-        const r = veri[0];
-        const hedef = r.querySelector('a[href],a[onclick],input[type=button],input[type=submit],input[type=image],input[type=radio],button,[onclick]')
+      const lt = listeTablosu();
+      if (lt) {
+        if (!lt.veri.length) return { ok: false, bos: true };
+        // Listeden rastgele bir reçete seçilir
+        const sira = Math.floor(Math.random() * lt.veri.length);
+        const r = lt.veri[sira];
+        // Önce bağlantı veya buton, sonra tıklanan satır/hücre, en son seçim kutusu
+        const hedef = r.querySelector('a[href],a[onclick],button,input[type=button],input[type=submit],input[type=image]')
+          || r.querySelector('[onclick]')
           || (r.onclick || r.getAttribute('onclick') ? r : null)
+          || r.querySelector('input[type=radio],input[type=checkbox]')
           || [...r.cells].find(c => /^[0-9A-Z]{5,10}$/.test(buyuk(c.innerText))) || r.cells[0];
-        const metin = String(r.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 120);
         bas(hedef);
-        return { ok: true, metin, adet: veri.length };
+        return { ok: true, adet: lt.veri.length, sira: sira + 1, etiket: hedef.tagName };
       }
-      if (/KAYIT BULUNAMADI|RECETE BULUNAMADI|SONUC BULUNAMADI|LISTELENECEK RECETE YOK/.test(govde())) return { ok: false, bos: true };
+      if (/KAYIT BULUNAMADI|RECETE BULUNAMADI|SONUC BULUNAMADI|LISTELENECEK RECETE YOK|KAYIT YOK/.test(govde())) return { ok: false, bos: true };
       return { ok: false };
+    }
+    if (adim === 'tani') {
+      // Sayfa yapısı (geliştirici için). T.C. ve uzun sayılar gizlenir, tablo satırlarının yalnız ilk 3'ü alınır.
+      const gizle = x => String(x || '').replace(/\s+/g, ' ').trim().replace(/\d{6,}/g, m => '#'.repeat(m.length)).slice(0, 60);
+      const lt = listeTablosu();
+      const tiklananlar = [...document.querySelectorAll(tiklanir)].filter(visible).filter(el => !(lt && lt.table.contains(el))).slice(0, 120).map(el => {
+        const o = { t: el.tagName.toLowerCase(), y: gizle(yazi(el) || el.alt) };
+        if (el.getAttribute('href')) o.href = gizle(el.getAttribute('href'));
+        if (el.getAttribute('onclick')) o.onclick = gizle(el.getAttribute('onclick'));
+        if (el.type) o.type = el.type;
+        return o;
+      }).filter(o => o.y || o.href || o.onclick);
+      const menuAdaylari = [...document.querySelectorAll('*')].filter(el => /^RECETELISTES/.test(harf(yazi(el))) && el.children.length < 4)
+        .slice(0, 10).map(el => ({ t: el.tagName.toLowerCase(), y: gizle(yazi(el)), gorunur: visible(el), html: gizle(el.outerHTML).slice(0, 60) }));
+      const tablolar = [...document.querySelectorAll('table')].filter(visible).slice(0, 25).map(t => ({
+        satir: t.rows.length,
+        // Başlık satırı olduğu gibi, öteki satırlarda kelimeler gizlenir (hasta adı görünmez)
+        ilk: [...t.rows].slice(0, 3).map(r => {
+          const baslik = r.querySelector('th') || [...r.cells].some(c => BASLIK.test(harf(c.innerText)));
+          return [...r.cells].slice(0, 10).map(c => {
+            const x = gizle(c.innerText).slice(0, 25);
+            return baslik ? x : x.replace(/[A-Za-zÇĞİÖŞÜçğıöşü]{2,}/g, w => w[0] + '*');
+          }).concat(baslik ? [] : [[...r.querySelectorAll('a,input,button,[onclick]')].map(e => e.tagName.toLowerCase() + (e.type ? ':' + e.type : '')).join(',')]);
+        })
+      }));
+      return { ok: true, adres: location.pathname, baslik: gizle(govde().slice(0, 200)).slice(0, 60), cerceve: window !== window.top, menuAdaylari, tiklananlar, tablolar };
     }
     return { ok: false };
   }

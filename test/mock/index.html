@@ -1,3 +1,9 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>Medula Deneme</title>
-<style>body{font-family:Arial;margin:0}header{background:#2a5d8f;color:#fff;padding:8px}header a{color:#fff;margin-left:10px}iframe{width:100%;height:88vh;border:0}</style></head>
-<body><header>MEDULA ECZANE (deneme sayfası) <a href="form.html" target="icerik">Reçete Giriş</a><a href="aylik.html" target="icerik">Reçete Listesi</a><a href="gunluk.html" target="icerik">Reçete Listesi</a></header><iframe src="duyuru.html" name="icerik"></iframe></body></html>
+<style>body{font-family:Arial;margin:0}header{background:#2a5d8f;color:#fff;padding:8px}header a{color:#fff;margin-left:10px}.menu{float:left;width:150px}.menu td{cursor:pointer;border-bottom:1px solid #ccc;font-size:12px}iframe{width:calc(100% - 160px);height:88vh;border:0}</style></head>
+<body><header>MEDULA ECZANE (deneme sayfası) <a href="form.html" target="icerik">Reçete Giriş</a></header>
+<table class="menu"><tr><th>:: Reçete</th></tr>
+<tr><td onclick="frames.icerik.location='form.html'">&bull; e-Reçete Sorgu</td></tr>
+<tr><td onclick="frames.icerik.location='form.html'">&bull; Reçete Giriş</td></tr>
+<tr><td onclick="frames.icerik.location='aylik.html'">&bull; Reçete Listesi</td></tr>
+<tr><td onclick="frames.icerik.location=window.GUNLUK_ADRES||'gunluk.html'">&bull; Reçete Listesi</td></tr>
+</table><iframe src="duyuru.html" name="icerik"></iframe></body></html>

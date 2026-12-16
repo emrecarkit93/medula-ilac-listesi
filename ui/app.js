@@ -672,10 +672,20 @@
 
   $('tani').onclick = async () => {
     const r = await api.oku();
-    const metin = JSON.stringify({ tarih: new Date().toISOString(), sayfalar: r.tani, rapor: r.raporTani }, null, 2);
+    const metin = JSON.stringify({ tarih: new Date().toISOString(), sayfalar: r.tani, rapor: r.raporTani, gunlukListe: r.gunluk }, null, 2);
     await api.panoYaz(metin);
     $('ayarDurum').textContent = 'Tanı bilgisi panoya kopyalandı.';
     $('ayarDurum').className = 'durum tamam';
+  };
+
+  // Günlük reçete listesi akışını hemen çalıştırır (Medula'ya giriş yapılmış olmalı)
+  $('gunlukDene').onclick = async e => {
+    e.preventDefault();
+    $('ayarDurum').textContent = 'Günlük liste deneniyor...';
+    $('ayarDurum').className = 'durum';
+    const r = await api.gunlukCalistir();
+    $('ayarDurum').textContent = r && r.ok ? 'Günlük liste açıldı. Sonuç Liste sekmesindeki durum satırında yazar.' : 'Günlük liste açılamadı. Durum satırındaki uyarıya bakın, sonra "Tanı bilgisini kopyala" butonuna basın.';
+    $('ayarDurum').className = 'durum ' + (r && r.ok ? 'tamam' : 'uyari');
   };
 
   $('sifreGoster').onclick = () => {
