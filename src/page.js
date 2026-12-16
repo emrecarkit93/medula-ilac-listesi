@@ -315,11 +315,12 @@
     const govde = () => buyuk(document.body ? document.body.innerText : '');
 
     if (adim === 'menu') {
-      const m = menuler()[sira || 0];
+      const liste = menuler();
+      const m = sira < 0 ? liste[liste.length - 1] : liste[sira || 0];
       if (!m) return { ok: false };
       const hedef = m.matches(tiklanir) ? m : (m.querySelector(tiklanir) || m.closest(tiklanir) || m);
       bas(hedef);
-      return { ok: true, adet: menuler().length };
+      return { ok: true, adet: liste.length };
     }
     if (adim === 'durum') {
       const t = govde();

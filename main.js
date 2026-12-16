@@ -103,22 +103,36 @@ async function gunlukListeAc(wc) {
   const G = (adim, sira) => `(${P.pageGunluk.toString()})(${JSON.stringify(adim)}, ${Number(sira) || 0})`;
   try {
     // Giriş sayfasındayken menü yoktur: sonraki sayfa yüklenince yeniden denenir
-    const menu = await herSayfada(G('menu', 0), r => r.ok);
+    // Menüdeki alttaki (son) "Reçete Listesi" günlük listedir
+    const menu = await herSayfada(G('menu', -1), r => r.ok);
     if (!menu) return;
     gunlukBekliyor = false;
-    let ekran = await bekleSonuc(G('durum'), r => r.sorgu, 10000, 150);
-    // İlk "Reçete Listesi" aylık listeyse öteki "Reçete Listesi" açılır
-    if (ekran && ekran.r.aylik && !ekran.r.gunluk && menu.r.adet > 1) {
-      await herSayfada(G('menu', 1), r => r.ok);
-      await bekle(300);
-      ekran = await bekleSonuc(G('durum'), r => r.sorgu && r.gunluk, 10000, 150);
+    const son = Date.now() + 12000;
+    let sec = null, sorgulandi = false, ustDenendi = false;
+    while (Date.now() < son) {
+      // Reçeteler listelendiyse ilkine basılır
+      sec = await herSayfada(G('sec'), r => r.ok || r.bos);
+      if (sec) break;
+      const ekran = !sorgulandi && await herSayfada(G('durum'), r => r.sorgu);
+      if (ekran) {
+        // Açılan ekran aylık listeyse üstteki "Reçete Listesi" denenir
+        if (ekran.r.aylik && !ekran.r.gunluk && menu.r.adet > 1 && !ustDenendi) {
+          ustDenendi = true;
+          await herSayfada(G('menu', 0), r => r.ok);
+          await bekle(400);
+          continue;
+        }
+        // Sorgulama ekranı: "Sorgula" butonuna basılır, sonuç 15 saniye beklenir
+        if (await herSayfada(G('sorgula'), r => r.ok)) {
+          sorgulandi = true;
+          await bekle(300);
+          sec = await bekleSonuc(G('sec'), r => r.ok || r.bos, 15000, 150);
+          break;
+        }
+      }
+      await bekle(150);
     }
-    if (!ekran) { bildir('"Reçete Listesi (Günlük)" ekranı açılmadı.'); return; }
-    const sorgu = await bekleSonuc(G('sorgula'), r => r.ok, 5000, 150);
-    if (!sorgu) { bildir('"Reçete Listesi (Günlük)" ekranında "Sorgula" butonu bulunamadı.'); return; }
-    await bekle(300);
-    const sec = await bekleSonuc(G('sec'), r => r.ok || r.bos, 15000, 150);
-    if (!sec) bildir('Reçete listesi okunamadı. Listeden bir reçeteyi kendiniz açın.');
+    if (!sec) bildir('Günlük reçete listesi okunamadı. Listeden bir reçeteyi kendiniz açın.');
     else if (sec.r.bos) bildir('Günlük reçete listesinde reçete yok.');
     else bildir(`Günlük reçete listesinden ilk reçete açıldı (${sec.r.adet} reçete var).`);
   } catch {
