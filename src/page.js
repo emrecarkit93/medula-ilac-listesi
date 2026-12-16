@@ -62,23 +62,6 @@
       if (cands[0]) btn = cands[0].el;
     }
 
-    // Korumalı kip: alanda başka bir hastanın T.C. numarası varsa ve sayfa kayıtlı bir reçete ise
-    // (Reçete No dolu veya reçetede ilaç satırı var) alan değiştirilmez. Medula bu durumda
-    // "Reçete Giriş ekranına yeniden giriş yapınız" hatası verir.
-    if (cfg.korumali) {
-      const eski = String(input.value || '').replace(/\D/g, '');
-      if (eski.length === 11 && eski !== String(tc)) {
-        const metin = norm(document.body ? document.body.innerText : '');
-        const receteNo = /RECETE NO\s*:?\s*(?=[A-Z]*\d)[0-9A-Z]{5,10}\b/.test(metin);
-        const ilacSatiri = [...document.querySelectorAll('input')].some(i => /^\d{12,14}$/.test(i.value) && i !== input && i.value !== eski);
-        if (receteNo || ilacSatiri) {
-          const yeni = [...document.querySelectorAll('button,input[type=button],input[type=submit],a')]
-            .filter(visible).some(el => norm(el.value || el.textContent).replace(/[^A-Z]/g, '') === 'YENIRECETE');
-          return { ok: false, mevcutRecete: true, eskiTc: eski.slice(0, 6) + '*****', sonlandi: /SONLANDIRILDI/.test(metin), yeniButon: yeni };
-        }
-      }
-    }
-
     input.focus();
     input.value = tc;
     for (const type of ['input', 'change', 'keyup']) input.dispatchEvent(new Event(type, { bubbles: true }));

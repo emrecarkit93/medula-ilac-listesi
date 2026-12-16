@@ -30,9 +30,6 @@ Program güvenlik kodunu kendisi okumaz. Bu kod, Medula'ya bir kişinin girdiği
 
 ## "Reçete Giriş ekranına yeniden giriş yapınız" uyarısı
 
-- Bu uyarının en sık nedeni şudur: Medula'da bir hastanın kayıtlı reçetesi açıkken o reçetenin "Reçete Sahibi T.C." alanına başka bir numara yazılır. Program artık bunu yapmaz.
-- Açık sayfa başka bir hastanın kayıtlı reçetesi ise program önce "Yeni Reçete" butonuna basar. Sonra yeni hastanın T.C. numarasını yazar ve "İlaç" butonuna basar.
-- Reçete sonlandırılmamışsa program önce size sorar, çünkü "Yeni Reçete" kaydedilmemiş bilgileri silebilir. "Tamam" derseniz devam eder.
 - Bu uyarı genellikle tarayıcının geri tuşu kullanılınca çıkar. Programın üst çubuktaki ◀ butonu artık önce Medula'nın "Geri Dön" butonuna basar. Bu buton yoksa tarayıcı geri tuşunu kullanır.
 - Uyarı yine çıkarsa program menüden "Reçete Giriş" ekranını kendisi açar ve son hastanın T.C. numarasını yazar. "İlaç" butonuna basmaz.
 - Program bir ekranda butona yalnız bir kez basar. Ekranda birden çok çerçeve olsa da aynı buton iki kez tıklanmaz.

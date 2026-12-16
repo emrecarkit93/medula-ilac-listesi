@@ -87,18 +87,7 @@
     butonlar(false);
     try {
       const once = await api.oku();
-      let f = await api.doldur(tc);
-      if (f.soru) {
-        const evet = confirm(`Medula'da başka bir hastanın (T.C. ${f.eskiTc}) reçetesi açık ve sonlandırılmamış.\n\n` +
-          '"Yeni Reçete" açılsın mı? Bu reçetede kaydedilmemiş bilgiler silinebilir.');
-        if (!evet) { durum('İşlem durduruldu. Açık reçeteyi bitirin, sonra yeniden listeleyin.', 'uyari'); return; }
-        durum('Medula: "Yeni Reçete" açılıyor...');
-        f = await api.doldur(tc, { yeniRecete: true });
-      }
-      if (f.yeniButonYok) {
-        durum(`Medula'da başka bir hastanın (T.C. ${f.eskiTc}) reçetesi açık. "Yeni Reçete" butonu bulunamadı. Medula'da yeni bir reçete ekranı açın, sonra yeniden listeleyin.`, 'hata');
-        return;
-      }
+      const f = await api.doldur(tc);
       if (!f.ok) {
         durum('Medula sayfasında "Reçete Sahibi T.C." alanı bulunamadı. Soldaki Medula sayfasında bu alanın olduğu ekranı açın.', 'hata');
         return;
