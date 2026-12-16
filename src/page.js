@@ -249,7 +249,16 @@
       el.querySelectorAll('input,select,textarea').forEach(x => { if (!/^(hidden|button|submit|image|radio|checkbox)$/.test(x.type) && x.value) parts.push(x.value); });
       return clean(parts.filter(Boolean).join(' '));
     };
-    const tarih = s => { const m = String(s || '').match(/\d{1,2}[./-]\d{1,2}[./-]\d{4}/); return m ? m[0] : ''; };
+    // Tarih: 10/02/2027, 10.02.2027, 2027-02-10 veya 10.02.27
+    const tarih = s => {
+      const t = String(s || '');
+      let m = t.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{4})\b/);
+      if (m) return `${m[1]}/${m[2]}/${m[3]}`;
+      m = t.match(/\b(\d{4})[./-](\d{1,2})[./-](\d{1,2})\b/);
+      if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+      m = t.match(/\b(\d{1,2})[./-](\d{1,2})[./-](\d{2})\b/);
+      return m ? `${m[1]}/${m[2]}/20${m[3]}` : '';
+    };
     const bodyText = () => norm(document.body ? document.body.innerText : '');
 
     // Başlık satırı ilk 3 satırda olan tablolar
@@ -275,7 +284,7 @@
       // Etiket tablolarını (Bitiş Tarihi : ...) dışarıda bırak: başlıkta ":" olmamalı, bitiş sütununda tarih olmalı.
       const t = tablolar(b => b.some(x => /BITIS/.test(x)) && b.some(x => /RAPOR|TAKIP|BASLANGIC/.test(x)) &&
           !b.some(x => /^(ETKIN|ETKEN) MADDE/.test(x)) && !b.some(x => x === ':'))
-        .filter(t => { const k = t.basliklar.findIndex(x => /BITIS/.test(x)); return t.veri.some(r => r.cells[k] && /\d{1,2}[./-]\d{1,2}[./-]\d{4}/.test(r.cells[k].textContent)); })
+        .filter(t => { const k = t.basliklar.findIndex(x => /BITIS/.test(x)); return t.veri.some(r => r.cells[k] && tarih(metin(r.cells[k]))); })
         .sort((a, b) => b.veri.length - a.veri.length);
       return t[0] || null;
     }
@@ -326,14 +335,10 @@
     if (islem === 'detay') {
       const et = tablolar(b => b.some(x => /(ETKIN|ETKEN) MADDE/.test(x)));
       const etkenler = [];
+      // Satırın tamamı alınır: etken madde adı, kodun yanında veya ayrı sütunda olabilir.
       for (const t of et) {
-        const iAd = (() => {
-          const a = sutun(t.basliklar, /(ETKIN|ETKEN) MADDE ?(ADI)?$/);
-          return a >= 0 ? a : sutun(t.basliklar, /(ETKIN|ETKEN) MADDE/);
-        })();
         for (const r of t.veri) {
-          const c = [...r.cells].map(metin);
-          const v = iAd >= 0 && c[iAd] ? c[iAd] : c.join(' ');
+          const v = [...r.cells].map(metin).join(' ');
           if (v) etkenler.push(v);
         }
       }
@@ -345,24 +350,40 @@
         for (const lab of labs) {
           const inline = clean(lab.textContent).match(/:\s*(.+)$/);
           if (inline && inline[1].replace(/[:\s]/g, '')) return inline[1];
-          for (let sib = (lab.closest('td,th') || lab).nextElementSibling; sib; sib = sib.nextElementSibling) {
+          const hucre = lab.closest('td,th') || lab;
+          for (let sib = hucre.nextElementSibling; sib; sib = sib.nextElementSibling) {
             const v = metin(sib).replace(/^[:\s]+/, '');
             if (v) return v;
           }
+          // Değer alt satırda, aynı sütunda olabilir
+          const tr = hucre.closest('tr');
+          const alt = tr && tr.nextElementSibling;
+          if (alt && alt.cells && alt.cells[hucre.cellIndex]) {
+            const v = metin(alt.cells[hucre.cellIndex]);
+            if (v) return v;
+          }
+        }
+        return '';
+      };
+      // Tablolarda "Bitiş" sütunu altındaki ilk tarih
+      const sutunTarihi = rx => {
+        for (const t of tablolar(b => b.some(x => rx.test(x)))) {
+          const k = t.basliklar.findIndex(x => rx.test(x));
+          for (const r of t.veri) { const v = r.cells[k] && tarih(metin(r.cells[k])); if (v) return v; }
         }
         return '';
       };
       const txt = bodyText();
       const varMi = etkenler.length > 0 || /(ETKIN|ETKEN) MADDE/.test(txt);
       if (!varMi) return { var: false };
-      const bitis = tarih(alan(/BITIS TARIHI|RAPOR BITIS/));
-      const baslangic = tarih(alan(/BASLANGIC TARIHI|RAPOR BASLANGIC/));
+      const bitis = tarih(alan(/BITIS TARIHI|RAPOR BITIS|^BITIS/)) || sutunTarihi(/BITIS/);
+      const baslangic = tarih(alan(/BASLANGIC TARIHI|RAPOR BASLANGIC|^BASLANGIC/)) || sutunTarihi(/BASLANGIC/);
       const takip = alan(/RAPOR TAKIP NO|TAKIP NO/).replace(/\D/g, '');
       const no = alan(/^RAPOR NO/);
       let h = 0;
       const sig = JSON.stringify([etkenler, bitis, takip, no, txt.length]);
       for (let k = 0; k < sig.length; k++) h = (h * 31 + sig.charCodeAt(k)) | 0;
-      return { var: true, etkenler, bitis, baslangic, takip, no, metin: etkenler.length ? '' : txt.slice(0, 20000), imza: h, listeVar: !!listeTablosu() };
+      return { var: true, etkenler, bitis, baslangic, takip, no, metin: txt.slice(0, 20000), imza: h, listeVar: !!listeTablosu() };
     }
     return null;
   }

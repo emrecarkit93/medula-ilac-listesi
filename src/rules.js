@@ -235,8 +235,9 @@
       if (!kutuBoyu) out.uyarilar.push('Kutudaki adet okunamadı, kutuyu elle girin');
     }
 
+    if (kategori === 'akut' && raporlu) out.uyarilar.push('Akut ilaç olabilir (sprey, gargara, krem vb.) ama raporlu, kontrol edin');
     if (ctx.mode === 'raporlu' && !raporlu) out.neden = 'Raporsuz ("İlaçlara bak" yalnız raporluları gösterir)';
-    else if (kategori === 'akut' || kategori === 'mideAkut') out.neden = 'Akut ilaç (krem, balgam söktürücü, çiğneme tableti vb.)';
+    else if (kategori === 'mideAkut' || (kategori === 'akut' && !raporlu)) out.neden = 'Akut ilaç (gargara, sprey, krem, balgam söktürücü vb.)';
     else if (!raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
     else if (!d.verilebilecek) out.neden = 'Verilebileceği tarih okunamadı' + (d.verilebilecekText ? ` ("${d.verilebilecekText}")` : '');
     else if (out.efektif > ctx.limit) out.neden = `Zamanı gelmedi (${fmt(out.efektif)} ${gunAdi(out.efektif)})`;
@@ -312,7 +313,7 @@
   function fonetik(w) {
     let t = norm(w).replace(/[^A-Z]/g, '');
     t = t.replace(/PH/g, 'F').replace(/TH/g, 'T').replace(/CH/g, 'K').replace(/QU/g, 'KV').replace(/X/g, 'KS')
-      .replace(/C/g, 'K').replace(/Y/g, 'I').replace(/Z/g, 'S').replace(/W/g, 'V').replace(/(.)\1+/g, '$1');
+      .replace(/C(?=[EIY])/g, 'S').replace(/C/g, 'K').replace(/Y/g, 'I').replace(/Z/g, 'S').replace(/W/g, 'V').replace(/(.)\1+/g, '$1');
     if (t.length > 5) t = t.replace(/E$/, '');
     return t;
   }
@@ -332,7 +333,7 @@
   }
   const kelimeEs = (a, b) => a === b || (Math.min(a.length, b.length) >= 6 && (a.startsWith(b) || b.startsWith(a)));
   function raporKelimeleri(r) {
-    const kaynak = (r.etkenler && r.etkenler.length ? r.etkenler.join(' ') : (r.metin || ''));
+    const kaynak = (r.etkenler || []).join(' ') + ' ' + (r.metin || '');
     return [...new Set(norm(kaynak).split(/[^A-Z]+/).map(fonetik).filter(k => k.length >= 4))];
   }
   function raporIceriyor(r, parcalar, kelimeler) {
@@ -359,7 +360,7 @@
       const es = rs.filter(r => raporIceriyor(r, parcalar, r.kel));
       out.raporlar = es.map(r => ({ no: r.takip || r.no || '', bitis: r.bitisT ? fmt(r.bitisT) : (r.bitis || '') }));
       if (!es.length) {
-        out.not = d.raporlu ? `Etken madde (${d.etken}) hastanın raporlarında bulunamadı.` : 'Raporda yok (raporsuz ilaç).';
+        out.not = d.raporlu ? `Etken madde (${d.etken}) hastanın raporlarında bulunamadı.` : `Açılan raporlarda yok (raporsuz ilaç, etken madde: ${d.etken}).`;
         out.uyari = !!d.raporlu;
         return out;
       }
@@ -368,7 +369,7 @@
       const tarihli = es.filter(r => r.bitisT).sort((a, b) => b.bitisT - a.bitisT);
       const r = tarihli[0] || es[0];
       const no = r.takip || r.no ? ` (rapor ${r.takip || r.no})` : '';
-      if (!r.bitisT) { out.not = `Raporda var${no}. Bitiş tarihi okunamadı.`; return out; }
+      if (!r.bitisT) { out.durum = 'tarihsiz'; out.not = `Raporda var${no}, ama bitiş tarihi okunamadı. Raporun bitiş tarihini kontrol edin.`; out.uyari = true; return out; }
       out.bitis = r.bitisT;
       out.kalanGun = Math.round((r.bitisT - t) / DAY);
       if (r.bitisT < t) {
@@ -390,7 +391,7 @@
     norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
     workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, evaluate,
     formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
-    fonetik, etkenParcalari, raporIceriyor, raporKontrol
+    fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKelimeleri
   };
   root.MedulaRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

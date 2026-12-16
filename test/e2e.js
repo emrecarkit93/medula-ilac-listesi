@@ -77,8 +77,10 @@ const { _electron: electron } = require('playwright-core');
   console.log('EKLENEN SÜTUN:', JSON.stringify(sutun));
 
   // 4) Rapor Kontrol: Geri Dön > Rapor > raporları aç > etken madde ve bitiş tarihi
+  const raporBasla = Date.now();
   await win.click('#raporKontrol');
   await win.waitForFunction(() => document.getElementById('raporOzet').textContent.length > 0 || /bulunamad|okunamad|hata/i.test(document.getElementById('raporDurum').textContent), null, { timeout: 90000 });
+  console.log('RAPOR SÜRESİ (sn):', ((Date.now() - raporBasla) / 1000).toFixed(1));
   console.log('RAPOR DURUM:', await win.textContent('#raporDurum'));
   console.log('RAPOR SONUÇ:\n' + (await win.$$eval('#raporListe li', ls => ls.map(l => '  ' + l.innerText.replace(/\n/g, ' | ')))).join('\n'));
   console.log('RAPOR ÖZET:', await win.textContent('#raporOzet'));

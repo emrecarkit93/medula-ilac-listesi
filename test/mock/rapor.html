@@ -7,6 +7,7 @@ const no = new URLSearchParams(location.search).get('no');
 const R = {
   '548424521': { bas: '10/02/2026', bit: '10/02/2027', tani: '04.02 - Esansiyel hipertansiyon', etken: [['SGKF1A', 'METOPROLOL SÜKSİNAT', 'Tablet'], ['SGKF2B', 'KLOPİDOGREL BİSÜLFAT', 'Film Tablet']] },
   '556113617': { bas: '30/09/2026', bit: '30/09/2027', tani: '04.05 - Kalp yetmezliği', etken: [['SGKF3C', 'VALSARTAN', 'Tablet'], ['SGKF4D', 'HİDROKLOROTİYAZİD', 'Tablet'], ['SGKF5E', 'PANTOPRAZOL SODYUM', 'Enterik Tablet']] },
+  '600000001': { bas: '01/12/2026', bit: '01/12/2027', tani: '06.01 - Hipotiroidi', etken: [['SGKF7G', 'LEVOTİROKSİN SODYUM', 'Tablet']] },
   '401122334': { bas: '01/06/2025', bit: '01/06/2026', tani: '04.02 - Hipertansiyon', etken: [['SGKF6F', 'BİSOPROLOL FUMARAT', 'Tablet']] }
 }[no];
 setTimeout(() => {
@@ -14,7 +15,8 @@ setTimeout(() => {
     '<tr><td>Rapor Takip No</td><td>:</td><td>' + no + '</td><td>Rapor Tarihi</td><td>:</td><td>' + R.bas + '</td></tr>' +
     '<tr><td>Başlangıç Tarihi</td><td>:</td><td>' + R.bas + '</td><td>Bitiş Tarihi</td><td>:</td><td>' + R.bit + '</td></tr></table>' +
     '<div style="background:#5a6e8c;color:#fff;padding:4px">Tanı Bilgileri</div><table border="1"><tr><th>Tanı</th></tr><tr><td>' + R.tani + '</td></tr></table>' +
-    '<div style="background:#5a6e8c;color:#fff;padding:4px">Etkin Madde Bilgileri</div><table border="1" cellspacing="0"><tr><th>Etkin Madde Kodu</th><th>Etkin Madde Adı</th><th>Form</th><th>Tedavi Şeması</th></tr>';
+    '<div style="background:#5a6e8c;color:#fff;padding:4px">Etkin Madde Bilgileri</div><table border="1" cellspacing="0"><tr>' +
+    (no === '556113617' ? '<th>Etkin Madde</th><th>Açıklama</th>' : '<th>Etkin Madde Kodu</th><th>Etkin Madde Adı</th>') + '<th>Form</th><th>Tedavi Şeması</th></tr>';
   for (const e of R.etken) h += '<tr><td>' + e[0] + '</td><td>' + e[1] + '</td><td>' + e[2] + '</td><td>Günde 1 x 1</td></tr>';
   document.getElementById('icerik').innerHTML = h + '</table>';
 }, 500);

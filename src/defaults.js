@@ -53,7 +53,7 @@
 
     // İlaç grupları, ATC kodları ve sütun başlıkları listelerinin sürümü.
     // Artınca yeni kelimeler kullanıcının kayıtlı listelerine eklenir.
-    listeSurum: 2,
+    listeSurum: 3,
 
     // Medula sayfasının yakınlığı ve pencereye otomatik sığdırma.
     medulaYakinlik: 0.85,
@@ -98,7 +98,8 @@
         'KARBOSISTEIN', 'GUAIFENESIN', 'BROMHEKSIN'
       ],
       // Akut ilaç formları. Adında TABLET/KAPSÜL geçmeyen ilaçlarda aranır.
-      akutForm: ['KREM', 'POMAD', 'MERHEM', 'JEL', 'LOSYON']
+      akutForm: ['KREM', 'POMAD', 'MERHEM', 'JEL', 'LOSYON', 'GARGARA', 'SPREY', 'PASTIL', 'BURUN DAMLASI',
+        'KULAK DAMLASI', 'VAJINAL', 'OVUL', 'AGIZ BAKIM', 'AGIZ YIKAMA']
     },
 
     // İlaç tablosunda ATC kodu varsa bu kodlarla başlayanlar da o gruba girer.
@@ -107,7 +108,9 @@
       agri: ['M01', 'N02'],
       kas: ['M03'],
       mide: ['A02B'],
-      akut: ['R05C']
+      // R05C balgam söktürücü, R01A burun spreyi/damlası, R02A boğaz, A01AD ağız/gargara,
+      // D01A deri mantar, M02A ağrı jeli/spreyi, S02 kulak, G01A vajinal
+      akut: ['R05C', 'R01A', 'R02A', 'A01AD', 'D01A', 'M02A', 'S02', 'G01A']
     },
 
     // Medula tablosundaki sütun başlıkları (Türkçe harf ve büyük/küçük harf farkı yok sayılır).

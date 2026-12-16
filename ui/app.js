@@ -275,22 +275,27 @@
     $('raporKontrol').disabled = true;
     rd('Rapor kontrolü başladı...');
     try {
-      const r = await api.raporKontrol(tc);
+      const r = await api.raporKontrol({ tc, ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, raporlu: x.raporlu })) });
       if (!r.ok) { rd(r.hata, 'hata'); return; }
-      const sonuc = R.raporKontrol(st.girenler, r.raporlar, { today: st.sonuc.today, ay: 3 });
+      const acilan = r.raporlar.filter(x => !x.atlandi);
+      const sonuc = R.raporKontrol(st.girenler, acilan, { today: st.sonuc.today, ay: 3 });
       st.rapor = sonuc;
       const okunamayan = r.raporlar.filter(x => x.okunamadi).length;
+      const atlanan = r.raporlar.filter(x => x.atlandi);
       const uyariSay = sonuc.filter(x => x.uyari).length;
-      rd(r.bilgi || (uyariSay ? `${uyariSay} ilaç için not var.` : 'Rapor kontrolü tamam. Not yok.'), uyariSay ? 'uyari' : 'tamam');
+      rd(r.bilgi || (uyariSay ? `${uyariSay} ilaç için dikkat notu var.` : 'Rapor kontrolü tamam. Raporu biten veya 3 aydan kısa sürede bitecek ilaç yok.'), uyariSay ? 'uyari' : 'tamam');
       for (const x of sonuc) {
         const li = el('li', x.uyari ? 'uyari' : (x.durum === 'var' ? 'tamam' : 'soluk'));
         li.append(el('b', null, x.ad));
         li.append(el('div', null, x.not));
         $('raporListe').append(li);
       }
-      $('raporOzet').textContent = `${r.raporlar.length} rapor okundu` +
-        (okunamayan ? `, ${okunamayan} rapor açılamadı` : '') + '. ' +
-        r.raporlar.filter(x => !x.okunamadi).map(x => (x.takip || x.no || 'Rapor') + (x.bitis ? ' (bitiş ' + x.bitis + ')' : '')).join(', ');
+      const ad = x => (x.takip || x.no || 'Rapor') + (x.bitis ? ' (bitiş ' + x.bitis + ')' : '');
+      $('raporOzet').textContent = `${acilan.length - okunamayan} rapor okundu` +
+        (okunamayan ? `, ${okunamayan} rapor açılamadı` : '') +
+        (r.sure != null ? ` (${r.sure} sn)` : '') + '. ' +
+        acilan.filter(x => !x.okunamadi).map(ad).join(', ') +
+        (atlanan.length ? `. Gerek olmadığı için açılmayan raporlar: ${atlanan.map(ad).join(', ')}.` : '');
       ciz();
     } finally {
       $('raporKontrol').disabled = false;

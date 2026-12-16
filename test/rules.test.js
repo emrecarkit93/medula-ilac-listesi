@@ -203,7 +203,8 @@ test('Rapor kontrolü: etken madde eşleşmesi ve bitiş tarihi notları', () =>
   assert.equal(by['CO-DIOVAN'].durum, 'var');
   assert.ok(!by['CO-DIOVAN'].uyari);
   assert.equal(by.CONCOR.durum, 'bitmis');
-  assert.equal(by.EZEROS.durum, 'var'); // metinden, bitiş okunamadı
+  assert.equal(by.EZEROS.durum, 'tarihsiz'); // metinden bulundu, bitiş okunamadı: uyarı
+  assert.ok(by.EZEROS.uyari);
   assert.equal(by.LIPITOR.durum, 'yok');
   assert.ok(by.LIPITOR.uyari);
   assert.equal(by.PANTPAS.durum, 'yok');
@@ -211,4 +212,21 @@ test('Rapor kontrolü: etken madde eşleşmesi ve bitiş tarihi notları', () =>
   assert.equal(by.BILINMEYEN.durum, 'bilinmiyor');
   // Kombinasyonda tek bileşen yetmez
   assert.equal(R.raporKontrol([{ ad: 'X', etken: 'valsartan, amlodipin', raporlu: true }], raporlar, { today: t })[0].durum, 'yok');
+});
+
+test('Gargara, sprey, pastil gibi akut ilaçlar listeye girmez; inhaler ve göz damlası girer', () => {
+  const akut = [['ANDOREX %0.15+%0.12 GARGARA (200 ML)', 'A01AD11'], ['AVAMYS 27,5 MCG/DOZ 120 DOZ NAZAL SPREY', 'R01AD12'],
+    ['BENPAIN 1,5 MG/ML ORAL SPREY', ''], ['STREPSILS PASTIL', ''], ['OTOSPOR KULAK DAMLASI', '']];
+  for (const [n, a] of akut) assert.equal(R.classify(n, a, S), 'akut', n);
+  assert.equal(R.classify('FORAIR 12 MCG INHALER', 'R03AC13', S), 'diger');
+  assert.equal(R.classify('XALATAN GOZ DAMLASI', 'S01EE01', S), 'diger');
+  const drugs = [
+    { ad: 'ANDOREX GARGARA 200 ML', verilebilecek: d('10.12.2026'), dozText: 'Günde 3 x 1', periyotText: '', raporlu: false, atc: 'A01AD11', kutuBoyuText: '' },
+    { ad: 'DESMOVITAL BURUN SPREY', verilebilecek: d('10.12.2026'), dozText: 'Günde 1 x 1', periyotText: '', raporlu: true, atc: 'H01BA02', kutuBoyuText: '' }
+  ];
+  const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('16.12.2026') });
+  assert.ok(res.excluded.some(x => x.ad.startsWith('ANDOREX') && /Akut/.test(x.neden)));
+  // Raporlu sprey listede kalır, uyarı alır
+  const desmo = res.included.find(x => x.ad.startsWith('DESMOVITAL'));
+  assert.ok(desmo && desmo.uyarilar.some(u => /Akut ilaç olabilir/.test(u)));
 });

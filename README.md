@@ -52,14 +52,23 @@ Liste hazır olunca, siyah liste bölümünün altındaki **Rapor Kontrol** buto
 
 1. Medula'da sağ üstteki "Geri Dön" butonuna basar.
 2. Hastanın T.C. numarasını yazar ve "Rapor" butonuna basar.
-3. Ekrandaki raporları tek tek açar. Her raporun etken maddelerini ve bitiş tarihini okur.
+3. Raporları tek tek açar. Her raporun etken maddelerini ve bitiş tarihini okur.
 4. Listedeki her ilacın etken maddesini raporlarda arar.
+
+Program zaman kazanmak için raporları bu sırayla açar:
+
+- Önce süresi devam eden raporları açar. En geç biten raporu önce açar.
+- Listedeki bütün raporlu ilaçlar bulununca durur. Kalan raporları açmaz.
+- Süresi dolmuş raporları yalnız bulunamayan raporlu ilaç varsa açar.
+
+Açılmayan raporlar sonucun altında bitiş tarihi ile yazar.
 
 Sonuç, butonun altında ve ilaç tablosunda ilacın altında görünür:
 
 - **Raporda var:** rapor numarası ve bitiş tarihi yazar.
 - **Raporun bitimine 3 aydan az kaldı:** kırmızı not çıkar, ör. "Raporun bitimine 57 gün kaldı: bitiş 10.02.2027. Rapor yenilenmeli."
 - **Raporun süresi dolmuş:** kırmızı not çıkar.
+- **Bitiş tarihi okunamadı:** kırmızı not çıkar. Raporun bitiş tarihini Medula'da kontrol edin.
 - **Raporlu ilacın etken maddesi raporlarda yok:** kırmızı not çıkar.
 - **Raporsuz ilaç raporda yok:** yalnız bilgi olarak yazar.
 
@@ -115,7 +124,8 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 **Listeye girmeyenler**
 
 - Raporsuz antibiyotik, ağrı kesici ve kas gevşetici.
-- Akut ilaçlar: balgam söktürücü, krem, Bizmopen gibi çiğneme tabletleri.
+- Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, Bizmopen gibi çiğneme tabletleri. Astım inhalerleri ve göz damlaları listeye girer.
+- Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.
 - Mide koruyucular raporsuz olsa da listeye girer.
 - Aynı ilaç birden çok satırda varsa en son tarihli satır kullanılır.
 

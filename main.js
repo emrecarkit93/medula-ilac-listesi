@@ -295,7 +295,7 @@ async function herSayfada(code, kabul) {
   }
   return null;
 }
-async function bekleSonuc(code, kabul, sure, aralik = 500) {
+async function bekleSonuc(code, kabul, sure, aralik = 250) {
   const son = Date.now() + sure;
   for (;;) {
     const x = await herSayfada(code, kabul);
@@ -304,23 +304,44 @@ async function bekleSonuc(code, kabul, sure, aralik = 500) {
     await bekle(aralik);
   }
 }
+// Bir tıklamadan sonra sayfa yüklenmeye başlarsa yüklenmenin bitmesini bekler.
+// Yükleme başlamazsa (aynı sayfada değişiklik) en çok "baslamaSure" ms bekler.
+function gezintiBekle(baslamaSure = 1200, sure = 15000) {
+  const wc = medula && medula.webContents;
+  if (!wc) return Promise.resolve();
+  return new Promise(resolve => {
+    let bitti = false;
+    const son = () => { if (bitti) return; bitti = true; wc.removeListener('did-start-loading', basla); wc.removeListener('did-stop-loading', son); clearTimeout(z1); clearTimeout(z2); resolve(); };
+    const basla = () => { clearTimeout(z1); };
+    wc.on('did-start-loading', basla);
+    wc.on('did-stop-loading', son);
+    const z1 = setTimeout(son, baslamaSure);
+    const z2 = setTimeout(son, sure);
+  });
+}
+const GERI_KODU = () => `(${P.pageButon.toString()})(['GERIDON','GERI'])`;
 let raporMesgul = false;
-ipcMain.handle('rapor:kontrol', async (e, tc) => {
+ipcMain.handle('rapor:kontrol', async (e, istek) => {
   if (raporMesgul) return { ok: false, hata: 'Rapor kontrolü zaten çalışıyor.' };
   raporMesgul = true;
+  const tc = typeof istek === 'string' ? istek : istek.tc;
+  const ilaclar = (istek && istek.ilaclar) || [];
   const durum = m => { try { e.sender.send('rapor:durum', m); } catch {} };
   const a = ayarlariOku();
   const liste = `(${P.pageRapor.toString()})('liste')`;
   const detay = `(${P.pageRapor.toString()})('detay')`;
+  const basla = Date.now();
   try {
     // 1) Sağ üstteki "Geri Dön" butonu
     durum('Medula: "Geri Dön" butonuna basılıyor...');
-    const geri = await herSayfada(`(${P.pageButon.toString()})(['GERIDON','GERI'])`, r => r.ok);
-    if (geri) await bekle(1500);
+    const yukleme = gezintiBekle();
+    const geri = await herSayfada(GERI_KODU(), r => r.ok);
+    if (geri) await yukleme;
 
     // 2) T.C. alanını doldur ve "Rapor" butonuna bas
     durum('Medula: T.C. yazılıyor ve "Rapor" butonuna basılıyor...');
-    const dol = await bekleSonuc(`(${P.pageFill.toString()})(${JSON.stringify(tc)}, ${JSON.stringify({ tcSecici: a.tcSecici, buton: 'RAPOR', butonSecici: a.raporSecici })})`, r => r.ok, 12000);
+    const dolKodu = `(${P.pageFill.toString()})(${JSON.stringify(tc)}, ${JSON.stringify({ tcSecici: a.tcSecici, buton: 'RAPOR', butonSecici: a.raporSecici })})`;
+    const dol = await bekleSonuc(dolKodu, r => r.ok, 12000);
     if (!dol) return { ok: false, hata: geri ? 'Geri dönüldü ama "Reçete Sahibi T.C." alanı bulunamadı.' : '"Geri Dön" butonu ve "Reçete Sahibi T.C." alanı bulunamadı. Medula\'da T.C. ekranını açın.' };
     if (!dol.r.buton) return { ok: false, hata: '"Rapor" butonu bulunamadı.' };
 
@@ -332,39 +353,55 @@ ipcMain.handle('rapor:kontrol', async (e, tc) => {
     const satirlar = l.r.satirlar;
     if (l.r.etkenSutunu) return { ok: true, raporlar: satirlar };
 
-    // 4) Raporları tek tek aç
-    const raporlar = [];
-    const enFazla = Math.min(satirlar.length, 20);
-    let onceki = null;
-    for (let i = 0; i < enFazla; i++) {
-      const s0 = satirlar[i];
-      durum(`Medula: rapor ${i + 1}/${enFazla} açılıyor${s0.takip ? ' (' + s0.takip + ')' : ''}...`);
+    // 4) Hangi raporlar açılacak: önce süresi devam edenler (en geç biten önce), sonra gerekirse bitmişler
+    const bugun = R.today();
+    const bit = s0 => R.parseDate(s0.bitis);
+    const aktif = satirlar.filter(s0 => !bit(s0) || bit(s0) >= bugun).sort((x, y) => (bit(y) || 9e15) - (bit(x) || 9e15));
+    const bitmis = satirlar.filter(s0 => bit(s0) && bit(s0) < bugun).sort((x, y) => bit(y) - bit(x));
+    // Aranan: etken maddesi bilinen raporlu ilaçlar
+    const aranan = ilaclar.filter(d => d.raporlu && d.etken).map(d => ({ ad: d.ad, parcalar: R.etkenParcalari(d.etken), bulundu: false }));
+    const hepsiBulundu = () => aranan.length > 0 && aranan.every(x => x.bulundu);
+    const okunan = new Map(); // satır no -> rapor
+    let onceki = null, acilan = 0;
+    const sira = aktif.concat(bitmis).slice(0, 20);
+    for (let n = 0; n < sira.length; n++) {
+      const s0 = sira[n];
+      if (hepsiBulundu()) break;
+      if (bitmis.includes(s0) && aranan.length === 0) break; // raporlu ilaç yoksa bitmiş raporlara gerek yok
+      if (bitmis.includes(s0) && aranan.every(x => x.bulundu)) break;
+      acilan++;
+      durum(`Medula: rapor ${acilan} açılıyor${s0.takip ? ' (' + s0.takip + ')' : ''}...`);
+      // Liste ekranında değilsek listeye dön
+      if (!await herSayfada(liste, r => r.tablo)) {
+        const y = gezintiBekle();
+        const g = await herSayfada(GERI_KODU(), r => r.ok);
+        if (!g && medula.webContents.navigationHistory.canGoBack()) medula.webContents.navigationHistory.goBack();
+        await y;
+        if (!await bekleSonuc(liste, r => r.tablo, 12000)) { durum('Rapor listesine dönülemedi.'); break; }
+      }
       const eskiPopup = new Set(popups);
-      const ac = await herSayfada(`(${P.pageRapor.toString()})('ac', ${i})`, r => r.ok);
-      if (!ac) { raporlar.push({ ...s0, okunamadi: true }); continue; }
-      const basla = Date.now();
-      const d = await bekleSonuc(detay, r => r.var && (r.imza !== onceki || Date.now() - basla > 6000), 15000);
-      if (!d) { raporlar.push({ ...s0, okunamadi: true }); }
+      const y = gezintiBekle(800);
+      const ac = await herSayfada(`(${P.pageRapor.toString()})('ac', ${s0.i})`, r => r.ok);
+      if (!ac) { okunan.set(s0.i, { ...s0, okunamadi: true }); continue; }
+      await y;
+      const t0 = Date.now();
+      const d = await bekleSonuc(detay, r => r.var && (r.imza !== onceki || Date.now() - t0 > 5000), 15000);
+      let rapor;
+      if (!d) rapor = { ...s0, okunamadi: true };
       else {
         onceki = d.r.imza;
-        raporlar.push({
-          takip: d.r.takip || s0.takip, no: d.r.no || s0.no, baslangic: d.r.baslangic || s0.baslangic,
-          bitis: d.r.bitis || s0.bitis, etkenler: d.r.etkenler, metin: d.r.metin
-        });
+        rapor = { takip: d.r.takip || s0.takip, no: d.r.no || s0.no, baslangic: d.r.baslangic || s0.baslangic,
+          bitis: d.r.bitis || s0.bitis, etkenler: d.r.etkenler, metin: d.r.metin };
+        const kel = R.raporKelimeleri(rapor);
+        for (const x of aranan) if (!x.bulundu && R.raporIceriyor(rapor, x.parcalar, kel)) x.bulundu = true;
       }
-      if (i === enFazla - 1) break;
-      // Listeye dön: açılan pencereyi kapat, gerekirse "Geri Dön"
+      okunan.set(s0.i, rapor);
+      // Açılan pencereyi kapat
       for (const w of [...popups]) if (!eskiPopup.has(w) && !w.isDestroyed()) { try { BrowserWindow.fromWebContents(w).close(); } catch {} }
-      await bekle(400);
-      if (await herSayfada(liste, r => r.tablo)) continue;
-      const g = await herSayfada(`(${P.pageButon.toString()})(['GERIDON','GERI'])`, r => r.ok);
-      if (!g && medula.webContents.navigationHistory.canGoBack()) medula.webContents.navigationHistory.goBack();
-      if (!await bekleSonuc(liste, r => r.tablo, 12000)) {
-        durum('Rapor listesine dönülemedi.');
-        break;
-      }
     }
-    return { ok: true, raporlar };
+    // Açılmayan raporlar da (bitiş tarihi ile) listede görünsün
+    const raporlar = satirlar.map(s0 => okunan.get(s0.i) || { ...s0, atlandi: true });
+    return { ok: true, raporlar, sure: Math.round((Date.now() - basla) / 1000) };
   } catch (err) {
     return { ok: false, hata: 'Rapor kontrolü sırasında hata: ' + (err && err.message || err) };
   } finally {
