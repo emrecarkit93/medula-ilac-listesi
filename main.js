@@ -128,6 +128,7 @@ function pencereAc() {
   win = new BrowserWindow({
     width: 1500, height: 950, minWidth: 1000, minHeight: 600,
     title: 'Medula İlaç Listesi',
+    icon: path.join(__dirname, 'ui', 'simge.png'),
     autoHideMenuBar: true,
     backgroundColor: '#f4f6f8',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
