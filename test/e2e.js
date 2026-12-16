@@ -161,6 +161,20 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(1000);
   await win.waitForFunction(() => !document.getElementById('listele').disabled, null, { timeout: 40000 });
   console.log('RAPOR SONRASI LİSTE:', await win.textContent('#durum'), '| satır:', (await win.$$('#girenler tr')).length);
+  // 4c) Başka hastanın kayıtlı reçetesi açıkken yeni hasta: T.C. alanı değiştirilmez, önce "Yeni Reçete" açılır
+  let soru = '';
+  win.on('dialog', d => { soru = d.message(); d.accept(); });
+  for (const [ad, adres] of [['SONLANDIRILMIŞ', 'recete.html'], ['KAYDEDİLMEMİŞ', 'recete.html?acik=1']]) {
+    await medulaJs(`window.name === 'icerik' ? (location = '${adres}', 1) : null`);
+    await win.waitForTimeout(1500);
+    soru = '';
+    await win.fill('#tc', '10000000146');
+    await win.click('#listele');
+    await win.waitForTimeout(1000);
+    await win.waitForFunction(() => !document.getElementById('listele').disabled, null, { timeout: 40000 });
+    const yer = await medulaJs(`window.name === 'icerik' ? [location.pathname.split('/').pop() + location.search, (document.getElementById('hata') || {}).textContent || ''] : null`);
+    console.log(`REÇETE (${ad}):`, await win.textContent('#durum'), '| soru:', JSON.stringify(soru.split('\n')[0]), '| medula:', JSON.stringify(yer));
+  }
   console.log('YENİ LİSTEDE SANELOC ETKEN:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => /SANELOC/.test(t.innerText)).map(t => (t.querySelector('.etken') || {}).textContent))));
   await win.click('[data-sekme=ayarlar]');
   console.log('AYARLARDA KAYIT:', JSON.stringify(await win.$$eval('#elleEtkenListe li', ls => ls.map(l => l.innerText.replace(/\s+/g, ' ')))));

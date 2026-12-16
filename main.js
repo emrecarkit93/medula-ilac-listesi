@@ -78,13 +78,16 @@ async function yenidenGirisKontrol(wc) {
   if (!uyari || Date.now() - sonKurtarma < 20000) return;
   sonKurtarma = Date.now();
   const bildir = m => { if (win && !win.isDestroyed()) win.webContents.send('medula:bilgi', m); };
-  const menu = await herSayfada(`(${P.pageButon.toString()})(['RECETEGIRIS'])`, r => r.ok);
+  const menu = await herSayfada(`(${P.pageButon.toString()})(['YENIRECETE'])`, r => r.ok) ||
+    await herSayfada(`(${P.pageButon.toString()})(['RECETEGIRIS'])`, r => r.ok);
   if (!menu) { bildir('Medula "Reçete Giriş ekranına yeniden giriş yapınız" dedi. Soldaki menüden "Reçete Giriş" ekranını açın.'); return; }
   if (!sonTc) { bildir('Medula "yeniden giriş" istedi. Program "Reçete Giriş" ekranını yeniden açtı.'); return; }
-  const kod = `(${P.pageFill.toString()})(${JSON.stringify(sonTc)}, { tikla: false })`;
+  // Listeleme yeni başladıysa (son 20 sn) "İlaç" butonuna da basılır, yoksa yalnız T.C. yazılır
+  const tikla = Date.now() - sonDoldurma < 20000;
+  const kod = `(${P.pageFill.toString()})(${JSON.stringify(sonTc)}, { tikla: ${tikla} })`;
   await bekle(800);
   const x = await bekleSonuc(kod, r => r.ok, 10000, 400);
-  bildir(x ? 'Medula "yeniden giriş" istedi. Program "Reçete Giriş" ekranını yeniden açtı ve T.C. numarasını yazdı.'
+  bildir(x ? (tikla ? 'Medula "yeniden giriş" istedi. Program yeni reçete ekranını açtı, T.C. numarasını yazdı ve "İlaç" butonuna bastı.' : 'Medula "yeniden giriş" istedi. Program yeni reçete ekranını açtı ve T.C. numarasını yazdı.')
     : 'Medula "yeniden giriş" istedi. Program "Reçete Giriş" ekranını yeniden açtı.');
 }
 
@@ -269,20 +272,41 @@ async function tumCercevelerde(wc, code, sure = 3000) {
   }));
 }
 
-ipcMain.handle('medula:doldur', async (_e, tc) => {
-  sonTc = tc;
+// T.C. alanını doldurur ve butona basar (İlaç veya Rapor).
+// - T.C. alanı yoksa "Geri Dön" butonuna basar (en çok 3 kez).
+// - Alanda başka hastanın kayıtlı reçetesi varsa alanı değiştirmez, önce "Yeni Reçete" açar.
+//   Reçete sonlandırılmamışsa önce kullanıcıya sorulur (secenek.yeniRecete).
+async function tcDoldur(tc, secenek = {}) {
   const a = ayarlariOku();
-  const code = `(${P.pageFill.toString()})(${JSON.stringify(tc)}, ${JSON.stringify({ tcSecici: a.tcSecici, ilacSecici: a.ilacSecici })})`;
-  const ilk = await herSayfada(code, r => r.ok);
-  if (ilk) return ilk.r;
-  // T.C. alanı yoksa (ör. ilaç veya rapor ekranı açık) "Geri Dön" butonuna bas (en çok 3 kez)
-  for (let k = 0; k < 3; k++) {
+  const cfg = { tcSecici: a.tcSecici, ilacSecici: a.ilacSecici, buton: secenek.buton, butonSecici: secenek.butonSecici };
+  const kod = korumali => `(${P.pageFill.toString()})(${JSON.stringify(tc)}, ${JSON.stringify({ ...cfg, korumali })})`;
+  const kabul = r => r.ok || r.mevcutRecete;
+  let x = await herSayfada(kod(true), kabul);
+  for (let k = 0; !x && k < 3; k++) {
+    const y = gezintiBekle();
     const geri = await herSayfada(GERI_KODU(), r => r.ok);
     if (!geri) return { ok: false };
-    const x = await bekleSonuc(code, r => r.ok, 6000);
-    if (x) return x.r;
+    await y;
+    x = await bekleSonuc(kod(true), kabul, 6000);
   }
-  return { ok: false };
+  if (!x) return { ok: false };
+  if (x.r.ok) return x.r;
+  // Başka hastanın reçetesi açık
+  const r = x.r;
+  if (!r.yeniButon) return { ok: false, mevcutRecete: true, yeniButonYok: true, eskiTc: r.eskiTc };
+  if (!r.sonlandi && !secenek.yeniRecete) return { ok: false, mevcutRecete: true, soru: true, eskiTc: r.eskiTc };
+  const y = gezintiBekle();
+  const b = await herSayfada(`(${P.pageButon.toString()})(['YENIRECETE'])`, q => q.ok);
+  if (!b) return { ok: false, mevcutRecete: true, yeniButonYok: true, eskiTc: r.eskiTc };
+  await y;
+  const z = await bekleSonuc(kod(false), q => q.ok, 12000, 400);
+  return z ? { ...z.r, yeniRecete: true } : { ok: false, yeniReceteAcildi: true };
+}
+let sonDoldurma = 0;
+ipcMain.handle('medula:doldur', async (_e, tc, secenek) => {
+  sonTc = tc;
+  sonDoldurma = Date.now();
+  return tcDoldur(tc, secenek || {});
 });
 
 ipcMain.handle('medula:oku', async () => {
@@ -374,10 +398,10 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
 
     // 2) T.C. alanını doldur ve "Rapor" butonuna bas
     durum('Medula: T.C. yazılıyor ve "Rapor" butonuna basılıyor...');
-    const dolKodu = `(${P.pageFill.toString()})(${JSON.stringify(tc)}, ${JSON.stringify({ tcSecici: a.tcSecici, buton: 'RAPOR', butonSecici: a.raporSecici })})`;
-    const dol = await bekleSonuc(dolKodu, r => r.ok, 12000);
-    if (!dol) return { ok: false, hata: geri ? 'Geri dönüldü ama "Reçete Sahibi T.C." alanı bulunamadı.' : '"Geri Dön" butonu ve "Reçete Sahibi T.C." alanı bulunamadı. Medula\'da T.C. ekranını açın.' };
-    if (!dol.r.buton) return { ok: false, hata: '"Rapor" butonu bulunamadı.' };
+    const dol = await tcDoldur(tc, { buton: 'RAPOR', butonSecici: a.raporSecici });
+    if (dol.mevcutRecete) return { ok: false, hata: `Medula'da başka bir hastanın (T.C. ${dol.eskiTc}) reçetesi açık. Önce bu hastanın listesini yeniden yapın.` };
+    if (!dol.ok) return { ok: false, hata: geri ? 'Geri dönüldü ama "Reçete Sahibi T.C." alanı bulunamadı.' : '"Geri Dön" butonu ve "Reçete Sahibi T.C." alanı bulunamadı. Medula\'da T.C. ekranını açın.' };
+    if (!dol.buton) return { ok: false, hata: '"Rapor" butonu bulunamadı.' };
 
     // 3) Rapor listesi
     durum('Medula: rapor listesi bekleniyor...');

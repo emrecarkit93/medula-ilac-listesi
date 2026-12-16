@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Reçete İşlem (deneme)</title></head>
+<body style="font-family:Arial;font-size:13px">
+<p id="hata" style="color:red"></p>
+<input type="button" value="Geri Dön"> <input type="button" value="Ana Sayfa">
+<input type="button" value="İlaç" onclick="ilac()"> <input type="button" value="Rapor">
+<table>
+<tr><td>Reçete No:</td><td><b>3SKLKE3</b></td><td>Karekod Durumu:</td><td id="durum">Reçete Sonlandırıldı</td></tr>
+<tr><td>Reçete Sahibi T.C. (*)</td><td><input type="text" id="tc" value="19541782412"></td>
+    <td>Teslim Alan T.C. (*)</td><td><input type="text" value="19541782412"></td></tr>
+<tr><td>Tesis Kodu (*)</td><td><input type="text" value="11640007"></td></tr>
+</table>
+<table border="1"><tr><th>Barkod</th><th>Adet / Periyot / Doz</th><th>Adı</th><th>Verilebileceği</th></tr>
+<tr><td><input type="text" value="8699717010109"></td><td><input value="1"> / <input value="1"></td><td>PAROL 500 MG.20 TB.</td><td>26/12/2026</td></tr></table>
+<input type="button" value="Yeni Reçete" onclick="location='form.html'">
+<script>
+if (new URLSearchParams(location.search).get('acik')) document.getElementById('durum').textContent = 'Reçete Kaydedilmedi';
+function ilac() {
+  if (document.getElementById('tc').value !== '19541782412') document.getElementById('hata').textContent = 'Reçete Giriş ekranına yeniden giriş yapınız.';
+  else location = 'form.html?islem=ilac&tc=19541782412';
+}
+</script></body></html>

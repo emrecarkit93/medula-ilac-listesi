@@ -5,7 +5,7 @@ contextBridge.exposeInMainWorld('api', {
   ayarlarOku: () => ipcRenderer.invoke('ayarlar:oku'),
   ayarlarYaz: a => ipcRenderer.invoke('ayarlar:yaz', a),
   ayarlarVarsayilan: () => ipcRenderer.invoke('ayarlar:varsayilan'),
-  doldur: tc => ipcRenderer.invoke('medula:doldur', tc),
+  doldur: (tc, secenek) => ipcRenderer.invoke('medula:doldur', tc, secenek),
   oku: () => ipcRenderer.invoke('medula:oku'),
   adres: () => ipcRenderer.invoke('nav:adres'),
   nav: (cmd, url) => ipcRenderer.invoke('nav', cmd, url),
