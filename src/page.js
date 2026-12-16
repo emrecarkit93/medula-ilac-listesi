@@ -317,18 +317,42 @@
     const yazi = el => (el.tagName === 'INPUT' ? el.value : el.textContent) || el.title || '';
     const MENU = /^RECETELISTESI(GUNLUK)?$/;
     // Menüdeki "Reçete Listesi" öğeleri (en içteki öğe, sayfadaki sırayla)
-    const menuler = () => [...document.querySelectorAll('a,td,th,div,span,li,font,b,label,input[type=button],input[type=submit]')]
+    const menuler = () => [...document.querySelectorAll('a,td,th,div,span,li,font,b,label,button,input[type=image],input[type=button],input[type=submit]')]
       .filter(el => MENU.test(harf(yazi(el))) && visible(el))
       .filter(el => ![...el.children].some(c => MENU.test(harf(yazi(c)))));
+    // Menü öğesinin basılacak butonu. Medula'da her öğe bir resim butonudur (input type=image,
+    // onclick="hX_6.runEvent"), yanındaki yazı (span) tıklamaya cevap vermez. "_MOUSE" ile biten
+    // ikinci resim yalnız fare üstündeyken görünür: önce asıl buton seçilir.
+    const dugme = m => {
+      const asil = l => l.find(x => !/MOUSE/i.test(x.id || '')) || l[0];
+      if (m.matches('input,button')) {
+        if (!/MOUSE/i.test(m.id || '')) return m;
+      } else if (m.matches('a[href],a[onclick],[onclick]')) return m;
+      let p = m;
+      for (let k = 0; k < 4 && p.parentElement; k++) {
+        p = p.parentElement;
+        const l = [...p.querySelectorAll('input[type=image],input[type=submit],input[type=button],button,a[href],a[onclick],[onclick]')]
+          .filter(x => MENU.test(harf(yazi(x) || x.alt || '')) || !harf(yazi(x) || x.alt || ''));
+        if (l.length) return asil(l);
+        if (p.matches('a[href],a[onclick],[onclick]')) return p;
+      }
+      return m.closest(tiklanir) || m;
+    };
     const govde = () => buyuk(document.body ? document.body.innerText : '');
     // Reçete listesi tablosunun başlık hücresi (ör. "Reçete No", "Reçete Tarihi", "E-Reçete No")
-    const BASLIK = /^E?RECETE(NO|NUMARASI|TARIHI?|TAR|SIRANO|TURU)$|^TAKIPNO$/;
+    const BASLIK = /^E?RECETE(NO|NUMARASI|TARIHI?|TAR|SIRANO|TURU|ID)$|^(E|SGK)?TAKIPNO$|^RECETESAHIBI/;
+    const BASLIK2 = /^(TC|TCNO|TCKIMLIKNO|TCKIMLIKNUMARASI|HASTAADI|HASTAADISOYADI|HASTA|ADISOYADI|ADSOYAD|ADSOYADI|TUTAR|TOPLAMTUTAR|FATURATURU|DOKTOR|DOKTORADI|DOKTORADISOYADI|TESIS|TESISADI|TARIH|ISLEMTARIHI|SIRA|SIRANO|DURUM|DURUMU)$/;
+    const baslikSatiri = r => {
+      if (r.cells.length < 3) return false;
+      const h = [...r.cells].map(c => harf(c.innerText));
+      return h.some(x => BASLIK.test(x)) || h.filter(x => BASLIK2.test(x)).length >= 3;
+    };
     const listeTablosu = () => {
       for (const table of document.querySelectorAll('table')) {
         if (!visible(table)) continue;
         if ([...table.querySelectorAll('a,td')].some(el => MENU.test(harf(el.textContent)))) continue;
         const rows = [...table.rows];
-        const bi = rows.slice(0, 4).findIndex(r => r.cells.length >= 3 && [...r.cells].some(c => BASLIK.test(harf(c.innerText))));
+        const bi = rows.slice(0, 4).findIndex(baslikSatiri);
         if (bi < 0) continue;
         const veri = rows.slice(bi + 1).filter(r => r.cells.length >= 3 && visible(r) && harf(r.innerText).length + (r.innerText.match(/\d/g) || []).length > 3 && !r.querySelector('th'));
         return { table, veri };
@@ -337,13 +361,21 @@
     };
 
     if (adim === 'menu') {
-      const liste = menuler();
-      const adiGunluk = liste.find(el => /GUNLUK/.test(harf(yazi(el) + ' ' + (el.title || ''))));
-      const m = sira < 0 ? (adiGunluk || liste[liste.length - 1]) : liste[sira || 0];
-      if (!m) return { ok: false };
-      const hedef = m.matches(tiklanir) ? m : (m.querySelector(tiklanir) || m.closest(tiklanir) || m);
+      // Her menü öğesi bir kez sayılır (yazı ve resim butonu aynı öğedir)
+      const ogeler = [];
+      for (const el of menuler()) {
+        const d = dugme(el);
+        const var_ = ogeler.find(o => o.d === d);
+        if (var_) { var_.ad += ' ' + harf(yazi(el) + ' ' + (el.title || '')); continue; }
+        ogeler.push({ d, ad: harf(yazi(el) + ' ' + (el.title || '')) });
+      }
+      // Alttaki öğe "Reçete Listesi (Günlük)" adını taşır: önce bu ad aranır, yoksa en alttaki seçilir
+      const gunluk = ogeler.find(o => /GUNLUK/.test(o.ad));
+      const o = sira < 0 ? (gunluk || ogeler[ogeler.length - 1]) : ogeler[sira || 0];
+      if (!o) return { ok: false };
+      const hedef = o.d;
       bas(hedef);
-      return { ok: true, adet: liste.length, etiket: hedef.tagName + (hedef.getAttribute('href') ? ' href' : '') + (hedef.getAttribute('onclick') ? ' onclick' : '') };
+      return { ok: true, adet: ogeler.length, etiket: hedef.tagName + (hedef.type ? ':' + hedef.type : '') + (hedef.id ? ' #' + hedef.id : '') + (hedef.getAttribute('onclick') ? ' onclick' : '') };
     }
     if (adim === 'sec') {
       const lt = listeTablosu();
@@ -381,7 +413,7 @@
         satir: t.rows.length,
         // Başlık satırı olduğu gibi, öteki satırlarda kelimeler gizlenir (hasta adı görünmez)
         ilk: [...t.rows].slice(0, 3).map(r => {
-          const baslik = r.querySelector('th') || [...r.cells].some(c => BASLIK.test(harf(c.innerText)));
+          const baslik = r.querySelector('th') || baslikSatiri(r);
           return [...r.cells].slice(0, 10).map(c => {
             const x = gizle(c.innerText).slice(0, 25);
             return baslik ? x : x.replace(/[A-Za-zÇĞİÖŞÜçğıöşü]{2,}/g, w => w[0] + '*');

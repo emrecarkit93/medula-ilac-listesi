@@ -62,13 +62,51 @@ def simge():
     return zemin
 
 
+def ico_yaz(kaynak, yol, boyutlar=(16, 20, 24, 32, 40, 48, 64, 96, 128, 256)):
+    """Windows simge dosyası: 256 piksel PNG, daha küçükler 32 bit BMP (Windows Gezgini her görünümde okur)."""
+    import io
+    import struct
+    parcalar = []
+    for b in boyutlar:
+        im = kaynak.resize((b, b), Image.LANCZOS).convert('RGBA')
+        if b >= 256:
+            tampon = io.BytesIO()
+            im.save(tampon, 'PNG')
+            parcalar.append((b, tampon.getvalue()))
+            continue
+        px = im.load()
+        renk = bytearray()
+        for y in range(b - 1, -1, -1):  # BMP satırları alttan üste
+            for x in range(b):
+                r, g, bl, a = px[x, y]
+                renk += bytes((bl, g, r, a))
+        satir = ((b + 31) // 32) * 4
+        maske = bytearray()
+        for y in range(b - 1, -1, -1):
+            bitler = bytearray(satir)
+            for x in range(b):
+                if px[x, y][3] == 0:
+                    bitler[x // 8] |= 0x80 >> (x % 8)
+            maske += bitler
+        bas = struct.pack('<IiiHHIIiiII', 40, b, b * 2, 1, 32, 0, len(renk) + len(maske), 0, 0, 0, 0)
+        parcalar.append((b, bas + bytes(renk) + bytes(maske)))
+    cikti = struct.pack('<HHH', 0, 1, len(parcalar))
+    yer = 6 + 16 * len(parcalar)
+    for b, veri in parcalar:
+        cikti += struct.pack('<BBBBHHII', b % 256, b % 256, 0, 0, 1, 32, len(veri), yer)
+        yer += len(veri)
+    for _, veri in parcalar:
+        cikti += veri
+    with open(yol, 'wb') as f:
+        f.write(cikti)
+
+
 def main():
     s = simge()
     os.makedirs(os.path.join(kok, 'build'), exist_ok=True)
     s.resize((512, 512), Image.LANCZOS).save(os.path.join(kok, 'build', 'icon.png'))
     s.resize((256, 256), Image.LANCZOS).save(os.path.join(kok, 'ui', 'simge.png'))
-    s.resize((256, 256), Image.LANCZOS).save(os.path.join(kok, 'build', 'icon.ico'),
-                                              sizes=[(16, 16), (24, 24), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+    ico_yaz(s, os.path.join(kok, 'build', 'icon.ico'))
     print('tamam')
 
 

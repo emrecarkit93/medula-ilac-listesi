@@ -8,6 +8,9 @@ const R = require('./src/rules');
 const P = require('./src/page');
 const H = require('./src/rehber');
 
+// Windows görev çubuğu programı bu kimlikle tanır ve exe simgesini gösterir
+if (process.platform === 'win32') app.setAppUserModelId('tr.eczane.medulailaclistesi');
+
 const PANEL_W = 480;
 const BAR_H = 46;
 

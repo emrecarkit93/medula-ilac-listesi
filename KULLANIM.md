@@ -8,6 +8,14 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 2. Dosyayı çift tıklayın. Kurulum gerekmez.
 3. Windows "Bilinmeyen yayımcı" uyarısı gösterebilir. "Ek bilgi" ve sonra "Yine de çalıştır" seçin. Program imzalı olmadığı için bu uyarı çıkar.
 
+Programın simgesi kırmızı beyaz bir ilaç kapsülüdür. Yeni sürümü eski dosyanın üzerine kaydederseniz Windows eski simgeyi göstermeye devam edebilir. Windows simgeleri bir önbellekte saklar. Simgeyi yenilemek için:
+
+1. <kbd>Windows</kbd> + <kbd>R</kbd> tuşlarına basın.
+2. `ie4uinit.exe -show` yazın ve <kbd>Enter</kbd> tuşuna basın.
+3. Simge değişmezse bilgisayarı yeniden başlatın.
+
+Görev çubuğuna eski sürümü sabitlediyseniz sabitlemeyi kaldırın. Sonra yeni sürümü açın ve yeniden sabitleyin.
+
 ## Ekran
 
 - **Sol taraf:** Medula sayfası. Medula'ya her zamanki gibi giriş yapın.
