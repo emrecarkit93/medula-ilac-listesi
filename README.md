@@ -72,6 +72,8 @@ Program zaman kazanmak için raporları bu sırayla açar:
 - Önce süresi devam eden raporları açar. En geç biten raporu önce açar.
 - Listedeki bütün raporlu ilaçlar bulununca durur. Kalan raporları açmaz.
 - Süresi dolmuş raporları yalnız bulunamayan raporlu ilaç varsa açar.
+- Etken maddesi bilinmeyen raporlu ilaç varsa bütün raporları açar.
+- Aynı rapor listede birden çok satırda olsa da bir kez açılır.
 
 Açılmayan raporlar sonucun altında bitiş tarihi ile yazar.
 
@@ -83,6 +85,16 @@ Sonuç, butonun altında ve ilaç tablosunda ilacın altında görünür:
 - **Bitiş tarihi okunamadı:** kırmızı not çıkar. Raporun bitiş tarihini Medula'da kontrol edin.
 - **Raporlu ilacın etken maddesi raporlarda yok:** kırmızı not çıkar.
 - **Raporsuz ilaç raporda yok:** yalnız bilgi olarak yazar.
+
+### Etken madde bilinmiyor
+
+İlacın barkodu ilaç veritabanında yoksa program "Etken madde bilinmiyor, raporu elle kontrol edin." yazar. Bu notun altında bir kutu açılır.
+
+1. Raporda aranacak bilgiyi kutuya yazın: etken madde adı (ör. `METOPROLOL`) veya rapordaki SGK kodu (ör. `SGKFDX`).
+2. "Kaydet" butonuna veya <kbd>Enter</kbd> tuşuna basın.
+3. Program açılan raporlarda bu bilgiyi hemen arar ve sonucu yazar.
+
+Program bu bilgiyi kaydeder. Bu ilaç sonraki listelerde de bu bilgi ile kontrol edilir. İlaç tablosunda etken maddenin yanında "(elle yazıldı)" yazar. Bilgiyi değiştirmek için Rapor Kontrol sonucundaki kutuya yeni bilgiyi yazın. Kayıtlı bilgileri Ayarlar > İlaç bilgileri bölümünde görebilir ve silebilirsiniz.
 
 Program etken madde yazım farklarını dikkate alır (ör. "clopidogrel" ve "KLOPİDOGREL"). Kombine ilaçlarda bütün etken maddeler raporda olmalı.
 

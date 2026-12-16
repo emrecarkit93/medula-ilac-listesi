@@ -146,6 +146,14 @@ const { _electron: electron } = require('playwright-core');
   console.log('RAPOR ÖZET:', await win.textContent('#raporOzet'));
   console.log('SATIR NOTLARI:', JSON.stringify(await win.$$eval('#girenler .rapor-not', e => e.map(x => x.textContent))));
   console.log('MEDULA ADRESİ:', (await medulaJs('location.pathname + location.search')));
+  // 4b) Etken maddesi bilinmeyen ilaç: kutuya yaz, kaydet
+  const kutuVar = await win.$$eval('#raporListe li', ls => ls.filter(l => l.querySelector('.etken-gir')).map(l => l.querySelector('b').textContent));
+  console.log('ETKEN KUTUSU OLAN İLAÇLAR:', JSON.stringify(kutuVar));
+  await win.fill('#raporListe .etken-gir input', 'SGKFDX');
+  await win.press('#raporListe .etken-gir input', 'Enter');
+  await win.waitForTimeout(500);
+  console.log('KAYIT SONRASI:', JSON.stringify(await win.$$eval('#raporListe li', ls => ls.filter(l => /SANELOC/.test(l.innerText)).map(l => l.innerText.replace(/\n/g, ' | ')))));
+  console.log('KAYIT SONRASI DURUM:', await win.textContent('#raporDurum'));
   if (process.env.EKRAN) await (await win.$('#raporSonuc')).screenshot({ path: process.env.EKRAN });
   // Rapor ekranındayken yeni liste: program önce "Geri Dön" ile T.C. ekranına dönmeli
   await win.fill('#tc', '10000000146');
@@ -153,6 +161,10 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(1000);
   await win.waitForFunction(() => !document.getElementById('listele').disabled, null, { timeout: 40000 });
   console.log('RAPOR SONRASI LİSTE:', await win.textContent('#durum'), '| satır:', (await win.$$('#girenler tr')).length);
+  console.log('YENİ LİSTEDE SANELOC ETKEN:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => /SANELOC/.test(t.innerText)).map(t => (t.querySelector('.etken') || {}).textContent))));
+  await win.click('[data-sekme=ayarlar]');
+  console.log('AYARLARDA KAYIT:', JSON.stringify(await win.$$eval('#elleEtkenListe li', ls => ls.map(l => l.innerText.replace(/\s+/g, ' ')))));
+  await win.click('[data-sekme=liste]');
 
   const png = await app.evaluate(async ({ webContents }) => {
     const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));

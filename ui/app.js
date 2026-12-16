@@ -15,8 +15,16 @@
     sonTani: null,
     kayitYolu: '',
     sonTc: '',
-    elle: []          // arama ile elle eklenen ilaçlar
+    elle: [],         // arama ile elle eklenen ilaçlar
+    elleEtken: {},    // kullanıcının yazdığı etken maddeler (barkod/ad -> etken)
+    raporMeta: null   // son rapor kontrolünde açılan raporlar
   };
+
+  // Elle yazılmış etken madde: önce barkoda, sonra ilaç adına göre
+  function elleEtkenBul(d) {
+    const k = st.elleEtken || {};
+    return (d.barkod && k['B' + String(d.barkod).replace(/^0+/, '')]) || k['N' + R.norm(d.ad)] || null;
+  }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function durum(msg, tur) { const el = $('durum'); el.textContent = msg || ''; el.className = 'durum ' + (tur || ''); }
@@ -184,9 +192,14 @@
       if (!d.atc) d.atc = b.atc;
       d.etken = R.etkenKisa(b.etken, d.atc);
     }
+    for (const d of drugs) {
+      const e = !d.malzeme && elleEtkenBul(d);
+      if (e) { d.etken = e.etken; d.etkenElle = true; }
+    }
     const res = R.evaluate(drugs, { settings: st.ayarlar, mode: mod() });
     st.sonuc = res;
     st.rapor = null;
+    st.raporMeta = null;
     $('raporSonuc').classList.add('gizli');
     st.girenler = res.included.concat(st.elle);
     st.girmeyenler = res.excluded;
@@ -217,7 +230,7 @@
       if (it.kategori !== 'diger') et.append(el('span', 'etiket', R.KATEGORI_ADI[it.kategori]));
       if (it.eklendi) et.append(el('span', 'etiket', 'Elle eklendi'));
       ad.append(et);
-      if (it.etken) ad.append(el('div', 'etken', it.etken + (it.atc ? ' · ' + it.atc : '')));
+      if (it.etken) ad.append(el('div', 'etken', it.etken + (it.atc ? ' · ' + it.atc : '') + (it.etkenElle ? ' (elle yazıldı)' : '')));
       it.uyarilar.forEach(u => ad.append(el('div', 'uyari-yazi', u)));
       const rk = st.rapor && st.rapor.find(x => x.ad === it.ad);
       if (rk && (rk.uyari || rk.durum === 'var')) ad.append(el('div', 'rapor-not ' + (rk.uyari ? 'uyari' : 'tamam'), rk.not));
@@ -338,6 +351,8 @@
     const d = { ad: x.ad, barkod: x.barkod, atc: x.atc || '', malzeme: x.malzeme || null, sgk: x.sgk, pasif: x.pasif };
     if (d.malzeme) d.etken = `${R.MALZEME[d.malzeme].ad} · ${R.MALZEME[d.malzeme].kod}`;
     else d.etken = R.etkenKisa(x.etken, x.atc);
+    const e = !d.malzeme && elleEtkenBul(d);
+    if (e) { d.etken = e.etken; d.etkenElle = true; }
     const it = R.elleIlac(d, { settings: st.ayarlar });
     // Varsayılan doz: Günde 1x1 (aşıda tek doz)
     if (it.kategori !== 'asi') { it.dozForm = { birim: 'Günde', doz: '1x1' }; dozGuncelle(it); }
@@ -411,46 +426,118 @@
   });
 
   // ---------- Rapor kontrolü ----------
+  const raporDurumu = (m, c) => { $('raporDurum').textContent = m; $('raporDurum').className = 'durum ' + (c || ''); };
   async function raporKontrol() {
     const tc = st.sonTc || (tcTemizle($('tc').value).length === 11 ? tcTemizle($('tc').value) : '');
     $('raporSonuc').classList.remove('gizli');
     $('raporListe').textContent = '';
     $('raporOzet').textContent = '';
-    const rd = (m, c) => { $('raporDurum').textContent = m; $('raporDurum').className = 'durum ' + (c || ''); };
-    if (!tc) { rd('Önce hastanın T.C. numarası ile listeyi yapın.', 'hata'); return; }
-    if (!st.girenler || !st.girenler.length) { rd('Listede ilaç yok.', 'uyari'); return; }
+    if (!tc) { raporDurumu('Önce hastanın T.C. numarası ile listeyi yapın.', 'hata'); return; }
+    if (!st.girenler || !st.girenler.length) { raporDurumu('Listede ilaç yok.', 'uyari'); return; }
     $('raporKontrol').disabled = true;
-    rd('Rapor kontrolü başladı...');
+    raporDurumu('Rapor kontrolü başladı...');
     try {
       const r = await api.raporKontrol({ tc, ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, raporlu: x.raporlu, malzeme: x.malzeme })) });
-      if (!r.ok) { rd(r.hata, 'hata'); return; }
-      const acilan = r.raporlar.filter(x => !x.atlandi);
-      const sonuc = R.raporKontrol(st.girenler, acilan, { today: st.sonuc.today, ay: 3 });
-      st.rapor = sonuc;
-      const okunamayan = r.raporlar.filter(x => x.okunamadi).length;
-      const atlanan = r.raporlar.filter(x => x.atlandi);
-      const uyariSay = sonuc.filter(x => x.uyari).length;
-      rd(r.bilgi || (uyariSay ? `${uyariSay} ilaç için dikkat notu var.` : 'Rapor kontrolü tamam. Raporu biten veya 3 aydan kısa sürede bitecek ilaç yok.'), uyariSay ? 'uyari' : 'tamam');
-      for (const x of sonuc) {
-        const li = el('li', x.uyari ? 'uyari' : (x.durum === 'var' ? 'tamam' : 'soluk'));
-        li.append(el('b', null, x.ad));
-        li.append(el('div', null, x.not));
-        $('raporListe').append(li);
+      if (!r.ok) { raporDurumu(r.hata, 'hata'); return; }
+      const acilan = r.raporlar.filter(x => !x.atlandi && !x.ayni);
+      const atlanan = [];
+      for (const x of r.raporlar.filter(x => x.atlandi)) {
+        const k = x.takip || x.no;
+        if (!k || !atlanan.some(y => (y.takip || y.no) === k)) atlanan.push(x);
       }
-      const ad = x => (x.takip || x.no || 'Rapor') + (x.bitis ? ' (bitiş ' + x.bitis + ')' : '');
-      $('raporOzet').textContent = `${acilan.length - okunamayan} rapor okundu` +
-        (okunamayan ? `, ${okunamayan} rapor açılamadı` : '') +
-        (r.sure != null ? ` (${r.sure} sn)` : '') + '. ' +
-        acilan.filter(x => !x.okunamadi).map(ad).join(', ') +
-        (atlanan.length ? `. Gerek olmadığı için açılmayan raporlar: ${atlanan.map(ad).join(', ')}.` : '');
+      st.raporMeta = { bilgi: r.bilgi, sure: r.sure, acilan, atlanan };
+      raporSonucGoster();
       ciz();
     } finally {
       $('raporKontrol').disabled = false;
     }
   }
+
+  // Rapor kontrol sonucunu gösterir. Etken maddesi bilinmeyen ilacın yanında giriş kutusu açılır.
+  function raporSonucGoster() {
+    const m = st.raporMeta;
+    if (!m) return;
+    const sonuc = R.raporKontrol(st.girenler, m.acilan, { today: st.sonuc.today, ay: 3 });
+    st.rapor = sonuc;
+    const okunamayan = m.acilan.filter(x => x.okunamadi).length;
+    const uyariSay = sonuc.filter(x => x.uyari).length;
+    raporDurumu(m.bilgi || (uyariSay ? `${uyariSay} ilaç için dikkat notu var.` : 'Rapor kontrolü tamam. Raporu biten veya 3 aydan kısa sürede bitecek ilaç yok.'), uyariSay ? 'uyari' : 'tamam');
+    $('raporListe').textContent = '';
+    sonuc.forEach((x, i) => {
+      const it = st.girenler[i];
+      const li = el('li', x.uyari ? 'uyari' : (x.durum === 'var' ? 'tamam' : 'soluk'));
+      li.append(el('b', null, x.ad));
+      let not = x.not;
+      if (it && it.etkenElle && x.durum === 'yok' && x.raporlu && m.atlanan.length) not += ' Bazı raporlar açılmadı. "Rapor Kontrol" butonuna yeniden basın.';
+      li.append(el('div', null, not));
+      if (it && !it.malzeme && (x.durum === 'bilinmiyor' || it.etkenElle)) li.append(etkenFormu(it, x.durum === 'bilinmiyor'));
+      $('raporListe').append(li);
+    });
+    const ad = x => (x.takip || x.no || 'Rapor') + (x.bitis ? ' (bitiş ' + x.bitis + ')' : '');
+    $('raporOzet').textContent = `${m.acilan.length - okunamayan} rapor okundu` +
+      (okunamayan ? `, ${okunamayan} rapor açılamadı` : '') +
+      (m.sure != null ? ` (${m.sure} sn)` : '') + '. ' +
+      m.acilan.filter(x => !x.okunamadi).map(ad).join(', ') +
+      (m.atlanan.length ? `. Gerek olmadığı için açılmayan raporlar: ${m.atlanan.map(ad).join(', ')}.` : '');
+  }
+
+  // Raporda aranacak etken maddeyi (veya SGK kodunu) kullanıcı yazar; program kaydeder.
+  function etkenFormu(it, bilinmiyor) {
+    const kap = el('div', 'etken-gir');
+    kap.append(el('label', null, bilinmiyor ? 'Raporda aranacak etken madde veya SGK kodu:' : 'Elle yazılan etken madde (değiştirebilirsiniz):'));
+    const satir = el('div', 'etken-gir-satir');
+    const inp = el('input');
+    inp.placeholder = 'ör. METOPROLOL veya SGKFDX';
+    inp.value = it.etkenElle ? it.etken : '';
+    inp.spellcheck = false;
+    const b = el('button', 'ana-buton', 'Kaydet');
+    b.type = 'button';
+    const kaydet = async () => {
+      const v = inp.value.trim();
+      if (!v) { inp.focus(); return; }
+      st.elleEtken = await api.etkenKaydet({ barkod: it.barkod, ad: it.ad, etken: v });
+      for (const x of st.girenler.concat(st.girmeyenler)) {
+        if (!x.malzeme && elleEtkenBul(x)) { x.etken = elleEtkenBul(x).etken; x.etkenElle = true; }
+      }
+      raporSonucGoster();
+      ciz();
+      elleEtkenListesi();
+    };
+    b.onclick = kaydet;
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') kaydet(); });
+    satir.append(inp, b);
+    kap.append(satir);
+    return kap;
+  }
+
+  // Ayarlar: kayıtlı elle etken maddeler
+  function elleEtkenListesi() {
+    const ul = $('elleEtkenListe');
+    if (!ul) return;
+    ul.textContent = '';
+    const gorulen = new Set();
+    for (const v of Object.values(st.elleEtken || {})) {
+      const k = R.norm(v.ad);
+      if (gorulen.has(k)) continue;
+      gorulen.add(k);
+      const li = el('li');
+      li.append(el('span', null, `${v.ad}: `), el('b', null, v.etken));
+      const b = el('button', 'sil', '×');
+      b.type = 'button'; b.title = 'Sil';
+      b.onclick = async () => {
+        st.elleEtken = await api.etkenSil(v.ad);
+        elleEtkenListesi();
+        if (st.sonTablo) hesapla();
+      };
+      li.append(b);
+      ul.append(li);
+    }
+    if (!gorulen.size) ul.append(el('li', 'soluk', 'Kayıt yok.'));
+  }
+
   $('raporKontrol').onclick = raporKontrol;
   api.onMedulaBilgi(m => durum(m, 'uyari'));
-  api.onRaporDurum(m => { $('raporDurum').textContent = m; $('raporDurum').className = 'durum'; });
+  api.onRaporDurum(m => raporDurumu(m));
 
   // ---------- Olaylar ----------
   $('listele').onclick = () => listele();
@@ -591,6 +678,8 @@
   // ---------- Başlangıç ----------
   (async () => {
     st.ayarlar = await api.ayarlarOku();
+    st.elleEtken = await api.etkenOku();
+    elleEtkenListesi();
     ayarlariDoldur();
     $('adres').value = await api.adres();
     rehberSayiGoster();

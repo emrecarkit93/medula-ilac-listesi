@@ -394,15 +394,25 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
     const bitmis = satirlar.filter(s0 => bit(s0) && bit(s0) < bugun).sort((x, y) => bit(y) - bit(x));
     // Aranan: etken maddesi bilinen raporlu ilaçlar
     const aranan = ilaclar.filter(d => d.raporlu && (d.etken || d.malzeme)).map(d => ({ d, bulundu: false }));
-    const hepsiBulundu = () => aranan.length > 0 && aranan.every(x => x.bulundu);
+    // Etken maddesi bilinmeyen raporlu ilaç varsa süresi devam eden raporların hepsi açılır
+    // (etken madde sonra elle yazılınca tekrar açmaya gerek kalmaz)
+    const bilinmeyen = ilaclar.some(d => d.raporlu && !d.etken && !d.malzeme);
+    const hepsiBulundu = () => !bilinmeyen && aranan.length > 0 && aranan.every(x => x.bulundu);
     const okunan = new Map(); // satır no -> rapor
     let onceki = null, acilan = 0;
-    const sira = aktif.concat(bitmis).slice(0, 20);
+    // Aynı rapor listede birden çok satırda olabilir (her tanı için bir satır): bir kez açılır
+    const gorulen = new Set();
+    const sira = aktif.concat(bitmis).filter(s0 => {
+      const k = s0.takip || s0.no || ('#' + s0.i);
+      if (gorulen.has(k)) return false;
+      gorulen.add(k);
+      return true;
+    }).slice(0, 20);
     for (let n = 0; n < sira.length; n++) {
       const s0 = sira[n];
       if (hepsiBulundu()) break;
       if (bitmis.includes(s0) && aranan.length === 0) break; // raporlu ilaç yoksa bitmiş raporlara gerek yok
-      if (bitmis.includes(s0) && aranan.every(x => x.bulundu)) break;
+      if (bitmis.includes(s0) && aranan.every(x => x.bulundu) && !bilinmeyen) break;
       acilan++;
       durum(`Medula: rapor ${acilan} açılıyor${s0.takip ? ' (' + s0.takip + ')' : ''}...`);
       // Liste ekranında değilsek listeye dön
@@ -433,7 +443,12 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
       for (const w of [...popups]) if (!eskiPopup.has(w) && !w.isDestroyed()) { try { BrowserWindow.fromWebContents(w).close(); } catch {} }
     }
     // Açılmayan raporlar da (bitiş tarihi ile) listede görünsün
-    const raporlar = satirlar.map(s0 => okunan.get(s0.i) || { ...s0, atlandi: true });
+    const anahtar = s0 => s0.takip || s0.no || ('#' + s0.i);
+    const acilanlar = new Set(sira.filter(s0 => okunan.has(s0.i)).map(anahtar));
+    const ilkSatir = new Map();
+    for (const s0 of satirlar) if (!ilkSatir.has(anahtar(s0))) ilkSatir.set(anahtar(s0), s0.i);
+    const raporlar = satirlar.map(s0 => okunan.get(s0.i) ||
+      (ilkSatir.get(anahtar(s0)) !== s0.i || acilanlar.has(anahtar(s0)) ? { ...s0, ayni: true } : { ...s0, atlandi: true }));
     return { ok: true, raporlar, sure: Math.round((Date.now() - basla) / 1000) };
   } catch (err) {
     return { ok: false, hata: 'Rapor kontrolü sırasında hata: ' + (err && err.message || err) };
@@ -526,6 +541,32 @@ function aramaDiziniOku() {
 ipcMain.handle('ilac:ara', (_e, q) => R.ilacAra(aramaDiziniOku(), String(q || '').slice(0, 80), 30)
   .map(({ n, e, ...x }) => x));
 ipcMain.handle('ilac:kaynak', () => ({ ...ilacDbOku().kaynak, kayit: Object.keys(ilacDbOku().ilaclar).length }));
+
+// ---------- Elle girilen etken maddeler (etkeni bilinmeyen ilaçlar için) ----------
+const elleEtkenDosyasi = () => path.join(app.getPath('userData'), 'elle-etken.json');
+function elleEtkenOku() { try { return JSON.parse(fs.readFileSync(elleEtkenDosyasi(), 'utf8')) || {}; } catch { return {}; } }
+function elleEtkenYaz(k) {
+  fs.mkdirSync(path.dirname(elleEtkenDosyasi()), { recursive: true });
+  fs.writeFileSync(elleEtkenDosyasi(), JSON.stringify(k, null, 1), 'utf8');
+}
+const etkenAnahtarlari = ({ barkod, ad }) => [barkod ? 'B' + String(barkod).replace(/^0+/, '') : null, ad ? 'N' + R.norm(ad) : null].filter(Boolean);
+ipcMain.handle('etken:oku', () => elleEtkenOku());
+ipcMain.handle('etken:kaydet', (_e, { barkod, ad, etken }) => {
+  const k = elleEtkenOku();
+  const e = String(etken || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  for (const a of etkenAnahtarlari({ barkod, ad })) {
+    if (e) k[a] = { ad: String(ad || ''), etken: e, tarih: new Date().toISOString().slice(0, 10) };
+    else delete k[a];
+  }
+  elleEtkenYaz(k);
+  return k;
+});
+ipcMain.handle('etken:sil', (_e, ad) => {
+  const k = elleEtkenOku();
+  for (const [a, v] of Object.entries(k)) if (R.norm(v.ad) === R.norm(ad)) delete k[a];
+  elleEtkenYaz(k);
+  return k;
+});
 
 // ---------- Hasta rehberi (yalnız bu bilgisayarda, şifreli) ----------
 const rehberDosyasi = () => path.join(app.getPath('userData'), 'hasta-rehberi.dat');

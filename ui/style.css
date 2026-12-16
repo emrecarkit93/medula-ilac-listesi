@@ -156,3 +156,15 @@ details > summary { cursor: pointer; font-weight: 600; }
 .veresiye { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .veresiye input { width: auto; margin: 0; }
 button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Elle etken madde girişi (Rapor Kontrol) */
+.etken-gir { margin-top: 6px; }
+.etken-gir label { display: block; font-size: 12px; font-weight: 600; color: var(--yazi); margin-bottom: 4px; }
+.etken-gir-satir { display: flex; gap: 6px; }
+.etken-gir-satir input { flex: 1; padding: 4px 6px; }
+.etken-gir-satir button { padding: 4px 12px; }
+.elle-etken-liste { list-style: none; margin: 6px 0 0; padding: 0; font-size: 13px; }
+.elle-etken-liste li { display: flex; align-items: center; gap: 4px; padding: 3px 0; border-bottom: 1px solid #eef1f4; }
+.elle-etken-liste li b { flex: 1; }
+.elle-etken-liste .sil { border: none; background: none; color: var(--soluk); font-size: 16px; padding: 0 6px; }
+.elle-etken-liste .sil:hover { color: var(--hata); }

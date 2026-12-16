@@ -300,3 +300,13 @@ test('İlaç ekle: adla arama ve elle eklenen ilacın kutu hesabı', () => {
   // SGK listesinde olmayan ilaç
   assert.ok(R.elleIlac({ ad: 'X 10 MG 30 TB', sgk: false }, { settings: S }).uyarilar.some(u => /SGK/.test(u)));
 });
+
+test('Elle yazılan etken madde veya SGK kodu raporda aranır', () => {
+  const t = d('16.12.2026');
+  const rapor = { takip: '563937423', bitis: '10/06/2027', etkenler: ['SGKFDX METOPROLOL Ağızdan katı', 'SGKEQE AMLODIPIN Ağızdan katı'] };
+  const ilac = e => ({ ad: 'SANELOC 50 MG', etken: e, raporlu: true });
+  assert.equal(R.raporKontrol([ilac('')], [rapor], { today: t })[0].durum, 'bilinmiyor');
+  assert.equal(R.raporKontrol([ilac('SGKFDX')], [rapor], { today: t })[0].durum, 'var');
+  assert.equal(R.raporKontrol([ilac('metoprolol')], [rapor], { today: t })[0].durum, 'var');
+  assert.equal(R.raporKontrol([ilac('SGKFDY')], [rapor], { today: t })[0].durum, 'yok');
+});
