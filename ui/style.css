@@ -136,3 +136,15 @@ details > summary { cursor: pointer; font-weight: 600; }
 .liste .rapor-not { font-size: 12px; margin-top: 4px; }
 .liste .rapor-not.uyari { color: var(--hata); font-weight: 600; }
 .liste .rapor-not.tamam { color: var(--vurgu-koyu); }
+
+/* İlaç ekle (arama) */
+.ilac-ekle { margin-top: 12px; }
+.ilac-ekle .oneriler { max-height: 320px; }
+.ilac-sonuc { display: block; }
+.ilac-sonuc .ilac-sonuc-ad { font-weight: 600; }
+.ilac-sonuc .ilac-sonuc-alt { font-size: 12px; color: var(--soluk); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ilac-sonuc:disabled { opacity: .6; cursor: default; background: #fafbfc; }
+.etiket.dikkat { background: #fff1d6; color: var(--uyari); }
+.etiket.hasta { background: #e3f4ee; color: var(--vurgu-koyu); }
+.liste input.doz { width: 74px; padding: 3px 6px; }
+.liste input.doz.bos { border-color: var(--uyari); background: #fff8e6; }

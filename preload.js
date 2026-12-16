@@ -24,6 +24,7 @@ contextBridge.exposeInMainWorld('api', {
   onYakinlik: f => ipcRenderer.on('yakinlik', (_e, v) => f(v)),
   ilacBilgi: b => ipcRenderer.invoke('ilac:bilgi', b),
   ilacKaynak: () => ipcRenderer.invoke('ilac:kaynak'),
+  ilacAra: q => ipcRenderer.invoke('ilac:ara', q),
   onNav: f => ipcRenderer.on('nav', (_e, url) => f(url)),
   onNavHata: f => ipcRenderer.on('nav-hata', (_e, m) => f(m)),
   raporKontrol: tc => ipcRenderer.invoke('rapor:kontrol', tc),

@@ -78,6 +78,23 @@ Kontrolden sonra Medula rapor ekranında kalır. Yeni bir liste yaptığınızda
 
 Program rapor ekranlarını okuyamazsa butonun altında hata yazar. Bu durumda rapor ekranını açık bırakın. Sonra Ayarlar > İleri düzey > "Tanı bilgisini kopyala" butonuna basın ve metni geliştiriciye gönderin.
 
+## İlaç ekle (arama kutusu)
+
+Hasta listede olmayan bir ilaç isterse siyah listenin üstündeki "İlaç ekle" kutusunu kullanın.
+
+1. Kutuya ilacın adını yazın (ör. `parol 500`). Adın bir bölümü yeterlidir.
+2. Açılan listeden ilacı seçin. <kbd>Enter</kbd> ilk sonucu seçer. Ok tuşları ile listede gezebilirsiniz.
+3. Yeni satırda doz kutusuna günlük dozu yazın (ör. `1x1`, `2x1`, `haftada 1x1`).
+4. Program kutu sayısını hesaplar. Kutu sayısını isterseniz elle değiştirin.
+
+- Elle eklenen ilaç raporsuz ve ilk alım (30 gün) kabul edilir.
+- Hastanın Medula kayıtlarında olan ama listeye girmeyen ilaçlar sonuçlarda önce gelir ("Hastanın kayıtlarında"). Bunlar Medula'daki doz ve tarihleri ile eklenir.
+- Listede zaten olan ilaç "Listede var" olarak gösterilir ve tekrar eklenmez.
+- "pasif" ve "SGK listesinde yok" etiketleri dikkat içindir.
+- Ağrı kesici, kas gevşetici ve antibiyotik eklerseniz program bir uyarı yazar. Ağrı kesici ve kas gevşeticide en fazla 2 kutu kuralı geçerlidir.
+- Arama şeker ölçüm çubuklarını ve insülin iğne uçlarını da bulur.
+- Yeni hasta listelendiğinde elle eklenen ilaçlar silinir.
+
 ## Tıbbi malzeme ve aşılar
 
 - Program şeker ölçüm çubuklarını ve insülin kalem iğne uçlarını tanır.

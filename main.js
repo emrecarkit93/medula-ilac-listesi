@@ -468,6 +468,26 @@ ipcMain.handle('ilac:bilgi', (_e, barkodlar) => {
   }
   return out;
 });
+// İlaç adıyla arama dizini (ilaç veritabanı + tıbbi malzeme adları)
+let aramaDizini = null;
+function aramaDiziniOku() {
+  if (aramaDizini) return aramaDizini;
+  const db = ilacDbOku(), md = malzemeOku();
+  aramaDizini = [];
+  let adlar = {};
+  try { adlar = JSON.parse(fs.readFileSync(path.join(__dirname, 'data', 'malzeme.json'), 'utf8')).adlar || {}; } catch {}
+  for (const [b, ad] of Object.entries(adlar)) {
+    const tur = md.get(b);
+    if (tur) aramaDizini.push({ barkod: b, ad, n: R.norm(ad), malzeme: tur });
+  }
+  for (const [b, r] of Object.entries(db.ilaclar || {})) {
+    if (md.has(String(b).replace(/^0+/, ''))) continue;
+    aramaDizini.push({ barkod: b, ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4], n: R.norm(r[0]), e: R.norm(r[1]) });
+  }
+  return aramaDizini;
+}
+ipcMain.handle('ilac:ara', (_e, q) => R.ilacAra(aramaDiziniOku(), String(q || '').slice(0, 80), 30)
+  .map(({ n, e, ...x }) => x));
 ipcMain.handle('ilac:kaynak', () => ({ ...ilacDbOku().kaynak, kayit: Object.keys(ilacDbOku().ilaclar).length }));
 
 // ---------- Hasta rehberi (yalnız bu bilgisayarda, şifreli) ----------

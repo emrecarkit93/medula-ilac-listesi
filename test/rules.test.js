@@ -256,3 +256,38 @@ test('Tıbbi malzeme: şeker çubuğu ve iğne ucu raporda SGK kodu ile aranır;
   // Kod yoksa bulunamaz
   assert.equal(R.raporKontrol([res.included[1]], [raporlar[0]], { today: t })[0].durum, 'yok');
 });
+
+test('İlaç ekle: adla arama ve elle eklenen ilacın kutu hesabı', () => {
+  const kayit = (ad, ek) => Object.assign({ ad, n: R.norm(ad), e: '' }, ek || {});
+  const idx = [
+    kayit('PAROL 500 MG 30 TB', { sgk: true }),
+    kayit('PAROL PLUS 30 TB', { sgk: true }),
+    kayit('APRANAX FORT 550 MG 20 TB', { sgk: true }),
+    kayit('PAROL 500 MG 20 TB (ESKI)', { sgk: true, pasif: true }),
+    kayit('ASPAROL 500 MG', { sgk: true })
+  ];
+  const ara = q => R.ilacAra(idx, q).map(x => x.ad);
+  assert.deepEqual(ara('parol 500'), ['PAROL 500 MG 30 TB', 'PAROL 500 MG 20 TB (ESKI)', 'ASPAROL 500 MG']);
+  assert.equal(ara('p').length, 0);
+  assert.deepEqual(ara('apranax'), ['APRANAX FORT 550 MG 20 TB']);
+
+  const it = R.elleIlac({ ad: 'CONCOR 5 MG 30 FILM TABLET', atc: 'C07AB07', sgk: true }, { settings: S });
+  assert.equal(it.gun, 30);
+  assert.equal(it.kutu, null);
+  assert.ok(it.uyarilar.includes('Dozu yazın (ör. 1x1)'));
+  R.elleDoz(it, '2x1', S);
+  assert.equal(it.doz.etiket, 'Günde 2x1');
+  assert.equal(it.kutu, 2);
+  assert.equal(it.uyarilar.length, 0);
+  R.elleDoz(it, 'haftada 1x1', S);
+  assert.equal(it.doz.etiket, 'Haftada 1x1');
+  assert.equal(it.kutu, 1);
+
+  // Ağrı kesici en fazla 2 kutu ve uyarı
+  const p = R.elleIlac({ ad: 'PAROL 500 MG 20 TB', atc: 'N02BE01', sgk: true }, { settings: S });
+  R.elleDoz(p, '3x1', S);
+  assert.equal(p.kutu, 2);
+  assert.ok(p.uyarilar.some(u => /ağrı kesici/.test(u)));
+  // SGK listesinde olmayan ilaç
+  assert.ok(R.elleIlac({ ad: 'X 10 MG 30 TB', sgk: false }, { settings: S }).uyarilar.some(u => /SGK/.test(u)));
+});

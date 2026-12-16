@@ -43,6 +43,42 @@ const { _electron: electron } = require('playwright-core');
   const girmeyen = await win.$$eval('#girmeyenler tr', trs => trs.map(t => [...t.cells].slice(0, 2).map(c => c.textContent).join(' => ')));
   console.log('--- GİRMEYENLER ---\n' + girmeyen.join('\n'));
 
+  // 2a) İlaç ekle: veritabanından arama ve hastanın kayıtlarından ekleme
+  await win.type('#ilacAra', 'parol 500');
+  await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
+  console.log('ARAMA (parol 500):', JSON.stringify(await win.$$eval('#ilacSonuc .oneri', bs => bs.slice(0, 4).map(b => b.innerText.replace(/\n/g, ' | ')))));
+  await win.press('#ilacAra', 'Enter');
+  await win.waitForTimeout(300);
+  console.log('ODAK DOZ KUTUSUNDA MI:', await win.evaluate(() => document.activeElement && document.activeElement.className));
+  await win.keyboard.type('3x1');
+  await win.waitForTimeout(200);
+  await win.fill('#ilacAra', '');
+  await win.type('#ilacAra', 'trental');
+  await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
+  console.log('ARAMA (trental):', JSON.stringify(await win.$$eval('#ilacSonuc .oneri', bs => bs.slice(0, 3).map(b => b.innerText.replace(/\n/g, ' | ')))));
+  await win.click('#ilacSonuc .oneri');
+  await win.waitForTimeout(300);
+  await win.fill('#ilacAra', '');
+  await win.type('#ilacAra', 'accu chek performa');
+  await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
+  console.log('ARAMA (accu chek):', JSON.stringify(await win.$$eval('#ilacSonuc .oneri', bs => bs.slice(0, 3).map(b => b.innerText.replace(/\n/g, ' | ')))));
+  await win.press('#ilacAra', 'Escape');
+  await win.fill('#ilacAra', '');
+  await win.type('#ilacAra', 'coraspin 100');
+  await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
+  await win.press('#ilacAra', 'Enter');
+  await win.waitForTimeout(300);
+  console.log('ELLE EKLENEN SATIRLAR:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => t.innerText.includes('Elle eklendi')).map(t => t.innerText.replace(/\s+/g, ' ')))));
+  console.log('--- EKLEMELİ ÇIKTI ---\n' + await win.textContent('#cikti'));
+  if (process.env.EKRAN2) {
+    await win.evaluate(() => document.querySelector('.ilac-ekle').scrollIntoView());
+    await win.type('#ilacAra', 'beloc');
+    await win.waitForTimeout(500);
+    await win.screenshot({ path: process.env.EKRAN2 });
+    await win.press('#ilacAra', 'Escape');
+    await win.fill('#ilacAra', '');
+  }
+
   // 2b) Hasta rehberi: otomatik kayıt, adla arama, içe aktarma
   await win.click('[data-sekme=ayarlar]');
   console.log('REHBER:', await win.textContent('#rehberSayi'));

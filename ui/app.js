@@ -14,7 +14,8 @@
     mesgul: false,
     sonTani: null,
     kayitYolu: '',
-    sonTc: ''
+    sonTc: '',
+    elle: []          // arama ile elle eklenen ilaçlar
   };
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -118,6 +119,7 @@
   function isle(r) {
     st.sonTani = r.tani;
     st.sonTablo = r.table;
+    st.elle = [];
     $('hasta').value = R.trUpper(r.hasta || '');
     hesapla();
     const tutmuyor = st.sonTc && r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk);
@@ -185,7 +187,7 @@
     st.sonuc = res;
     st.rapor = null;
     $('raporSonuc').classList.add('gizli');
-    st.girenler = res.included;
+    st.girenler = res.included.concat(st.elle);
     st.girmeyenler = res.excluded;
     const uyarilar = [];
     if (map.rapor == null) uyarilar.push('Rapor sütunu bulunamadı, tüm ilaçlar raporsuz kabul edildi.');
@@ -226,16 +228,40 @@
         tarih.append(el('div', 'soluk', R.gunAdi(it.efektif)));
       }
       tr.append(tarih);
-      tr.append(el('td', 'nowrap', it.doz ? it.doz.etiket : '?'));
       const kt = el('td');
       const inp = el('input', 'kutu' + (it.kutu == null ? ' bos' : ''));
       inp.type = 'number'; inp.min = '1'; inp.value = it.kutu == null ? '' : it.kutu;
       inp.oninput = () => { const v = parseInt(inp.value, 10); it.kutu = v > 0 ? v : null; inp.classList.toggle('bos', it.kutu == null); cikti(); };
+      if (it.elle && it.kategori !== 'asi') {
+        // Elle eklenen ilaçta doz yazılır, kutu hesaplanır
+        const dz = el('td');
+        const di = el('input', 'doz' + (it.doz ? '' : ' bos'));
+        di.placeholder = '1x1'; di.title = 'Günlük doz, ör. 1x1, 2x1, 3x2 veya "haftada 1x1"';
+        di.value = it.dozGiris || '';
+        di.dataset.elle = String(st.elle.indexOf(it));
+        di.oninput = () => {
+          it.dozGiris = di.value;
+          R.elleDoz(it, di.value, st.ayarlar);
+          di.classList.toggle('bos', !it.doz);
+          inp.value = it.kutu == null ? '' : it.kutu;
+          inp.classList.toggle('bos', it.kutu == null);
+          cikti();
+        };
+        di.onchange = () => ciz();
+        dz.append(di);
+        tr.append(dz);
+      } else {
+        tr.append(el('td', 'nowrap', it.doz ? it.doz.etiket : (it.kategori === 'asi' ? 'Tek doz' : '?')));
+      }
       kt.append(inp);
       tr.append(kt);
       const sil = el('td');
       const b = el('button', 'sil', '×'); b.title = 'Listeden çıkar';
-      b.onclick = () => { st.girenler.splice(i, 1); it.neden = 'Elle çıkarıldı'; st.girmeyenler.unshift(it); ciz(); };
+      b.onclick = () => {
+        st.girenler.splice(i, 1);
+        if (it.elle) { st.elle = st.elle.filter(x => x !== it); ciz(); return; }
+        it.neden = 'Elle çıkarıldı'; st.girmeyenler.unshift(it); ciz();
+      };
       sil.append(b);
       tr.append(sil);
       tb.append(tr);
@@ -265,6 +291,84 @@
     $('kayitYolu').textContent = '';
     $('klasor').classList.add('gizli');
   }
+
+  // ---------- İlaç ekle (arama) ----------
+  const ayniIlac = (a, b) => (a.barkod && b.barkod && a.barkod === b.barkod) || R.norm(a.ad) === R.norm(b.ad);
+  function ilacSonucGizle() { $('ilacSonuc').classList.add('gizli'); $('ilacSonuc').textContent = ''; }
+
+  function elleEkle(x) {
+    const d = { ad: x.ad, barkod: x.barkod, atc: x.atc || '', malzeme: x.malzeme || null, sgk: x.sgk, pasif: x.pasif };
+    if (d.malzeme) d.etken = `${R.MALZEME[d.malzeme].ad} · ${R.MALZEME[d.malzeme].kod}`;
+    else d.etken = R.etkenKisa(x.etken, x.atc);
+    const it = R.elleIlac(d, { settings: st.ayarlar });
+    st.elle.push(it);
+    st.girenler.push(it);
+    return it;
+  }
+
+  async function ilacAra() {
+    const q = $('ilacAra').value.trim();
+    if (R.norm(q).length < 2) { ilacSonucGizle(); return; }
+    const db = await api.ilacAra(q);
+    if ($('ilacAra').value.trim() !== q) return;
+    // Hastanın Medula kayıtlarında olup listeye girmeyen ilaçlar önce gelir
+    const hasta = R.ilacAra(st.girmeyenler.map(x => ({ ad: x.ad, n: R.norm(x.ad), e: R.norm(x.etken), kayit: x })), q, 10);
+    const kutu = $('ilacSonuc');
+    kutu.textContent = '';
+    const satir = (ad, alt, onclick, kapali) => {
+      const b = el('button', 'oneri ilac-sonuc');
+      b.type = 'button';
+      b.append(el('div', 'ilac-sonuc-ad', ad));
+      const a = el('div', 'ilac-sonuc-alt');
+      alt.forEach(p => a.append(typeof p === 'string' ? el('span', null, p) : p));
+      b.append(a);
+      if (kapali) b.disabled = true; else b.onclick = onclick;
+      kutu.append(b);
+    };
+    for (const h of hasta) {
+      const it = h.kayit;
+      satir(it.ad, [el('span', 'etiket hasta', 'Hastanın kayıtlarında'), it.neden || ''], () => {
+        st.girmeyenler = st.girmeyenler.filter(x => x !== it);
+        it.neden = null; it.eklendi = true; st.girenler.push(it);
+        $('ilacAra').value = ''; ilacSonucGizle(); ciz();
+        durum(`${it.ad} listeye eklendi.`, 'tamam');
+      });
+    }
+    for (const x of db) {
+      if (hasta.some(h => ayniIlac(h.kayit, x))) continue;
+      const listede = st.girenler.some(g => ayniIlac(g, x));
+      const alt = [];
+      if (listede) alt.push(el('span', 'etiket hasta', 'Listede var'));
+      if (x.malzeme) alt.push(el('span', 'etiket', 'tıbbi malzeme'));
+      else if (x.etken) alt.push(R.etkenKisa(x.etken, x.atc) + (x.atc ? ' · ' + x.atc : ''));
+      if (x.pasif) alt.push(el('span', 'etiket dikkat', 'pasif'));
+      if (x.sgk === false && !x.malzeme) alt.push(el('span', 'etiket dikkat', 'SGK listesinde yok'));
+      satir(x.ad, alt, () => {
+        const it = elleEkle(x);
+        $('ilacAra').value = ''; ilacSonucGizle(); ciz();
+        durum(`${it.ad} listeye eklendi. Dozu yazın.`, 'tamam');
+        const di = document.querySelector(`input.doz[data-elle="${st.elle.indexOf(it)}"]`);
+        if (di) di.focus();
+      }, listede);
+    }
+    if (!kutu.children.length) kutu.append(el('div', 'oneri-yok', `"${q}" adlı ilaç bulunamadı.`));
+    kutu.classList.remove('gizli');
+  }
+  let ilacAramaZaman = null;
+  $('ilacAra').addEventListener('input', () => { clearTimeout(ilacAramaZaman); ilacAramaZaman = setTimeout(ilacAra, 150); });
+  $('ilacAra').addEventListener('keydown', e => {
+    const ilk = $('ilacSonuc').querySelector('.oneri:not(:disabled)');
+    if (e.key === 'ArrowDown' && ilk) { e.preventDefault(); ilk.focus(); }
+    if (e.key === 'Enter' && ilk) { e.preventDefault(); ilk.click(); }
+    if (e.key === 'Escape') ilacSonucGizle();
+  });
+  $('ilacSonuc').addEventListener('keydown', e => {
+    const a = document.activeElement;
+    const sonraki = n => { while (n && n.disabled) n = e.key === 'ArrowDown' ? n.nextElementSibling : n.previousElementSibling; return n; };
+    if (e.key === 'ArrowDown') { e.preventDefault(); const n = sonraki(a.nextElementSibling); if (n) n.focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); (sonraki(a.previousElementSibling) || $('ilacAra')).focus(); }
+    if (e.key === 'Escape') { ilacSonucGizle(); $('ilacAra').focus(); }
+  });
 
   // ---------- Rapor kontrolü ----------
   async function raporKontrol() {

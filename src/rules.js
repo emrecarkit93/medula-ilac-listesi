@@ -237,7 +237,7 @@
     // Şeker ölçüm çubukları 50'lik kutudur
     const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText) || (d.malzeme === 'seker' ? 50 : null);
     const out = {
-      ad: d.ad, etken: d.etken || '', atc: d.atc || '', malzeme: d.malzeme || null, raporTakip: (String(d.raporText || '').match(/\d{6,}/) || [''])[0], raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
+      ad: d.ad, barkod: d.barkod || '', etken: d.etken || '', atc: d.atc || '', malzeme: d.malzeme || null, raporTakip: (String(d.raporText || '').match(/\d{6,}/) || [''])[0], raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
       surekli: false, gun: null, doz, kutuBoyu, kutu: null, uyarilar: [], neden: null
     };
     if (d.raporlu == null) out.uyarilar.push('Rapor sütunu okunamadı, raporsuz kabul edildi');
@@ -248,22 +248,7 @@
       out.gun = out.surekli ? s.surekliGun : s.ilkAlimGun;
     }
 
-    if (doz && kutuBoyu && out.gun) {
-      let k = Math.ceil(doz.gunluk * out.gun / kutuBoyu - 1e-9);
-      if ((kategori === 'agri' || kategori === 'kas') && k > s.agriKasMaxKutu) {
-        k = s.agriKasMaxKutu;
-        out.uyarilar.push(`${KATEGORI_ADI[kategori]}: en fazla ${s.agriKasMaxKutu} kutu`);
-      }
-      out.kutu = Math.max(1, k);
-    } else {
-      if (!doz) out.uyarilar.push('Doz okunamadı, kutuyu elle girin');
-      if (!kutuBoyu) out.uyarilar.push('Kutudaki adet okunamadı, kutuyu elle girin');
-    }
-    // Aşı: tek doz, 1 kutu
-    if (kategori === 'asi') {
-      out.kutu = 1;
-      out.uyarilar = out.uyarilar.filter(u => !/okunamadı/.test(u));
-    }
+    kutuHesapla(out, s);
 
     if (kategori === 'akut' && raporlu) out.uyarilar.push('Akut ilaç olabilir (sprey, gargara, krem vb.) ama raporlu, kontrol edin');
     if (ctx.mode === 'raporlu' && !raporlu) out.neden = 'Raporsuz ("İlaçlara bak" yalnız raporluları gösterir)';
@@ -272,6 +257,80 @@
     else if (!d.verilebilecek) out.neden = 'Verilebileceği tarih okunamadı' + (d.verilebilecekText ? ` ("${d.verilebilecekText}")` : '');
     else if (out.efektif > ctx.limit) out.neden = `Zamanı gelmedi (${fmt(out.efektif)} ${gunAdi(out.efektif)})`;
     return out;
+  }
+
+  // Kutu sayısı: (günlük doz × gün) ÷ kutudaki adet, yukarı yuvarlanır.
+  function kutuHesapla(out, s) {
+    const { doz, kutuBoyu, kategori } = out;
+    out.kutu = null;
+    out.uyarilar = out.uyarilar.filter(u => !/okunamadı, kutuyu|en fazla \d+ kutu|^Dozu yazın/.test(u));
+    if (doz && kutuBoyu && out.gun) {
+      let k = Math.ceil(doz.gunluk * out.gun / kutuBoyu - 1e-9);
+      if ((kategori === 'agri' || kategori === 'kas') && k > s.agriKasMaxKutu) {
+        k = s.agriKasMaxKutu;
+        out.uyarilar.push(`${KATEGORI_ADI[kategori]}: en fazla ${s.agriKasMaxKutu} kutu`);
+      }
+      out.kutu = Math.max(1, k);
+    } else {
+      if (!doz) out.uyarilar.push(out.elle ? 'Dozu yazın (ör. 1x1)' : 'Doz okunamadı, kutuyu elle girin');
+      if (!kutuBoyu) out.uyarilar.push('Kutudaki adet okunamadı, kutuyu elle girin');
+    }
+    // Aşı: tek doz, 1 kutu
+    if (kategori === 'asi') {
+      out.kutu = 1;
+      out.uyarilar = out.uyarilar.filter(u => !/okunamadı/.test(u));
+    }
+    return out;
+  }
+
+  // Aramadan elle eklenen ilaç: raporsuz, ilk alım (30 gün) kabul edilir.
+  // d: { ad, barkod, etken, atc, malzeme, sgk, pasif, dozText }
+  function elleIlac(d, opt) {
+    const s = opt.settings;
+    const out = assess(Object.assign({}, d, { raporlu: false, verilebilecek: null, raporText: '' }),
+      { settings: s, mode: 'tum', limit: null, surekliSinir: null });
+    out.neden = null;
+    out.eklendi = true;
+    out.elle = true;
+    out.barkod = d.barkod || '';
+    out.gun = s.ilkAlimGun;
+    out.uyarilar = [];
+    kutuHesapla(out, s);
+    if (['antibiyotik', 'agri', 'kas', 'akut', 'mideAkut'].includes(out.kategori)) out.uyarilar.push(`Bu ilaç ${KATEGORI_ADI[out.kategori]}. Kurallara göre listeye girmez, elle eklendi`);
+    if (d.pasif) out.uyarilar.push('Ruhsatı pasif (piyasada olmayabilir)');
+    if (d.sgk === false && !d.malzeme) out.uyarilar.push('SGK ödeme listesinde (EK-4/A) yok');
+    return out;
+  }
+  // Elle eklenen ilacın dozu değişince doz ve kutu yeniden hesaplanır.
+  function elleDoz(it, dozText, s) {
+    const t = String(dozText || '').trim();
+    it.doz = t ? parseDose(/[X×*]/i.test(t) ? t : t + ' x 1', /GUN|HAFTA|AY|YIL/.test(norm(t)) ? '' : 'Günde') : null;
+    return kutuHesapla(it, s);
+  }
+
+  // İlaç adı ile arama. index: [{ ad, n (norm ad), e (norm etken), ... }]
+  function ilacAra(index, q, limit) {
+    const kel = norm(q).replace(/[^A-Z0-9%.,/ ]/g, ' ').split(' ').filter(Boolean);
+    if (!kel.length || (kel.length === 1 && kel[0].length < 2)) return [];
+    const bas = new RegExp('^' + esc(kel[0]));
+    const kelBas = kel.map(k => new RegExp('(^|[^A-Z0-9])' + esc(k)));
+    const bulunan = [];
+    for (const x of index) {
+      let puan = 0, tamam = true;
+      for (let i = 0; i < kel.length; i++) {
+        if (kelBas[i].test(x.n)) puan += 3;
+        else if (x.n.includes(kel[i])) puan += 1;
+        else if (x.e && kelBas[i].test(x.e)) puan += 1;
+        else { tamam = false; break; }
+      }
+      if (!tamam) continue;
+      if (bas.test(x.n)) puan += 10;
+      if (x.pasif) puan -= 6;
+      if (x.sgk === false && !x.malzeme) puan -= 2;
+      bulunan.push({ x, puan });
+    }
+    bulunan.sort((a, b) => b.puan - a.puan || a.x.n.length - b.x.n.length || (a.x.n < b.x.n ? -1 : 1));
+    return bulunan.slice(0, limit || 30).map(b => b.x);
   }
 
   function evaluate(drugs, opt) {
@@ -428,7 +487,8 @@
     norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
     workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, evaluate,
     formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
-    fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa
+    fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa,
+    kutuHesapla, elleIlac, elleDoz, ilacAra
   };
   root.MedulaRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
