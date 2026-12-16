@@ -29,5 +29,6 @@ contextBridge.exposeInMainWorld('api', {
   onNavHata: f => ipcRenderer.on('nav-hata', (_e, m) => f(m)),
   raporKontrol: tc => ipcRenderer.invoke('rapor:kontrol', tc),
   onRaporDurum: f => ipcRenderer.on('rapor:durum', (_e, m) => f(m)),
+  onMedulaBilgi: f => ipcRenderer.on('medula:bilgi', (_e, m) => f(m)),
   onKisayol: f => ipcRenderer.on('kisayol', (_e, mod) => f(mod))
 });

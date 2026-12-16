@@ -9,7 +9,12 @@ const { _electron: electron } = require('playwright-core');
     args: ['--no-sandbox', path.join(__dirname, '..')],
     env: { ...process.env, MEDULA_ADRES: 'file://' + path.join(__dirname, 'mock', 'login.html') }
   });
-  const win = await app.firstWindow();
+  await app.firstWindow();
+  let win = null;
+  for (let i = 0; i < 50 && !win; i++) {
+    win = app.windows().find(w => w.url().includes('/ui/index.html')) || null;
+    if (!win) await new Promise(r => setTimeout(r, 200));
+  }
   const medulaJs = code => app.evaluate(async ({ webContents }, code) => {
     const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));
     const frames = wc.mainFrame.framesInSubtree;
@@ -28,8 +33,11 @@ const { _electron: electron } = require('playwright-core');
   const kayit = fs.readFileSync(path.join(process.env.HOME, '.config', 'Medula Ilac Listesi', 'ayarlar.json'), 'utf8');
   console.log('ŞİFRE DÜZ METİN OLARAK SAKLI MI:', kayit.includes('deneme_sifre'));
 
-  // 2) Giriş yap (deneme sayfası), listele
-  await medulaJs(`document.querySelector('input[type=submit]') && document.querySelector('form').submit()`);
+  console.log('ODAK GÜVENLİK ANAHTARINDA MI:', JSON.stringify(await medulaJs(`document.activeElement && document.activeElement.id`)));
+
+  // 2) Giriş yap: kodu yaz, KVKK kutusunu işaretle, Enter'a bas (program "Giriş Yap" butonuna basar)
+  await medulaJs(`(() => { const k = document.getElementById('kod'); if (!k) return null; k.value = '21769'; document.getElementById('kvkk').checked = true;
+    k.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return 1; })()`);
   await win.waitForTimeout(2500);
   await win.click('[data-sekme=liste]');
   await win.fill('#tc', '10000000146');
@@ -50,8 +58,11 @@ const { _electron: electron } = require('playwright-core');
   await win.press('#ilacAra', 'Enter');
   await win.waitForTimeout(300);
   console.log('ODAK DOZ KUTUSUNDA MI:', await win.evaluate(() => document.activeElement && document.activeElement.className));
-  await win.keyboard.type('3x1');
+  await win.keyboard.type('3');
+  await win.keyboard.press('Tab');
   await win.waitForTimeout(200);
+  console.log('TAB SONRASI ODAK:', await win.evaluate(() => document.activeElement && document.activeElement.className));
+  console.log('DOZ SATIRI:', JSON.stringify(await win.$$eval('#girenler tr.doz-satir', trs => trs.map(t => [t.innerText.replace(/\s+/g, ' '), ...[...t.querySelectorAll('input,select')].map(i => i.value)]))));
   await win.fill('#ilacAra', '');
   await win.type('#ilacAra', 'trental');
   await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
@@ -70,13 +81,14 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(300);
   console.log('ELLE EKLENEN SATIRLAR:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => t.innerText.includes('Elle eklendi')).map(t => t.innerText.replace(/\s+/g, ' ')))));
   console.log('--- EKLEMELİ ÇIKTI ---\n' + await win.textContent('#cikti'));
+  // 2c) Medula "yeniden giriş yapınız" derse program Reçete Giriş ekranını açar ve T.C. yazar
+  await medulaJs(`window.name === 'icerik' ? (location = 'hata.html', 1) : null`);
+  await win.waitForTimeout(4000);
+  console.log('YENİDEN GİRİŞ SONRASI:', JSON.stringify(await medulaJs(`window.name === 'icerik' ? [location.pathname.split('/').pop(), (document.getElementById('form1:tcNo') || {}).value] : null`)), '|', await win.textContent('#durum'));
   if (process.env.EKRAN2) {
-    await win.evaluate(() => document.querySelector('.ilac-ekle').scrollIntoView());
-    await win.type('#ilacAra', 'beloc');
-    await win.waitForTimeout(500);
+    await win.evaluate(() => document.querySelector('#girenler tr.doz-satir').closest('tr').previousElementSibling.scrollIntoView());
+    await win.waitForTimeout(300);
     await win.screenshot({ path: process.env.EKRAN2 });
-    await win.press('#ilacAra', 'Escape');
-    await win.fill('#ilacAra', '');
   }
 
   // 2b) Hasta rehberi: otomatik kayıt, adla arama, içe aktarma

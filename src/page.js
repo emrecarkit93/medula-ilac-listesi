@@ -67,6 +67,7 @@
     for (const type of ['input', 'change', 'keyup']) input.dispatchEvent(new Event(type, { bubbles: true }));
     input.dispatchEvent(new Event('blur'));
 
+    if (cfg.tikla === false) return { ok: true, buton: false };
     if (btn) setTimeout(() => btn.click(), 250);
     return { ok: true, buton: !!btn };
   }
@@ -204,7 +205,7 @@
     return eklenen;
   }
 
-  // Giriş sayfasında kullanıcı adı ve şifre alanlarını doldurur (boşsa). Giriş butonuna basmaz.
+  // Giriş sayfasında kullanıcı adı ve şifre alanlarını doldurur (boşsa). Güvenlik kodunu kullanıcı yazar.
   function pageGiris(kullanici, sifre) {
     const visible = el => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
     const pw = [...document.querySelectorAll('input[type=password]')].filter(visible)[0];
@@ -219,9 +220,45 @@
       .filter(i => i.compareDocumentPosition(pw) & Node.DOCUMENT_POSITION_FOLLOWING);
     set(texts[texts.length - 1], kullanici);
     set(pw, sifre);
-    return true;
+    // Güvenlik kodu alanı: şifreden sonraki ilk yazı alanı. Kodu kullanıcı yazar.
+    const kod = [...document.querySelectorAll('input:not([type]),input[type=text],input[type=tel],input[type=number]')]
+      .filter(visible)
+      .find(i => pw.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING);
+    let odak = false;
+    if (kod) {
+      // Kod yazılıp Enter'a basılınca "Giriş Yap" butonuna basılır
+      if (!kod.dataset.mGiris) {
+        kod.dataset.mGiris = '1';
+        kod.addEventListener('keydown', e => {
+          if (e.key !== 'Enter' || !kod.value.trim()) return;
+          const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+          const harf = x => String(x || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase().replace(/[^A-Z]/g, '');
+          const btn = [...document.querySelectorAll('button,input[type=submit],input[type=button],input[type=image],a')]
+            .filter(visible)
+            .find(b => /^(GIRISYAP|GIRIS|OTURUMAC|LOGIN)$/.test(harf(b.value || b.textContent || b.title || b.alt)));
+          if (!btn) return;
+          e.preventDefault();
+          btn.click();
+        });
+      }
+      // Kullanıcı adı ve şifre doluysa imleç güvenlik kodu alanına gelir (sayfa başına bir kez)
+      const bosta = !document.activeElement || document.activeElement === document.body;
+      if (!window.__mKodOdak && pw.value && !kod.value && bosta) {
+        window.__mKodOdak = true;
+        kod.focus();
+        odak = true;
+      }
+    }
+    return { giris: true, odak };
   }
 
+
+  // Medula "Reçete Giriş ekranına yeniden giriş yapınız" uyarısını arar.
+  function pageYenidenGiris() {
+    const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+    const t = String(document.body ? document.body.innerText : '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase().replace(/\s+/g, ' ');
+    return /YENIDEN GIRIS YAPINIZ/.test(t) ? { ok: true, metin: (t.match(/[^.!\n]{0,80}YENIDEN GIRIS YAPINIZ/) || [''])[0].trim() } : { ok: false };
+  }
 
   // Metni verilen butonlardan birine basar (ör. GERIDON). Birden çok varsa sağ üst köşedekini seçer.
   function pageButon(metinler) {
@@ -388,7 +425,7 @@
     return null;
   }
 
-  const api = { pageFill, pageRead, pageEkSutun, pageGiris, pageButon, pageRapor };
+  const api = { pageFill, pageRead, pageEkSutun, pageGiris, pageButon, pageRapor, pageYenidenGiris };
   root.MedulaPage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

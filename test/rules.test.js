@@ -282,6 +282,15 @@ test('İlaç ekle: adla arama ve elle eklenen ilacın kutu hesabı', () => {
   R.elleDoz(it, 'haftada 1x1', S);
   assert.equal(it.doz.etiket, 'Haftada 1x1');
   assert.equal(it.kutu, 1);
+  // Medula biçimi: periyot ayrı alandan
+  R.elleDoz(it, '1 x 2,0', S, '1 Günde');
+  assert.equal(it.doz.etiket, 'Günde 1x2');
+  assert.equal(it.kutu, 2);
+  R.elleDoz(it, '1 x 1', S, '2 Haftada');
+  assert.equal(it.doz.etiket, '2 Haftada 1x1');
+  assert.equal(it.kutu, 1);
+  R.elleDoz(it, '', S, '1 Günde');
+  assert.equal(it.kutu, null);
 
   // Ağrı kesici en fazla 2 kutu ve uyarı
   const p = R.elleIlac({ ad: 'PAROL 500 MG 20 TB', atc: 'N02BE01', sgk: true }, { settings: S });

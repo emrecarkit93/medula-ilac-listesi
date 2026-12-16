@@ -302,9 +302,11 @@
     return out;
   }
   // Elle eklenen ilacın dozu değişince doz ve kutu yeniden hesaplanır.
-  function elleDoz(it, dozText, s) {
+  // periyotText verilirse Medula'daki gibi ayrı alanlardan gelir (ör. "1 Günde", "2 Haftada").
+  function elleDoz(it, dozText, s, periyotText) {
     const t = String(dozText || '').trim();
-    it.doz = t ? parseDose(/[X×*]/i.test(t) ? t : t + ' x 1', /GUN|HAFTA|AY|YIL/.test(norm(t)) ? '' : 'Günde') : null;
+    if (periyotText != null) it.doz = t ? parseDose(/[X×*]/i.test(t) ? t : t + ' x 1', periyotText) : null;
+    else it.doz = t ? parseDose(/[X×*]/i.test(t) ? t : t + ' x 1', /GUN|HAFTA|AY|YIL/.test(norm(t)) ? '' : 'Günde') : null;
     return kutuHesapla(it, s);
   }
 

@@ -52,7 +52,11 @@ function sayfaHazir(wc) {
   const islem = () => {
     if (wc.isDestroyed()) return;
     const a = ayarlariOku();
-    if (a.kullaniciAdi || a.sifre) tumCercevelerde(wc, `(${P.pageGiris.toString()})(${JSON.stringify(a.kullaniciAdi)}, ${JSON.stringify(a.sifre)})`);
+    if (a.kullaniciAdi || a.sifre) {
+      tumCercevelerde(wc, `(${P.pageGiris.toString()})(${JSON.stringify(a.kullaniciAdi)}, ${JSON.stringify(a.sifre)})`)
+        .then(r => { if (r.some(x => x && x.odak) && !wc.isDestroyed()) wc.focus(); });
+    }
+    yenidenGirisKontrol(wc);
     if (a.girisSutunu) tumCercevelerde(wc, `(${P.pageEkSutun.toString()})(${Number(a.raporluGunOnce) || 0})`);
     if (a.otomatikSigdir && medula && wc === medula.webContents) sigdir(false);
   };
@@ -63,6 +67,26 @@ function sayfaHazir(wc) {
   wc.on('destroyed', () => hazirIslemler.delete(islem));
 }
 const hazirIslemler = new Set();
+
+// Medula "Reçete Giriş ekranına yeniden giriş yapınız" derse: menüden "Reçete Giriş"
+// ekranını yeniden açar ve son T.C. numarasını yazar (butona basmaz).
+let sonTc = '';
+let sonKurtarma = 0;
+async function yenidenGirisKontrol(wc) {
+  if (!medula || wc !== medula.webContents || Date.now() - sonKurtarma < 20000) return;
+  const uyari = (await tumCercevelerde(wc, `(${P.pageYenidenGiris.toString()})()`)).find(r => r && r.ok);
+  if (!uyari || Date.now() - sonKurtarma < 20000) return;
+  sonKurtarma = Date.now();
+  const bildir = m => { if (win && !win.isDestroyed()) win.webContents.send('medula:bilgi', m); };
+  const menu = await herSayfada(`(${P.pageButon.toString()})(['RECETEGIRIS'])`, r => r.ok);
+  if (!menu) { bildir('Medula "Reçete Giriş ekranına yeniden giriş yapınız" dedi. Soldaki menüden "Reçete Giriş" ekranını açın.'); return; }
+  if (!sonTc) { bildir('Medula "yeniden giriş" istedi. Program "Reçete Giriş" ekranını yeniden açtı.'); return; }
+  const kod = `(${P.pageFill.toString()})(${JSON.stringify(sonTc)}, { tikla: false })`;
+  await bekle(800);
+  const x = await bekleSonuc(kod, r => r.ok, 10000, 400);
+  bildir(x ? 'Medula "yeniden giriş" istedi. Program "Reçete Giriş" ekranını yeniden açtı ve T.C. numarasını yazdı.'
+    : 'Medula "yeniden giriş" istedi. Program "Reçete Giriş" ekranını yeniden açtı.');
+}
 
 // ---------- Pencere ----------
 function yerlesim() {
@@ -77,7 +101,7 @@ function sagTikMenusu(wc) {
     if (p.isEditable) t.push({ role: 'cut', label: 'Kes' }, { role: 'copy', label: 'Kopyala' }, { role: 'paste', label: 'Yapıştır' }, { type: 'separator' });
     else if (p.selectionText) t.push({ role: 'copy', label: 'Kopyala' }, { type: 'separator' });
     t.push(
-      { label: 'Geri', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() },
+      { label: 'Geri', enabled: wc.navigationHistory.canGoBack(), click: () => herSayfada(GERI_KODU(), r => r.ok).then(x => { if (!x && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack(); }) },
       { label: 'İleri', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() },
       { label: 'Yenile', click: () => wc.reload() }
     );
@@ -246,13 +270,14 @@ async function tumCercevelerde(wc, code, sure = 3000) {
 }
 
 ipcMain.handle('medula:doldur', async (_e, tc) => {
+  sonTc = tc;
   const a = ayarlariOku();
   const code = `(${P.pageFill.toString()})(${JSON.stringify(tc)}, ${JSON.stringify({ tcSecici: a.tcSecici, ilacSecici: a.ilacSecici })})`;
   const ilk = await herSayfada(code, r => r.ok);
   if (ilk) return ilk.r;
   // T.C. alanı yoksa (ör. ilaç veya rapor ekranı açık) "Geri Dön" butonuna bas (en çok 3 kez)
   for (let k = 0; k < 3; k++) {
-    const geri = await herSayfada(`(${P.pageButon.toString()})(['GERIDON','GERI'])`, r => r.ok);
+    const geri = await herSayfada(GERI_KODU(), r => r.ok);
     if (!geri) return { ok: false };
     const x = await bekleSonuc(code, r => r.ok, 6000);
     if (x) return x.r;
@@ -289,9 +314,18 @@ ipcMain.handle('medula:oku', async () => {
 
 // ---------- Rapor kontrolü ----------
 // Geri Dön > T.C. yaz > Rapor > raporları tek tek aç ve oku.
+// Kodu çerçevelerde sırayla çalıştırır ve ilk kabul edilen sonuçta durur.
+// Böylece bir buton yalnız bir kez tıklanır (iki çerçevede aynı ekran olsa bile).
 async function herSayfada(code, kabul) {
   for (const wc of tumSayfalar()) {
-    for (const r of await tumCercevelerde(wc, code)) if (r && kabul(r)) return { r, wc };
+    let frames = [];
+    try { frames = wc.mainFrame.framesInSubtree; } catch { continue; }
+    for (const f of frames) {
+      let zaman;
+      const sinir = new Promise(r => { zaman = setTimeout(() => r(null), 3000); });
+      const r = await Promise.race([Promise.resolve().then(() => f.executeJavaScript(code)).catch(() => null), sinir]).finally(() => clearTimeout(zaman));
+      if (r && kabul(r)) return { r, wc };
+    }
   }
   return null;
 }
@@ -319,7 +353,7 @@ function gezintiBekle(baslamaSure = 1200, sure = 15000) {
     const z2 = setTimeout(son, sure);
   });
 }
-const GERI_KODU = () => `(${P.pageButon.toString()})(['GERIDON','GERI'])`;
+const GERI_KODU = () => `(${P.pageButon.toString()})(['GERIDON'])`;
 let raporMesgul = false;
 ipcMain.handle('rapor:kontrol', async (e, istek) => {
   if (raporMesgul) return { ok: false, hata: 'Rapor kontrolü zaten çalışıyor.' };
@@ -412,7 +446,10 @@ ipcMain.handle('nav:adres', () => (medula ? medula.webContents.getURL() : ''));
 ipcMain.handle('nav', (_e, cmd, url) => {
   if (!medula) return;
   const wc = medula.webContents;
-  if (cmd === 'geri' && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack();
+  // Tarayıcı geri tuşu Medula'da "yeniden giriş yapınız" hatası verir; önce Medula'nın Geri Dön butonu denenir.
+  if (cmd === 'geri') {
+    return herSayfada(GERI_KODU(), r => r.ok).then(x => { if (!x && wc.navigationHistory.canGoBack()) wc.navigationHistory.goBack(); });
+  }
   else if (cmd === 'ileri' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
   else if (cmd === 'yenile') wc.reload();
   else if (cmd === 'ana') wc.loadURL(ayarlariOku().medulaAdres).catch(() => {});

@@ -20,7 +20,19 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 2. "Medula girişi" bölümüne kullanıcı adını ve şifreyi yazın.
 3. "Kaydet" butonuna basın.
 
-Bundan sonra program, Medula giriş sayfasında kullanıcı adı ve şifre alanlarını kendisi doldurur. "Giriş" butonuna siz basarsınız. Güvenlik kodu varsa onu siz yazarsınız. Bilgiler yalnız bu bilgisayarda ve şifreli saklanır.
+Bundan sonra program, Medula giriş sayfasında kullanıcı adı ve şifre alanlarını kendisi doldurur. İmleç "Güvenlik Anahtarı" alanına gelir. Bilgiler yalnız bu bilgisayarda ve şifreli saklanır.
+
+1. Resimdeki güvenlik kodunu yazın.
+2. KVKK kutusunu işaretleyin.
+3. <kbd>Enter</kbd> tuşuna basın. Program "Giriş Yap" butonuna basar.
+
+Program güvenlik kodunu kendisi okumaz. Bu kod, Medula'ya bir kişinin girdiğini doğrulamak için vardır.
+
+## "Reçete Giriş ekranına yeniden giriş yapınız" uyarısı
+
+- Bu uyarı genellikle tarayıcının geri tuşu kullanılınca çıkar. Programın üst çubuktaki ◀ butonu artık önce Medula'nın "Geri Dön" butonuna basar. Bu buton yoksa tarayıcı geri tuşunu kullanır.
+- Uyarı yine çıkarsa program menüden "Reçete Giriş" ekranını kendisi açar ve son hastanın T.C. numarasını yazar. "İlaç" butonuna basmaz.
+- Program bir ekranda butona yalnız bir kez basar. Ekranda birden çok çerçeve olsa da aynı buton iki kez tıklanmaz.
 
 ## Hasta rehberi: hastayı adıyla bulma
 
@@ -84,8 +96,8 @@ Hasta listede olmayan bir ilaç isterse siyah listenin üstündeki "İlaç ekle"
 
 1. Kutuya ilacın adını yazın (ör. `parol 500`). Adın bir bölümü yeterlidir.
 2. Açılan listeden ilacı seçin. <kbd>Enter</kbd> ilk sonucu seçer. Ok tuşları ile listede gezebilirsiniz.
-3. Yeni satırda doz kutusuna günlük dozu yazın (ör. `1x1`, `2x1`, `haftada 1x1`).
-4. Program kutu sayısını hesaplar. Kutu sayısını isterseniz elle değiştirin.
+3. İlacın altında Medula'daki gibi "Adet / Periyot / Doz" alanları çıkar. İmleç doz alanına gelir. Dozu yazın (ör. `1 Günde 3 x 1`). Periyot birimini (Günde, Haftada, Ayda, Yılda) listeden seçebilirsiniz.
+4. Program "Adet" (kutu sayısı) alanını hesaplar. Adeti isterseniz elle değiştirin.
 
 - Elle eklenen ilaç raporsuz ve ilk alım (30 gün) kabul edilir.
 - Hastanın Medula kayıtlarında olan ama listeye girmeyen ilaçlar sonuçlarda önce gelir ("Hastanın kayıtlarında"). Bunlar Medula'daki doz ve tarihleri ile eklenir.

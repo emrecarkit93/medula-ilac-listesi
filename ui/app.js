@@ -232,29 +232,6 @@
       const inp = el('input', 'kutu' + (it.kutu == null ? ' bos' : ''));
       inp.type = 'number'; inp.min = '1'; inp.value = it.kutu == null ? '' : it.kutu;
       inp.oninput = () => { const v = parseInt(inp.value, 10); it.kutu = v > 0 ? v : null; inp.classList.toggle('bos', it.kutu == null); cikti(); };
-      if (it.elle && it.kategori !== 'asi') {
-        // Elle eklenen ilaçta doz yazılır, kutu hesaplanır
-        const dz = el('td');
-        const di = el('input', 'doz' + (it.doz ? '' : ' bos'));
-        di.placeholder = '1x1'; di.title = 'Günlük doz, ör. 1x1, 2x1, 3x2 veya "haftada 1x1"';
-        di.value = it.dozGiris || '';
-        di.dataset.elle = String(st.elle.indexOf(it));
-        di.oninput = () => {
-          it.dozGiris = di.value;
-          R.elleDoz(it, di.value, st.ayarlar);
-          di.classList.toggle('bos', !it.doz);
-          inp.value = it.kutu == null ? '' : it.kutu;
-          inp.classList.toggle('bos', it.kutu == null);
-          cikti();
-        };
-        di.onchange = () => ciz();
-        dz.append(di);
-        tr.append(dz);
-      } else {
-        tr.append(el('td', 'nowrap', it.doz ? it.doz.etiket : (it.kategori === 'asi' ? 'Tek doz' : '?')));
-      }
-      kt.append(inp);
-      tr.append(kt);
       const sil = el('td');
       const b = el('button', 'sil', '×'); b.title = 'Listeden çıkar';
       b.onclick = () => {
@@ -263,6 +240,19 @@
         it.neden = 'Elle çıkarıldı'; st.girmeyenler.unshift(it); ciz();
       };
       sil.append(b);
+      if (it.elle && it.kategori !== 'asi') {
+        // Elle eklenen ilaç: Medula'daki gibi Adet / Periyot / Doz alanları
+        tr.classList.add('elle-ust');
+        const dozYazi = el('td', 'nowrap', it.doz ? it.doz.etiket : '?');
+        const kutuYazi = el('td', 'nowrap kutu-yazi', it.kutu == null ? '?' : String(it.kutu));
+        tr.append(dozYazi, kutuYazi, sil);
+        tb.append(tr);
+        tb.append(dozSatiri(it, dozYazi, kutuYazi));
+        return;
+      }
+      tr.append(el('td', 'nowrap', it.doz ? it.doz.etiket : (it.kategori === 'asi' ? 'Tek doz' : '?')));
+      kt.append(inp);
+      tr.append(kt);
       tr.append(sil);
       tb.append(tr);
     });
@@ -283,6 +273,68 @@
     });
     $('disAdet').textContent = st.girmeyenler.length;
     cikti();
+  }
+
+  // Uyarıları yenilemek için yeniden çizer; odaktaki doz alanı korunur (Tab ile geçişte).
+  function cizOdakli() {
+    setTimeout(() => {
+      const ak = document.activeElement;
+      const sinif = ak && ak.classList && ak.classList.contains('mdoz') ? [...ak.classList].find(c => c !== 'mdoz' && c !== 'bos') : null;
+      const satirlar = () => [...$('girenler').querySelectorAll('tr.doz-satir')];
+      const sira = sinif ? satirlar().indexOf(ak.closest('tr.doz-satir')) : -1;
+      ciz();
+      const hedef = sira >= 0 && satirlar()[sira] && satirlar()[sira].querySelector('.mdoz.' + sinif);
+      if (hedef) { hedef.focus(); if (hedef.select) hedef.select(); }
+    }, 0);
+  }
+
+  // Medula "Adet / Periyot / Doz" alanları: [adet] / [periyot] [Günde▼] / [a] x [b]
+  function dozSatiri(it, dozYazi, kutuYazi) {
+    const f = it.dozForm || (it.dozForm = { periyot: '1', birim: 'Günde', a: '', b: '1' });
+    const tr = el('tr', 'doz-satir');
+    const td = el('td');
+    td.colSpan = 5;
+    const sayi = (cls, deger, baslik, ondalik) => {
+      const i = el('input', 'mdoz ' + cls);
+      i.type = 'text'; i.inputMode = ondalik ? 'decimal' : 'numeric';
+      i.value = deger; i.title = baslik;
+      return i;
+    };
+    const adet = sayi('adet', it.kutu == null ? '' : String(it.kutu), 'Adet (kutu sayısı)');
+    const periyot = sayi('periyot', f.periyot, 'Periyot');
+    const birim = el('select', 'mdoz birim');
+    for (const b of ['Günde', 'Haftada', 'Ayda', 'Yılda']) { const o = el('option', null, b); o.value = b; birim.append(o); }
+    birim.value = f.birim; birim.title = 'Periyot birimi';
+    const a = sayi('doz-a', f.a, 'Doz: kaç kez', true);
+    a.dataset.elle = String(st.elle.indexOf(it));
+    const bb = sayi('doz-b', f.b, 'Doz: kaç adet', true);
+    const goster = () => {
+      dozYazi.textContent = it.doz ? it.doz.etiket : '?';
+      kutuYazi.textContent = it.kutu == null ? '?' : String(it.kutu);
+      adet.classList.toggle('bos', it.kutu == null);
+      a.classList.toggle('bos', !it.doz);
+      cikti();
+    };
+    const dozDegisti = () => {
+      Object.assign(f, { periyot: periyot.value.trim(), birim: birim.value, a: a.value.trim(), b: bb.value.trim() });
+      const n = parseFloat(f.a.replace(',', '.'));
+      const m = parseFloat((f.b || '1').replace(',', '.'));
+      const p = parseInt(f.periyot, 10) > 0 ? parseInt(f.periyot, 10) : 1;
+      R.elleDoz(it, n > 0 ? `${f.a} x ${m > 0 ? f.b || '1' : '1'}` : '', st.ayarlar, `${p} ${f.birim}`);
+      adet.value = it.kutu == null ? '' : String(it.kutu);
+      goster();
+    };
+    [periyot, a, bb].forEach(i => { i.oninput = dozDegisti; i.onchange = cizOdakli; });
+    birim.onchange = () => { dozDegisti(); cizOdakli(); };
+    adet.oninput = () => { const v = parseInt(adet.value, 10); it.kutu = v > 0 ? v : null; goster(); };
+    const ayrac = t => el('span', 'mdoz-ayrac', t);
+    const kutu = el('div', 'mdoz-alan');
+    kutu.append(el('span', 'mdoz-baslik', 'Adet / Periyot / Doz'), adet, ayrac('/'), periyot, birim, ayrac('/'), a, ayrac('x'), bb);
+    td.append(kutu);
+    tr.append(td);
+    adet.classList.toggle('bos', it.kutu == null);
+    a.classList.toggle('bos', !it.doz);
+    return tr;
   }
 
   function cikti() {
@@ -347,7 +399,7 @@
         const it = elleEkle(x);
         $('ilacAra').value = ''; ilacSonucGizle(); ciz();
         durum(`${it.ad} listeye eklendi. Dozu yazın.`, 'tamam');
-        const di = document.querySelector(`input.doz[data-elle="${st.elle.indexOf(it)}"]`);
+        const di = document.querySelector(`input.doz-a[data-elle="${st.elle.indexOf(it)}"]`);
         if (di) di.focus();
       }, listede);
     }
@@ -409,6 +461,7 @@
     }
   }
   $('raporKontrol').onclick = raporKontrol;
+  api.onMedulaBilgi(m => durum(m, 'uyari'));
   api.onRaporDurum(m => { $('raporDurum').textContent = m; $('raporDurum').className = 'durum'; });
 
   // ---------- Olaylar ----------
