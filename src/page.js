@@ -225,6 +225,29 @@
       .filter(visible)
       .find(i => pw.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING);
     let odak = false;
+    // Sayfa açılınca alanda kalmış eski güvenlik kodu silinir (her sayfada yeni kod gelir)
+    if (kod && !window.__mKodTemiz) {
+      window.__mKodTemiz = true;
+      if (kod.value && document.activeElement !== kod) {
+        kod.value = '';
+        kod.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    // KVKK taahhüt kutusu işaretli gelir (sayfa başına bir kez; kullanıcı kaldırırsa yeniden işaretlenmez)
+    if (!window.__mKvkk) {
+      const TRK = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+      const buyuk = x => String(x || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TRK[c]).toUpperCase();
+      const kvkk = [...document.querySelectorAll('input[type=checkbox]')].filter(visible).find(cb => {
+        const yer = cb.closest('label') || cb.closest('tr') || cb.parentElement;
+        const etiket = cb.id ? document.querySelector(`label[for="${CSS.escape(cb.id)}"]`) : null;
+        return /KVKK|KISISEL VERILERIN/.test(buyuk((yer ? yer.textContent : '') + ' ' + (etiket ? etiket.textContent : '')));
+      });
+      if (kvkk) {
+        window.__mKvkk = true;
+        if (!kvkk.checked) kvkk.click();
+        if (!kvkk.checked) { kvkk.checked = true; kvkk.dispatchEvent(new Event('change', { bubbles: true })); }
+      }
+    }
     if (kod) {
       // Kod yazılıp Enter'a basılınca "Giriş Yap" butonuna basılır
       if (!kod.dataset.mGiris) {

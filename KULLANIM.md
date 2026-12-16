@@ -13,7 +13,7 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 - **Sol taraf:** Medula sayfası. Medula'ya her zamanki gibi giriş yapın.
 - **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları. Yanında Medula sayfasının boyutu için −, + ve "Sığdır" butonları var. "Sığdır" açıkken program sayfayı pencereye kendisi sığdırır, yatay kaydırma gerekmez. Program sayfayı yalnız sayfa pencereden taşarsa küçültür. Sayfa sığıyorsa boyut değişmez. Pencereyi büyütürseniz program sayfayı yeniden sığdırır. − veya + butonuna basınca otomatik sığdırma kapanır. Tekrar açmak için "Sığdır" butonuna basın.
 - **Sağ panel:** T.C. alanı, ilaç listesi ve ayarlar.
-- **Medula'yı kapat / Medula'yı aç:** Sağ panelin sağ üst köşesindeki buton. "Medula'yı kapat" soldaki Medula sayfasını kapatır. "Medula'yı aç" Medula'yı giriş sayfasından yeniden açar. Medula bir hata verip ilerlemezse bu butonla sayfayı kapatıp yeniden açın.
+- **Medula'yı kapat / Medula'yı aç:** Sağ panelin sağ üst köşesindeki buton. "Medula'yı kapat" soldaki Medula sayfasını kapatır. "Medula'yı aç" Medula'yı giriş sayfasından yeniden açar. Medula bir hata verip ilerlemezse bu butonla sayfayı kapatıp yeniden açın. Kapatınca program eski Medula oturumunu ve önbelleği siler. Açınca giriş sayfası temiz gelir ve yeni bir güvenlik kodu ister. Sayfa boyutu da sıfırlanır ve program sayfayı yeniden sığdırır.
 
 ## İlk açılışta: Medula girişi
 
@@ -21,11 +21,10 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 2. "Medula girişi" bölümüne kullanıcı adını ve şifreyi yazın.
 3. "Kaydet" butonuna basın.
 
-Bundan sonra program, Medula giriş sayfasında kullanıcı adı ve şifre alanlarını kendisi doldurur. İmleç "Güvenlik Anahtarı" alanına gelir. Bilgiler yalnız bu bilgisayarda ve şifreli saklanır.
+Bundan sonra program, Medula giriş sayfasında kullanıcı adı ve şifre alanlarını kendisi doldurur. Program "Güvenlik Anahtarı" alanında kalan eski kodu siler ve imleci bu alana getirir. KVKK kutusu işaretli gelir. Bilgiler yalnız bu bilgisayarda ve şifreli saklanır.
 
 1. Resimdeki güvenlik kodunu yazın.
-2. KVKK kutusunu işaretleyin.
-3. <kbd>Enter</kbd> tuşuna basın. Program "Giriş Yap" butonuna basar.
+2. <kbd>Enter</kbd> tuşuna basın. Program "Giriş Yap" butonuna basar.
 
 Program güvenlik kodunu kendisi okumaz. Bu kod, Medula'ya bir kişinin girdiğini doğrulamak için vardır.
 

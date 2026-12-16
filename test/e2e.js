@@ -33,6 +33,7 @@ const { _electron: electron } = require('playwright-core');
   const kayit = fs.readFileSync(path.join(process.env.HOME, '.config', 'Medula Ilac Listesi', 'ayarlar.json'), 'utf8');
   console.log('ŞİFRE DÜZ METİN OLARAK SAKLI MI:', kayit.includes('deneme_sifre'));
 
+  console.log('KVKK İŞARETLİ / ESKİ KOD SİLİNDİ:', JSON.stringify(await medulaJs(`document.getElementById('kvkk') ? [document.getElementById('kvkk').checked, document.getElementById('kod').value] : null`)));
   console.log('ODAK GÜVENLİK ANAHTARINDA MI:', JSON.stringify(await medulaJs(`document.activeElement && document.activeElement.id`)));
 
   // 2) Giriş yap: kodu yaz, KVKK kutusunu işaretle, Enter'a bas (program "Giriş Yap" butonuna basar)
@@ -180,6 +181,7 @@ const { _electron: electron } = require('playwright-core');
   }
 
   // 4e) Medula sayfasını kapat ve aç
+  const olcekOnce = await win.textContent('#yakinlikYuzde');
   await win.click('#medulaAcKapat');
   await win.waitForTimeout(800);
   const kapali = await app.evaluate(({ webContents }) => webContents.getAllWebContents().map(w => w.getURL()).filter(u => !u.includes('/ui/')));
@@ -190,8 +192,13 @@ const { _electron: electron } = require('playwright-core');
   console.log('KAPALIYKEN LİSTELE:', await win.textContent('#durum'));
   if (process.env.EKRAN3) await win.screenshot({ path: process.env.EKRAN3 });
   await win.click('#medulaAc');
-  await win.waitForTimeout(2500);
+  await win.waitForTimeout(3500);
+  console.log('ÖLÇEK (önce / sonra):', olcekOnce, '/', await win.textContent('#yakinlikYuzde'), '| KVKK / kod:', JSON.stringify(await medulaJs(`document.getElementById('kvkk') ? [document.getElementById('kvkk').checked, document.getElementById('kod').value] : null`)));
   console.log('MEDULA AÇIK:', await win.textContent('#medulaAcKapat'), '| yer tutucu görünür:', await win.isVisible('#medulaKapali'), '| giriş alanları:', JSON.stringify(await medulaJs(`[document.getElementById('kullanici')?.value, document.getElementById('sifre')?.value]`)));
+  await medulaJs(`(() => { const k = document.getElementById('kod'); if (!k) return null; k.value = '11111';
+    k.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return 1; })()`);
+  await win.waitForTimeout(3500);
+  console.log('YENİDEN GİRİŞ SONRASI ÖLÇEK:', await win.textContent('#yakinlikYuzde'), '| adres:', JSON.stringify(await medulaJs('location.pathname.split("/").pop()')));
 
   const png = await app.evaluate(async ({ webContents }) => {
     const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));

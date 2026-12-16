@@ -152,6 +152,7 @@ function pencereAc() {
   wc.on('did-navigate', adresGonder);
   wc.on('did-navigate-in-page', adresGonder);
   wc.on('did-finish-load', () => {
+    if (!medulaAcik || wc.getURL().startsWith('about:')) return;
     const a = ayarlariOku();
     wc.setZoomFactor(a.medulaYakinlik || 1);
     yakinlikGonder();
@@ -188,10 +189,11 @@ function yakinlikKaydet(z, otomatik) {
 // - sifirla=true: önce %100'e döner, sonra sığana kadar küçültür (pencere boyutu değişince, Sığdır butonunda).
 const bekle = ms => new Promise(r => setTimeout(r, ms));
 let sigdirMesgul = false;
+let medulaAcik = true; // "Medula'yı kapat" ile false olur
 let ilkSigdirmaYapildi = false;
 let bekleyen = null; // ölçüm sürerken gelen istek: null, false (küçült) veya true (sıfırla)
 async function sigdir(sifirla) {
-  if (!medula) return;
+  if (!medula || !medulaAcik) return; // kapalı (gizli) sayfa ölçülmez
   if (sigdirMesgul) { bekleyen = bekleyen || !!sifirla; return; }
   sigdirMesgul = true;
   const wc = medula.webContents;
@@ -460,17 +462,28 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
 });
 
 // Medula sayfasını kapatır (boş sayfa, görünüm gizlenir) veya yeniden açar (giriş sayfası).
-ipcMain.handle('medula:goster', (_e, ac) => {
+ipcMain.handle('medula:goster', async (_e, ac) => {
   if (!medula) return false;
   const wc = medula.webContents;
   if (ac) {
+    medulaAcik = true;
     medula.setVisible(true);
+    yerlesim();
+    ilkSigdirmaYapildi = false; // açılan ilk sayfada sığdırma baştan yapılır
     wc.loadURL(process.env.MEDULA_ADRES || ayarlariOku().medulaAdres).catch(() => {});
     return true;
   }
+  medulaAcik = false;
   for (const w of [...popups]) { try { BrowserWindow.fromWebContents(w).close(); } catch {} }
-  wc.loadURL('about:blank').catch(() => {});
+  await wc.loadURL('about:blank').catch(() => {});
   medula.setVisible(false);
+  // Tarayıcıyı kapatıp açmak gibi: eski oturum (çerezler) ve önbellek silinir.
+  // Böylece yeniden açınca Medula yeni bir güvenlik kodu ister ve eski kod kalmaz.
+  try {
+    await wc.session.clearCache();
+    await wc.session.clearStorageData({ storages: ['cookies', 'cachestorage', 'serviceworkers'] });
+    wc.navigationHistory.clear();
+  } catch {}
   return false;
 });
 
