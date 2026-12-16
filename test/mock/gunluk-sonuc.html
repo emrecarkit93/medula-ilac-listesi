@@ -1,12 +1,11 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Reçete Listesi (Günlük)</title></head>
-<body style="font-family:Arial"><h4>Reçete Listesi (Günlük)</h4>
-<table border="1" id="liste"><tr><th>Sıra</th><th>Reçete<br>No</th><th>Reçete<br>Tarihi</th><th>Hasta Adı Soyadı</th><th>Tutar</th></tr></table>
-<script>
-// Reçeteler biraz gecikmeyle gelir (ilk anda tablo boştur)
-setTimeout(() => {
-  document.getElementById('liste').insertAdjacentHTML('beforeend',
-    '<tr><td>1</td><td><a href="form.html?recete=3K8D2PL">3K8D2PL</a></td><td>16/12/2026</td><td>DENEME HASTA</td><td>120,50</td></tr>' +
-    '<tr><td>2</td><td><a href="form.html?recete=9X1AB7Q">9X1AB7Q</a></td><td>16/12/2026</td><td>İKİNCİ HASTA</td><td>80,00</td></tr>' +
-    '<tr><td>3</td><td><a href="form.html?recete=5TT0ZK1">5TT0ZK1</a></td><td>16/12/2026</td><td>ÜÇÜNCÜ HASTA</td><td>45,00</td></tr>');
-}, 800);
-</script></body></html>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Reçete Listesi Sorgulama (Günlük)</title></head>
+<body style="font-family:Verdana;font-size:12px"><div style="background:#5a6e8c;color:#fff;padding:4px"><b>Reçete Listesi Sorgulama (Günlük)</b></div>
+<form id="form1">
+<div style="background:#5a6e8c;color:#fff;padding:2px"><b>Sonlandırılmamış Reçeteler</b></div>
+<table><tr><td>Fatura Türü :</td><td><select><option>B Grubu</option></select></td><td>Dönem :</td><td><select><option>2026 Aralık</option></select></td></tr>
+<tr><td colspan="4" align="center"><input type="button" value="Sorgula" onclick="location.href='hata.html'"></td></tr></table>
+<table border="1" id="liste"><tr><th>Sıra</th><th>Reçete<br>No</th><th>Reçete<br>Tarihi</th><th>Hasta Adı Soyadı</th><th>Tutar</th></tr>
+<tr><td>1</td><td><a href="form.html?recete=3K8D2PL">3K8D2PL</a></td><td>16/12/2026</td><td>DENEME HASTA</td><td>120,50</td></tr>
+<tr><td>2</td><td><a href="form.html?recete=9X1AB7Q">9X1AB7Q</a></td><td>16/12/2026</td><td>İKİNCİ HASTA</td><td>80,00</td></tr>
+<tr><td>3</td><td><a href="form.html?recete=5TT0ZK1">5TT0ZK1</a></td><td>16/12/2026</td><td>ÜÇÜNCÜ HASTA</td><td>45,00</td></tr>
+</table></form></body></html>

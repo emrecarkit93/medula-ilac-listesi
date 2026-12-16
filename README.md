@@ -40,14 +40,15 @@ Program güvenlik kodunu kendisi okumaz. Bu kod, Medula'ya bir kişinin girdiği
 
 Giriş yapınca Medula ana sayfası (Duyurular) açılır. Program bundan sonra bu adımları kendisi ve hızlıca yapar:
 
-1. Soldaki menüde alttaki (2.) "Reçete Listesi" bağlantısına basar. Bu bağlantı günlük reçete listesini açar.
-2. Açılan listeden rastgele bir reçeteyi açar.
+1. Soldaki menüde alttaki (2.) "Reçete Listesi" bağlantısına basar. "Reçete Listesi Sorgulama (Günlük)" ekranı açılır.
+2. "Sorgula" butonuna basar. "Fatura Türü" ve "Dönem" alanları Medula'nın seçtiği gibi kalır.
+3. Listelenen reçetelerden rastgele birini açar.
 
-Liste 3 saniyede gelmezse program bağlantıya bir kez daha basar.
+Ekran 3 saniyede gelmezse program bağlantıya bir kez daha basar.
 
 Program her adımı sağ paneldeki durum satırına yazar (ör. "Günlük listeden 2. reçete açıldı"). Listede reçete yoksa program bunu yazar ve durur. Program bu işi her girişte bir kez yapar: program açılınca, Medula'ya giriş yapınca ve "Medula'yı aç" butonundan sonra. Medula sayfayı yeniden yüklemeden değiştirse de program menüyü her saniye arar ve bulur.
 
-Ayarlar sekmesindeki "Girişten sonra menüde alttaki Reçete Listesi bağlantısına bas" kutusu bu işi açar veya kapatır. Yanındaki "Şimdi dene" butonu bu işi hemen yapar. Medula'ya giriş yaptıktan sonra bu butonu kullanın.
+Ayarlar sekmesindeki "Girişten sonra menüde alttaki Reçete Listesi bağlantısına bas, Sorgula butonuna bas" kutusu bu işi açar veya kapatır. Yanındaki "Şimdi dene" butonu bu işi hemen yapar. Medula'ya giriş yaptıktan sonra bu butonu kullanın.
 
 **Çalışmazsa:**
 

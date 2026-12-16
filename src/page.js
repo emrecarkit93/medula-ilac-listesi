@@ -298,8 +298,8 @@
     return { ok: true, metin: (list[0].el.value || list[0].el.textContent || '').trim() };
   }
 
-  // Girişten sonra: alttaki "Reçete Listesi" > listeden rastgele bir reçete.
-  // adim: 'menu' (sira. "Reçete Listesi" menüsüne bas, -1: alttaki),
+  // Girişten sonra: alttaki "Reçete Listesi" > Sorgula > listeden rastgele bir reçete.
+  // adim: 'menu' (sira. "Reçete Listesi" menüsüne bas, -1: alttaki), 'sorgula' ("Sorgula" butonuna bas),
   // 'sec' (listeden rastgele bir reçeteye bas), 'tani' (sayfa yapısı).
   function pageGunluk(adim, sira) {
     const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
@@ -376,6 +376,15 @@
       const hedef = o.d;
       bas(hedef);
       return { ok: true, adet: ogeler.length, etiket: hedef.tagName + (hedef.type ? ':' + hedef.type : '') + (hedef.id ? ' #' + hedef.id : '') + (hedef.getAttribute('onclick') ? ' onclick' : '') };
+    }
+    if (adim === 'sorgula') {
+      // Yalnız "Reçete Listesi Sorgulama" ekranında "Sorgula" butonuna basılır
+      if (!/RECETE LISTESI SORGULA|SONLANDIRILMAMIS RECETELER/.test(govde())) return { ok: false };
+      const b = [...document.querySelectorAll('button,input[type=button],input[type=submit],input[type=image],a')]
+        .filter(visible).find(el => harf((el.tagName === 'INPUT' ? el.value : el.textContent) || el.title || el.alt) === 'SORGULA');
+      if (!b) return { ok: false };
+      bas(b);
+      return { ok: true, etiket: b.tagName + (b.type ? ':' + b.type : '') + (b.id ? ' #' + b.id : '') };
     }
     if (adim === 'sec') {
       const lt = listeTablosu();
