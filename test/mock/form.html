@@ -23,7 +23,10 @@ if (q.get('islem') === 'rapor' && q.get('tc')) {
     ['401122334', '0099/2025', '01/06/2025', '01/06/2025', '01/06/2026', 'DEVLET HASTANESİ'],
     ['600000001', '3001/2026', '01/12/2026', '01/12/2026', '01/12/2027', 'ÖZEL HASTANE']
   ];
-  setTimeout(() => {
+  // 10000000214: rapor yok yazısı; 10000000078: boş rapor tablosu
+  if (q.get('tc') === '10000000214') { raporlar.length = 0; setTimeout(() => { document.getElementById('sonuc').innerHTML = '<p style="color:red">Hastaya ait rapor bulunamadı.</p>'; }, 600); }
+  else if (q.get('tc') === '10000000078') raporlar.length = 0;
+  if (q.get('tc') !== '10000000214') setTimeout(() => {
     let h = '<div style="background:#5a6e8c;color:#fff;padding:4px">Hasta Rapor Listesi</div><table border="1" cellspacing="0"><tr><th>Rapor Takip No</th><th>Rapor No</th><th>Rapor Tarihi</th><th>Başlangıç Tarihi</th><th>Bitiş Tarihi</th><th>Tesis</th><th></th></tr>';
     for (const r of raporlar) h += '<tr>' + r.map(c => '<td>' + c + '</td>').join('') +
       '<td><input type="button" value="Görüntüle" onclick="location=\'rapor.html?no=' + r[0] + '&tc=' + q.get('tc') + '\'"></td></tr>';

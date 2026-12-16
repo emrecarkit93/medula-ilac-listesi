@@ -168,3 +168,9 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .elle-etken-liste li b { flex: 1; }
 .elle-etken-liste .sil { border: none; background: none; color: var(--soluk); font-size: 16px; padding: 0 6px; }
 .elle-etken-liste .sil:hover { color: var(--hata); }
+
+/* Medula sayfasını kapat / aç */
+.medula-ac-kapat { margin-left: auto; align-self: center; margin-bottom: 4px; padding: 5px 10px; font-size: 13px; }
+.medula-ac-kapat.kapali { background: var(--vurgu); border-color: var(--vurgu); color: #fff; font-weight: 600; }
+.medula-kapali { position: fixed; top: var(--bar-h); left: 0; right: var(--panel-w); bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--soluk); font-size: 16px; }
+.medula-kapali .ana-buton { font-size: 16px; padding: 10px 22px; }

@@ -384,8 +384,9 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
     durum('Medula: rapor listesi bekleniyor...');
     const l = await bekleSonuc(liste, r => r.tablo || r.yok, 20000);
     if (!l) return { ok: false, hata: 'Rapor listesi okunamadı. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgi gönderin.' };
-    if (!l.r.tablo) return { ok: true, raporlar: [], bilgi: 'Hastanın raporu yok.' };
+    if (!l.r.tablo) return { ok: true, raporlar: [], raporYok: true };
     const satirlar = l.r.satirlar;
+    if (!satirlar || !satirlar.length) return { ok: true, raporlar: [], raporYok: true };
     if (l.r.etkenSutunu) return { ok: true, raporlar: satirlar };
 
     // 4) Hangi raporlar açılacak: önce süresi devam edenler (en geç biten önce), sonra gerekirse bitmişler
@@ -456,6 +457,21 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
   } finally {
     raporMesgul = false;
   }
+});
+
+// Medula sayfasını kapatır (boş sayfa, görünüm gizlenir) veya yeniden açar (giriş sayfası).
+ipcMain.handle('medula:goster', (_e, ac) => {
+  if (!medula) return false;
+  const wc = medula.webContents;
+  if (ac) {
+    medula.setVisible(true);
+    wc.loadURL(process.env.MEDULA_ADRES || ayarlariOku().medulaAdres).catch(() => {});
+    return true;
+  }
+  for (const w of [...popups]) { try { BrowserWindow.fromWebContents(w).close(); } catch {} }
+  wc.loadURL('about:blank').catch(() => {});
+  medula.setVisible(false);
+  return false;
 });
 
 ipcMain.handle('nav:adres', () => (medula ? medula.webContents.getURL() : ''));

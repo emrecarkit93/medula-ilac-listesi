@@ -166,6 +166,33 @@ const { _electron: electron } = require('playwright-core');
   console.log('AYARLARDA KAYIT:', JSON.stringify(await win.$$eval('#elleEtkenListe li', ls => ls.map(l => l.innerText.replace(/\s+/g, ' ')))));
   await win.click('[data-sekme=liste]');
 
+  // 4d) Hastanın hiç raporu yok: her ilaç için "Raporu yok" uyarısı
+  for (const [ad, tc] of [['YAZI', '10000000214'], ['BOŞ TABLO', '10000000078']]) {
+    await win.fill('#tc', tc);
+    await win.click('#listele');
+    await win.waitForTimeout(1000);
+    await win.waitForFunction(() => !document.getElementById('listele').disabled, null, { timeout: 40000 });
+    await win.click('#raporKontrol');
+    await win.waitForTimeout(500);
+    await win.waitForFunction(() => !document.getElementById('raporKontrol').disabled, null, { timeout: 60000 });
+    const notlar = await win.$$eval('#raporListe li', ls => ls.map(l => l.innerText.split('\n')[1]));
+    console.log(`RAPOR YOK (${ad}):`, await win.textContent('#raporDurum'), '|', notlar.length, 'not |', JSON.stringify([...new Set(notlar)]));
+  }
+
+  // 4e) Medula sayfasını kapat ve aç
+  await win.click('#medulaAcKapat');
+  await win.waitForTimeout(800);
+  const kapali = await app.evaluate(({ webContents }) => webContents.getAllWebContents().map(w => w.getURL()).filter(u => !u.includes('/ui/')));
+  console.log('MEDULA KAPALI:', await win.textContent('#medulaAcKapat'), '| yer tutucu görünür:', await win.isVisible('#medulaKapali'), '| adresler:', JSON.stringify(kapali));
+  await win.fill('#tc', '10000000146');
+  await win.click('#listele');
+  await win.waitForTimeout(300);
+  console.log('KAPALIYKEN LİSTELE:', await win.textContent('#durum'));
+  if (process.env.EKRAN3) await win.screenshot({ path: process.env.EKRAN3 });
+  await win.click('#medulaAc');
+  await win.waitForTimeout(2500);
+  console.log('MEDULA AÇIK:', await win.textContent('#medulaAcKapat'), '| yer tutucu görünür:', await win.isVisible('#medulaKapali'), '| giriş alanları:', JSON.stringify(await medulaJs(`[document.getElementById('kullanici')?.value, document.getElementById('sifre')?.value]`)));
+
   const png = await app.evaluate(async ({ webContents }) => {
     const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));
     return (await wc.capturePage()).toPNG().toString('base64');

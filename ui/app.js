@@ -49,6 +49,17 @@
   api.onNav(url => { $('adres').value = url; $('navHata').textContent = ''; });
   api.onNavHata(m => { $('navHata').textContent = 'Sayfa açılamadı: ' + m; });
 
+  // ---------- Medula sayfasını kapat / aç ----------
+  let medulaAcik = true;
+  async function medulaGoster(ac) {
+    medulaAcik = await api.medulaGoster(ac);
+    $('medulaAcKapat').textContent = medulaAcik ? "Medula'yı kapat" : "Medula'yı aç";
+    $('medulaAcKapat').classList.toggle('kapali', !medulaAcik);
+    $('medulaKapali').classList.toggle('gizli', medulaAcik);
+  }
+  $('medulaAcKapat').onclick = () => medulaGoster(!medulaAcik);
+  $('medulaAc').onclick = () => medulaGoster(true);
+
   // ---------- Sekmeler ----------
   document.querySelectorAll('.sekme').forEach(b => b.onclick = () => {
     document.querySelectorAll('.sekme').forEach(x => x.classList.toggle('aktif', x === b));
@@ -77,6 +88,7 @@
       return;
     }
     onerileriGizle();
+    if (!medulaAcik) { durum('Medula sayfası kapalı. Önce "Medula\'yı aç" butonuna basın ve giriş yapın.', 'hata'); return; }
     const tc = tcTemizle(giris);
     $('tc').value = tc;
     if (tc.length !== 11) { durum('T.C. numarası 11 haneli olmalı.', 'hata'); $('tc').focus(); return; }
@@ -433,6 +445,7 @@
     $('raporListe').textContent = '';
     $('raporOzet').textContent = '';
     if (!tc) { raporDurumu('Önce hastanın T.C. numarası ile listeyi yapın.', 'hata'); return; }
+    if (!medulaAcik) { raporDurumu('Medula sayfası kapalı. Önce "Medula\'yı aç" butonuna basın.', 'hata'); return; }
     if (!st.girenler || !st.girenler.length) { raporDurumu('Listede ilaç yok.', 'uyari'); return; }
     $('raporKontrol').disabled = true;
     raporDurumu('Rapor kontrolü başladı...');
@@ -445,7 +458,7 @@
         const k = x.takip || x.no;
         if (!k || !atlanan.some(y => (y.takip || y.no) === k)) atlanan.push(x);
       }
-      st.raporMeta = { bilgi: r.bilgi, sure: r.sure, acilan, atlanan };
+      st.raporMeta = { bilgi: r.bilgi, sure: r.sure, acilan, atlanan, raporYok: !!r.raporYok };
       raporSonucGoster();
       ciz();
     } finally {
@@ -458,10 +471,21 @@
     const m = st.raporMeta;
     if (!m) return;
     const sonuc = R.raporKontrol(st.girenler, m.acilan, { today: st.sonuc.today, ay: 3 });
+    // Hastanın hiç raporu yoksa listedeki her ilaç için uyarı
+    if (m.raporYok) {
+      for (const x of sonuc) {
+        x.durum = 'raporYok';
+        x.uyari = true;
+        x.not = x.raporlu
+          ? 'Raporu yok. Hastanın Medula\'da hiç raporu yok, ama ilaç listede raporlu görünüyor. Kontrol edin.'
+          : 'Raporu yok. Hastanın Medula\'da hiç raporu yok.';
+      }
+    }
     st.rapor = sonuc;
     const okunamayan = m.acilan.filter(x => x.okunamadi).length;
     const uyariSay = sonuc.filter(x => x.uyari).length;
-    raporDurumu(m.bilgi || (uyariSay ? `${uyariSay} ilaç için dikkat notu var.` : 'Rapor kontrolü tamam. Raporu biten veya 3 aydan kısa sürede bitecek ilaç yok.'), uyariSay ? 'uyari' : 'tamam');
+    if (m.raporYok) raporDurumu(`Hastanın Medula'da hiç raporu yok. Listedeki ${sonuc.length} ilacın raporu yok.`, 'hata');
+    else raporDurumu(m.bilgi || (uyariSay ? `${uyariSay} ilaç için dikkat notu var.` : 'Rapor kontrolü tamam. Raporu biten veya 3 aydan kısa sürede bitecek ilaç yok.'), uyariSay ? 'uyari' : 'tamam');
     $('raporListe').textContent = '';
     sonuc.forEach((x, i) => {
       const it = st.girenler[i];
@@ -470,10 +494,11 @@
       let not = x.not;
       if (it && it.etkenElle && x.durum === 'yok' && x.raporlu && m.atlanan.length) not += ' Bazı raporlar açılmadı. "Rapor Kontrol" butonuna yeniden basın.';
       li.append(el('div', null, not));
-      if (it && !it.malzeme && (x.durum === 'bilinmiyor' || it.etkenElle)) li.append(etkenFormu(it, x.durum === 'bilinmiyor'));
+      if (it && !it.malzeme && !m.raporYok && (x.durum === 'bilinmiyor' || it.etkenElle)) li.append(etkenFormu(it, x.durum === 'bilinmiyor'));
       $('raporListe').append(li);
     });
     const ad = x => (x.takip || x.no || 'Rapor') + (x.bitis ? ' (bitiş ' + x.bitis + ')' : '');
+    if (m.raporYok) { $('raporOzet').textContent = 'Medula rapor ekranında rapor bulunamadı.'; return; }
     $('raporOzet').textContent = `${m.acilan.length - okunamayan} rapor okundu` +
       (okunamayan ? `, ${okunamayan} rapor açılamadı` : '') +
       (m.sure != null ? ` (${m.sure} sn)` : '') + '. ' +

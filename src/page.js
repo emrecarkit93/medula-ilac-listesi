@@ -317,19 +317,22 @@
     }
     const sutun = (b, rx) => b.findIndex(x => rx.test(x));
 
+    const listeAdaylari = () => tablolar(b => b.some(x => /BITIS/.test(x)) && b.some(x => /RAPOR|TAKIP|BASLANGIC/.test(x)) &&
+        !b.some(x => /^(ETKIN|ETKEN) MADDE/.test(x)) && !b.some(x => x === ':'));
     function listeTablosu() {
       // Etiket tablolarını (Bitiş Tarihi : ...) dışarıda bırak: başlıkta ":" olmamalı, bitiş sütununda tarih olmalı.
-      const t = tablolar(b => b.some(x => /BITIS/.test(x)) && b.some(x => /RAPOR|TAKIP|BASLANGIC/.test(x)) &&
-          !b.some(x => /^(ETKIN|ETKEN) MADDE/.test(x)) && !b.some(x => x === ':'))
+      const t = listeAdaylari()
         .filter(t => { const k = t.basliklar.findIndex(x => /BITIS/.test(x)); return t.veri.some(r => r.cells[k] && tarih(metin(r.cells[k]))); })
         .sort((a, b) => b.veri.length - a.veri.length);
       return t[0] || null;
     }
+    // Rapor listesi tablosu var ama hiç dolu satırı yok: hastanın raporu yok
+    const bosListe = () => { const a = listeAdaylari(); return a.length > 0 && a.every(t => !t.veri.some(r => String(r.textContent || '').trim())); };
 
     if (islem === 'liste') {
       const lt = listeTablosu();
-      const yok = /(RAPOR(U)? (KAYDI )?BULUNAMADI|KAYIT BULUNAMADI|RAPORU (BULUNMAMAKTADIR|YOKTUR)|RAPOR YOK)/.test(bodyText());
-      if (!lt) return { tablo: false, yok };
+      const yok = /(RAPOR(U|LARI)? (KAYDI )?BULUNAMADI|KAYIT BULUNAMADI|SONUC BULUNAMADI|RAPORU? (BULUNMAMAKTADIR|YOKTUR)|RAPOR YOK|AIT (HICBIR )?RAPOR (YOK|BULUNAMADI|BULUNMAMAKTADIR))/.test(bodyText());
+      if (!lt) return { tablo: false, yok: yok || bosListe() };
       const b = lt.basliklar;
       const iTakip = sutun(b, /TAKIP/), iNo = sutun(b, /RAPOR ?NO|^NO$/), iBas = sutun(b, /BASLANGIC/), iBit = sutun(b, /BITIS/);
       const iEtken = sutun(b, /(ETKIN|ETKEN) MADDE/);

@@ -13,6 +13,7 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 - **Sol taraf:** Medula sayfası. Medula'ya her zamanki gibi giriş yapın.
 - **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları. Yanında Medula sayfasının boyutu için −, + ve "Sığdır" butonları var. "Sığdır" açıkken program sayfayı pencereye kendisi sığdırır, yatay kaydırma gerekmez. Program sayfayı yalnız sayfa pencereden taşarsa küçültür. Sayfa sığıyorsa boyut değişmez. Pencereyi büyütürseniz program sayfayı yeniden sığdırır. − veya + butonuna basınca otomatik sığdırma kapanır. Tekrar açmak için "Sığdır" butonuna basın.
 - **Sağ panel:** T.C. alanı, ilaç listesi ve ayarlar.
+- **Medula'yı kapat / Medula'yı aç:** Sağ panelin sağ üst köşesindeki buton. "Medula'yı kapat" soldaki Medula sayfasını kapatır. "Medula'yı aç" Medula'yı giriş sayfasından yeniden açar. Medula bir hata verip ilerlemezse bu butonla sayfayı kapatıp yeniden açın.
 
 ## İlk açılışta: Medula girişi
 
@@ -85,6 +86,7 @@ Sonuç, butonun altında ve ilaç tablosunda ilacın altında görünür:
 - **Bitiş tarihi okunamadı:** kırmızı not çıkar. Raporun bitiş tarihini Medula'da kontrol edin.
 - **Raporlu ilacın etken maddesi raporlarda yok:** kırmızı not çıkar.
 - **Raporsuz ilaç raporda yok:** yalnız bilgi olarak yazar.
+- **Hastanın hiç raporu yok:** program her ilaç için "Raporu yok" uyarısı yazar. Listede raporlu görünen ilaçlarda ayrıca "Kontrol edin" yazar.
 
 ### Etken madde bilinmiyor
 

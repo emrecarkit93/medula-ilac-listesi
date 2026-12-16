@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('api', {
   doldur: tc => ipcRenderer.invoke('medula:doldur', tc),
   oku: () => ipcRenderer.invoke('medula:oku'),
   adres: () => ipcRenderer.invoke('nav:adres'),
+  medulaGoster: ac => ipcRenderer.invoke('medula:goster', ac),
   nav: (cmd, url) => ipcRenderer.invoke('nav', cmd, url),
   panoOku: () => ipcRenderer.invoke('pano:oku'),
   panoYaz: t => ipcRenderer.invoke('pano:yaz', t),
