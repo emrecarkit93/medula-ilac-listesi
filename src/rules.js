@@ -262,13 +262,18 @@
   }
 
   // Kutu sayısı: (günlük doz × gün) ÷ kutudaki adet, yukarı yuvarlanır.
+  const SABIT_KUTU_GRUPLARI = ['grip', 'akut', 'mideAkut', 'antibiyotik'];
   function kutuHesapla(out, s) {
     const { doz, kutuBoyu, kategori } = out;
     out.kutu = null;
     out.uyarilar = out.uyarilar.filter(u => !/okunamadı, kutuyu|en fazla \d+ kutu|^Dozu yazın|^Doz okunamadı$/.test(u));
-    // Ağrı kesici ve kas gevşetici: doz ve kutudaki adet ne olursa olsun sabit kutu (varsayılan 2)
-    if (kategori === 'agri' || kategori === 'kas') {
-      out.kutu = Math.max(1, Number(s.agriKasMaxKutu) || 2);
+    // Sabit kutu: doz, kutudaki adet ve 30/90 gün ne olursa olsun.
+    // Ağrı kesici ve kas gevşetici 2 kutu; grip, akut ilaç ve antibiyotik 1 kutu (Ayarlar'dan değişir).
+    const sabit = (kategori === 'agri' || kategori === 'kas') ? (Number(s.agriKasMaxKutu) || 2)
+      : SABIT_KUTU_GRUPLARI.includes(kategori) ? (Number(s.akutKutu) || 1) : 0;
+    out.sabitKutu = !!sabit;
+    if (sabit) {
+      out.kutu = Math.max(1, sabit);
       if (!doz) out.uyarilar.push(out.elle ? 'Dozu yazın (ör. 1x1)' : 'Doz okunamadı');
       return out;
     }

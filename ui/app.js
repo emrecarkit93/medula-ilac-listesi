@@ -238,7 +238,7 @@
       ad.append(el('div', 'ad', it.ad));
       const et = el('div', 'etiketler');
       et.append(el('span', 'etiket' + (it.raporlu ? ' rapor' : ''), it.raporlu ? 'Raporlu' : 'Raporsuz'));
-      et.append(el('span', 'etiket', it.surekli ? 'Sürekli · ' + it.gun + ' gün' : 'İlk alım · ' + it.gun + ' gün'));
+      et.append(el('span', 'etiket', it.sabitKutu ? `Sabit · ${it.kutu} kutu` : it.surekli ? 'Sürekli · ' + it.gun + ' gün' : 'İlk alım · ' + it.gun + ' gün'));
       if (it.kategori !== 'diger') et.append(el('span', 'etiket', R.KATEGORI_ADI[it.kategori]));
       if (it.eklendi) et.append(el('span', 'etiket', 'Elle eklendi'));
       ad.append(et);

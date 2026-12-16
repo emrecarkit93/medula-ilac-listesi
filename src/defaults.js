@@ -24,6 +24,8 @@
     surekliGun: 90,
     // Ağrı kesici ve kas gevşeticide en fazla kutu.
     agriKasMaxKutu: 2,
+    // Grip / soğuk algınlığı, akut ilaç (bulantı, kusma vb.) ve antibiyotik: her zaman bu kadar kutu
+    akutKutu: 1,
     // Listede her ilacın tarihini göster: 'gelecek' (yalnız bugünden sonra), 'her-zaman', 'hic'
     tarihGoster: 'gelecek',
 
@@ -53,7 +55,7 @@
 
     // İlaç grupları, ATC kodları ve sütun başlıkları listelerinin sürümü.
     // Artınca yeni kelimeler kullanıcının kayıtlı listelerine eklenir.
-    listeSurum: 4,
+    listeSurum: 5,
 
     // Medula sayfasının yakınlığı ve pencereye otomatik sığdırma.
     medulaYakinlik: 0.85,
@@ -106,7 +108,9 @@
       // Akut ilaçlar (balgam söktürücü vb.). Listeye girmez.
       akut: [
         'ASETILSISTEIN', 'ASIST', 'FLUIMUCIL', 'AMBROKSOL', 'MUCOSOLVAN', 'ERDOSTEIN',
-        'KARBOSISTEIN', 'GUAIFENESIN', 'BROMHEKSIN'
+        'KARBOSISTEIN', 'GUAIFENESIN', 'BROMHEKSIN',
+        // Bulantı ve kusma ilaçları
+        'METPAMID', 'METOKLOPRAMID', 'ONDANSETRON', 'ZOFRAN', 'DOMPERIDON', 'MOTILIUM', 'GRANISETRON'
       ],
       // Akut ilaç formları. Adında TABLET/KAPSÜL geçmeyen ilaçlarda aranır.
       akutForm: ['KREM', 'POMAD', 'MERHEM', 'JEL', 'LOSYON', 'GARGARA', 'SPREY', 'PASTIL', 'BURUN DAMLASI',
@@ -123,7 +127,8 @@
       // D01A deri mantar, M02A ağrı jeli/spreyi, S02 kulak, G01A vajinal
       // R05X soğuk algınlığı karışımları, R05D öksürük kesici, R05F karışımlar, R01B ağızdan burun açıcı
       grip: ['R05X', 'R05D', 'R05F', 'R01B'],
-      akut: ['R05C', 'R01A', 'R02A', 'A01AD', 'D01A', 'M02A', 'S02', 'G01A']
+      // A03FA bulantı/mide boşaltıcı (metoklopramid, domperidon), A04A bulantı-kusma (ondansetron)
+      akut: ['R05C', 'R01A', 'R02A', 'A01AD', 'D01A', 'M02A', 'S02', 'G01A', 'A03FA', 'A04A']
     },
 
     // Medula tablosundaki sütun başlıkları (Türkçe harf ve büyük/küçük harf farkı yok sayılır).

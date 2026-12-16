@@ -336,3 +336,29 @@ test('Elle yazılan etken madde veya SGK kodu raporda aranır', () => {
   assert.equal(R.raporKontrol([ilac('metoprolol')], [rapor], { today: t })[0].durum, 'var');
   assert.equal(R.raporKontrol([ilac('SGKFDY')], [rapor], { today: t })[0].durum, 'yok');
 });
+
+test('grip, akut ilaç ve antibiyotik her zaman 1 kutu (sürekli olsa da)', () => {
+  assert.equal(R.classify('METPAMID 10 MG 30 TABLET', 'A03FA01', S), 'akut');
+  assert.equal(R.classify('ZOFRAN 8 MG 10 FILM TABLET', '', S), 'akut');
+  const T = {
+    headers: ['İlaç Adı', 'Verilebileceği Tarih', 'İlaç Kullanımı', 'Rap. Teşhisi/ Rap. Tak. No'],
+    rows: [
+      ['AUGMENTIN BID 1000 MG 14 FILM TABLET', '10/12/2026', 'Günde 3 x 1.0', '20.01 - 123456'],    // raporlu antibiyotik: listeye girer
+      ['TYLOL HOT 500 MG 12 POSET', '10/12/2026', 'Günde 3 x 1.0', ''],
+      ['METPAMID 10 MG 30 TABLET', '10/12/2026', 'Günde 3 x 1.0', ''],
+      ['CONCOR 5 MG 30 FILM TABLET', '10/12/2026', 'Günde 1 x 1.0', '']
+    ]
+  };
+  const res = R.evaluate(R.rowsToDrugs(T, S.basliklar).drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
+  const by = Object.fromEntries(res.included.concat(res.excluded).map(x => [x.ad.split(' ')[0], x]));
+  assert.equal(by.AUGMENTIN.kutu, 1);   // 3 x 90 / 14 = 20 olurdu
+  assert.equal(by.AUGMENTIN.sabitKutu, true);
+  assert.equal(by.TYLOL.kutu, 1);
+  assert.equal(by.METPAMID.kutu, 1);
+  assert.equal(by.CONCOR.kutu, 3);      // normal ilaç: 90 gün / 30
+  assert.equal(by.CONCOR.sabitKutu, false);
+  // Elle eklenen antibiyotik de 1 kutu; ayar değişirse ayardaki sayı
+  assert.equal(R.elleDoz(R.elleIlac({ ad: 'KLAMOKS BID 1000 MG 10 TABLET', atc: 'J01CR02' }, { settings: S }), '2x1', S).kutu, 1);
+  const S2 = R.mergeSettings(D, { akutKutu: 2 });
+  assert.equal(R.elleDoz(R.elleIlac({ ad: 'KLAMOKS BID 1000 MG 10 TABLET', atc: 'J01CR02' }, { settings: S2 }), '2x1', S2).kutu, 2);
+});

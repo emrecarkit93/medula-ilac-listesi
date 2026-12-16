@@ -70,6 +70,10 @@ const { _electron: electron } = require('playwright-core');
   await win.keyboard.type('1x1');
   await win.keyboard.press('Tab');
   await win.waitForTimeout(200);
+  await win.evaluate(() => [...document.querySelectorAll('#girmeyenler tr')].find(t => t.textContent.includes('TYLOL HOT')).querySelector('button').click());
+  await win.waitForTimeout(300);
+  console.log('GİRMEYENDEN EKLENEN (TYLOL HOT) kutu / etiket:', JSON.stringify(await win.evaluate(() => { const t = [...document.querySelectorAll('#girenler tr')].find(x => x.textContent.includes('TYLOL HOT'));
+    return t && [t.querySelector('input.kutu').value, [...t.querySelectorAll('.etiket')].map(x => x.textContent)]; })));
   console.log('ARVELES 1x1 SONRASI:', JSON.stringify(await arvSatir()), '|', (await win.textContent('#cikti')).split('\n').find(l => l.includes('ARVELES')));
 
   // 2a) İlaç ekle: veritabanından arama ve hastanın kayıtlarından ekleme
