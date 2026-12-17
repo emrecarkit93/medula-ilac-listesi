@@ -7,6 +7,7 @@ const DEFAULTS = require('./src/defaults');
 const R = require('./src/rules');
 const P = require('./src/page');
 const H = require('./src/rehber');
+const X = require('./src/xlsx');
 
 // Windows görev çubuğu programı bu kimlikle tanır ve exe simgesini gösterir
 if (process.platform === 'win32') app.setAppUserModelId('tr.eczane.medulailaclistesi');
@@ -725,7 +726,7 @@ function rehberYaz(r) {
 function iceAktar(metin) {
   const r = rehberOku();
   const say = { eklendi: 0, guncellendi: 0, ayni: 0, atlandi: 0 };
-  for (const x of H.ayristir(metin)) say[H.ekle(r, x.tc, x.ad)]++;
+  for (const x of H.ayristir(metin)) say[H.ekle(r, x.tc, x.ad, '', x.not)]++;
   rehberYaz(r);
   return { ...say, toplam: Object.keys(r).length };
 }
@@ -738,14 +739,35 @@ ipcMain.handle('rehber:kaydet', (_e, { tc, ad }) => {
   return sonuc;
 });
 ipcMain.handle('rehber:iceAktar', (_e, metin) => iceAktar(metin));
+ipcMain.handle('rehber:not', (_e, { tc, ad, not }) => {
+  const r = rehberOku();
+  if (!r[tc] && ad) H.ekle(r, tc, ad, new Date().toISOString().slice(0, 10));
+  if (!H.notYaz(r, tc, not)) return { ok: false };
+  rehberYaz(r);
+  return { ok: true, not: (r[tc] && r[tc].not) || '' };
+});
+ipcMain.handle('rehber:getir', (_e, tc) => { const h = rehberOku()[tc]; return h ? { tc, ad: h.ad, not: h.not || '' } : null; });
 ipcMain.handle('rehber:dosya', async () => {
   const sec = await dialog.showOpenDialog(win, {
     title: 'Hasta listesi dosyası seçin',
-    filters: [{ name: 'CSV veya metin', extensions: ['csv', 'txt'] }],
+    filters: [{ name: 'Excel veya CSV', extensions: ['xlsx', 'csv', 'txt'] }, { name: 'Tüm dosyalar', extensions: ['*'] }],
     properties: ['openFile']
   });
   if (sec.canceled || !sec.filePaths[0]) return null;
   const buf = fs.readFileSync(sec.filePaths[0]);
+  if (buf.length > 4 && buf.readUInt32LE(0) === 0x04034b50) {
+    // .xlsx: tüm sayfalar okunur
+    let sayfalar;
+    try { sayfalar = X.xlsxOku(buf); } catch (e) { return { hata: 'Excel dosyası okunamadı: ' + e.message }; }
+    const r = rehberOku();
+    const say = { eklendi: 0, guncellendi: 0, ayni: 0, atlandi: 0 };
+    for (const sf of sayfalar) for (const x of H.ayristir(sf.satirlar)) say[H.ekle(r, x.tc, x.ad, '', x.not)]++;
+    rehberYaz(r);
+    return { ...say, toplam: Object.keys(r).length };
+  }
+  if (buf.length > 4 && buf.readUInt32LE(0) === 0xe011cfd0) {
+    return { hata: 'Bu dosya eski Excel biçiminde (.xls). Excel\'de dosyayı açın, "Farklı Kaydet" ile "Excel Çalışma Kitabı (.xlsx)" olarak kaydedin ve yeniden deneyin.' };
+  }
   // Excel'in Türkçe CSV dosyaları çoğunlukla Windows-1254 kodlamasındadır.
   let metin = new TextDecoder('utf-8').decode(buf);
   if (metin.includes('�')) metin = new TextDecoder('windows-1254').decode(buf);

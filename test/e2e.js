@@ -156,6 +156,34 @@ const { _electron: electron } = require('playwright-core');
   await win.press('#tc', 'Enter');
   await win.waitForTimeout(300);
   console.log('BULUNAMADI:', await win.textContent('#durum'));
+  console.log('LİSTE SONRASI NOT KARTI:', await win.isVisible('#notKart'), '|', await win.textContent('#notHasta'));
+
+  // 2b2) Excel (.xlsx) dosyasından içe aktarma ve hasta notu
+  await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, path.join(__dirname, 'mock', 'rehber-deneme.xlsx'));
+  await win.click('[data-sekme=ayarlar]');
+  await win.click('#rehberDosya');
+  await win.waitForFunction(() => document.getElementById('rehberDurum').textContent.length > 0, null, { timeout: 10000 });
+  console.log('EXCEL İÇE AKTARMA:', await win.textContent('#rehberDurum'), '|', await win.textContent('#rehberSayi'));
+  await win.click('[data-sekme=liste]');
+  await win.fill('#tc', '');
+  await win.type('#tc', 'ahmet sın');
+  await win.waitForTimeout(500);
+  console.log('ÖNERİ (excel notu):', JSON.stringify(await win.$$eval('#oneriler .oneri', bs => bs.map(b => b.innerText.replace(/\n/g, ' | ')))));
+  await win.fill('#tc', '');
+  await win.type('#tc', 'zeynep');
+  await win.waitForTimeout(500);
+  await win.click('#oneriler .oneri-notbtn');
+  console.log('NOT KARTI:', await win.isVisible('#notKart'), '|', await win.textContent('#notHasta'));
+  await win.fill('#hastaNot', 'İlaçlarını kızı alır');
+  await win.click('#notKaydet');
+  await win.waitForTimeout(300);
+  console.log('NOT DURUM:', await win.textContent('#notDurum'));
+  await win.fill('#tc', '');
+  await win.type('#tc', 'zeyn');
+  await win.waitForTimeout(500);
+  console.log('ÖNERİ (yazılan not):', JSON.stringify(await win.$$eval('#oneriler .oneri', bs => bs.map(b => b.innerText.replace(/\n/g, ' | ')))));
+  if (process.env.EKRAN5) await win.screenshot({ path: process.env.EKRAN5 });
+  await win.press('#tc', 'Escape');
 
   // 2c) Sığdırma: geniş tablo pencereye sığmalı
   await win.waitForTimeout(2500);

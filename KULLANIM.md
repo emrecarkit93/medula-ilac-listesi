@@ -69,7 +69,27 @@ T.C. alanına numara yerine hastanın adını yazabilirsiniz. Program eşleşen 
 Rehber iki yolla dolar:
 
 - **Kendiliğinden:** Program her listede hastanın adını ve T.C. numarasını rehbere kaydeder.
-- **İçe aktararak:** Ayarlar > Hasta rehberi bölümünde bir hasta listesini yapıştırın veya bir CSV dosyası seçin. Listede T.C. ve ad soyad sütunları olmalı. Örneğin TEBEOS'un kendi "Excel'e aktar" özelliği ile aldığınız listeyi kullanabilirsiniz.
+- **İçe aktararak:** Ayarlar > Hasta rehberi bölümünde "Excel dosyasından içe aktar (.xlsx veya CSV)" butonuna basın ve dosyayı seçin. Bir hasta listesini kopyalayıp kutuya da yapıştırabilirsiniz.
+
+Excel dosyası için kurallar:
+
+- Dosyada T.C. ve ad soyad sütunları olmalı. Başlıklar `hasta_ad`, `hasta_soyad`, `hasta_tc` veya "Adı", "Soyadı", "T.C. Kimlik No" gibi olabilir.
+- Adı ve soyadı boş olan T.C. numaraları alınmaz.
+- Geçersiz T.C. numaraları alınmaz.
+- "Not" veya "Açıklama" sütunu varsa, program o sütunu hasta notu olarak alır.
+- Telefon sütunları alınmaz.
+- Eski Excel biçimi (.xls) okunmaz. Dosyayı Excel'de açın, "Farklı Kaydet" ile ".xlsx" olarak kaydedin.
+- Aynı dosyayı yeniden içe aktarırsanız kayıtlar çoğalmaz. Yazdığınız notlar silinmez.
+
+### Hasta notu
+
+Her hastaya kısa bir not yazabilirsiniz (en çok 500 harf).
+
+1. Arama kutusuna hastanın adını yazın.
+2. Öneri satırının sağındaki "Not yaz" butonuna basın.
+3. Notu yazın ve "Notu kaydet" butonuna basın (veya Ctrl+Enter).
+
+Not, arama önerilerinde hastanın adının altında görünür. Bir hastayı listelediğinizde, notu sağ panelde sarı bir kutuda görünür ve buradan değiştirebilirsiniz. Notu silmek için "Notu sil" butonuna basın.
 
 Rehber yalnız bu bilgisayarda ve şifreli saklanır. Program TEBEOS veritabanını okumaz ve değiştirmez.
 
@@ -232,7 +252,7 @@ Ayarlar sekmesinde şunları değiştirebilirsiniz:
 - Resmi tatiller. 2027 dini bayram tarihlerini Diyanet takviminden kontrol edin.
 - İlaç grupları. Program bir ilacı yanlış gruba koyarsa, ilacın adını doğru listeye ekleyin.
 - Medula girişi: kullanıcı adı ve şifre.
-- Hasta rehberi: içe aktarma, otomatik kaydı kapatma, rehberi silme.
+- Hasta rehberi: Excel dosyasından içe aktarma, otomatik kaydı kapatma, rehberi silme.
 - İleri düzey: Medula adresi ve tablo sütun başlıkları.
 
 ## Program tabloyu okuyamazsa

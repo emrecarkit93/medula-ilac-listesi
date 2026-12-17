@@ -116,6 +116,15 @@ details > summary { cursor: pointer; font-weight: 600; }
 .oneri:last-child { border-bottom: none; }
 .oneri:hover, .oneri:focus { background: #e3f4ee; }
 .oneri .oneri-tc { color: var(--soluk); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.oneri-satir { display: flex; border-bottom: 1px solid #eef1f4; }
+.oneri-satir:last-child { border-bottom: none; }
+.oneri-satir .oneri { border-bottom: none; flex: 1; flex-wrap: wrap; }
+.oneri .oneri-not { flex-basis: 100%; color: #8a5a00; font-size: 12px; white-space: normal; }
+.oneri-notbtn { border: none; border-left: 1px solid #eef1f4; border-radius: 0; background: #fff; padding: 0 10px; color: var(--soluk); font-size: 12px; }
+.oneri-notbtn:hover, .oneri-notbtn:focus { background: #fff6e0; color: #8a5a00; }
+.not-kart { background: #fffaf0; border-color: #f0d9a8; }
+.not-kart textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+.not-kart.notlu { border-color: #e0a830; box-shadow: 0 0 0 1px #e0a830 inset; }
 .oneri-yok { padding: 7px 10px; color: var(--soluk); }
 .rehber-sayi { font-weight: 600; margin: 4px 0 10px; }
 

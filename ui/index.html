@@ -57,6 +57,17 @@
         <p id="durum" class="durum"></p>
       </div>
 
+      <div id="notKart" class="kart not-kart gizli">
+        <label for="hastaNot">Hasta notu: <span id="notHasta"></span></label>
+        <textarea id="hastaNot" rows="2" maxlength="500" placeholder="Bu hasta için kısa bir not yazın, ör. ilaçlarını kızı alır"></textarea>
+        <div class="satir">
+          <button type="button" id="notKaydet">Notu kaydet</button>
+          <button type="button" id="notSil">Notu sil</button>
+          <button type="button" id="notKapat">Kapat</button>
+        </div>
+        <p id="notDurum" class="durum"></p>
+      </div>
+
       <div id="sonuc" class="gizli">
         <p id="sinir" class="sinir"></p>
         <div class="kart">
@@ -127,7 +138,7 @@
 
       <div class="kart form">
         <h3>Hasta rehberi</h3>
-        <p class="ipucu">Rehber, hastayı adıyla bulmanızı sağlar. Yalnız bu bilgisayarda, şifreli saklanır. TEBEOS veritabanına dokunulmaz.</p>
+        <p class="ipucu">Rehber, hastayı adıyla bulmanızı sağlar. Yalnız bu bilgisayarda, şifreli saklanır. TEBEOS veritabanına dokunulmaz. Excel dosyasında T.C. ve ad soyad sütunları olmalı (ör. hasta_ad, hasta_soyad, hasta_tc). "Not" veya "Açıklama" sütunu varsa hasta notu olarak alınır. Telefon sütunları alınmaz.</p>
         <p id="rehberSayi" class="rehber-sayi"></p>
         <label class="onay"><input type="checkbox" data-ayar="rehberKaydet"> Listelenen her hastanın adını ve T.C. numarasını rehbere kaydet</label>
         <label>Hasta listesi yapıştır (Excel'den satırları kopyalayın: T.C. ve ad soyad sütunları)
@@ -135,7 +146,7 @@
         </label>
         <div class="satir">
           <button type="button" id="rehberAktar">İçe aktar</button>
-          <button type="button" id="rehberDosya">Dosyadan içe aktar (CSV)</button>
+          <button type="button" id="rehberDosya">Excel dosyasından içe aktar (.xlsx veya CSV)</button>
           <button type="button" id="rehberSil">Rehberi sil</button>
         </div>
         <p id="rehberDurum" class="durum"></p>

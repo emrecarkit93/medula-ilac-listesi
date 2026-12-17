@@ -36,3 +36,26 @@ test('başlıksız satırlar ve geçersiz numara', () => {
   const t = `${T1}\tEMİNE AYSAL\t01.09.1953\n12345678901\tYANLIŞ NUMARA\n`;
   assert.deepEqual(H.ayristir(t), [{ tc: T1, ad: 'EMİNE AYSAL' }]);
 });
+
+test('xlsx satırları: alt çizgili başlık, adsız numara alınmaz, not sütunu', () => {
+  const satirlar = [
+    ['hasta_ad', 'hasta_soyad', 'hasta_tc', 'hasta_gsm_1', 'Not'],
+    ['Emine', 'Aysal', T1, '5551112233', 'Kızı alır'],
+    ['', '', T2, '0 0', ''],
+    ['-', '0', T3, '', ''],
+    ['Ayşe', 'Eminoğlu', T3, '', '']
+  ];
+  assert.deepEqual(H.ayristir(satirlar), [{ tc: T1, ad: 'EMİNE AYSAL', not: 'Kızı alır' }, { tc: T3, ad: 'AYŞE EMİNOĞLU' }]);
+});
+
+test('hasta notu: yaz, aramada görün, içe aktarmada korun, sil', () => {
+  const r = {};
+  H.ekle(r, T1, 'Emine Aysal');
+  assert.equal(H.notYaz(r, T1, '  İlaçlarını   kızı alır '), true);
+  assert.equal(H.ara(r, 'emine')[0].not, 'İlaçlarını kızı alır');
+  assert.equal(H.ekle(r, T1, 'EMİNE AYSAL', '2026-12-17'), 'ayni');
+  assert.equal(r[T1].not, 'İlaçlarını kızı alır');
+  assert.equal(H.notYaz(r, T2, 'x'), false);
+  H.notYaz(r, T1, '');
+  assert.equal(H.ara(r, 'emine')[0].not, '');
+});

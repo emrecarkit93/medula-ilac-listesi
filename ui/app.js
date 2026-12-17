@@ -156,6 +156,7 @@
     veresiyeSifirla();
     $('hasta').value = R.trUpper(r.hasta || '');
     st.hastaTc = await hastaTcBul(r);
+    notGoster(st.hastaTc, $('hasta').value);
     hesapla();
     const tutmuyor = st.sonTc && r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk);
     if (tutmuyor) {
@@ -175,11 +176,18 @@
       kutu.append(el('div', 'oneri-yok', `"${q}" rehberde bulunamadı.`));
     }
     for (const h of liste) {
+      const satir = el('div', 'oneri-satir');
       const b = el('button', 'oneri');
       b.type = 'button';
       b.append(el('span', null, h.ad), el('span', 'oneri-tc', maskele(h.tc)));
+      if (h.not) b.append(el('span', 'oneri-not', 'Not: ' + h.not));
       b.onclick = () => { $('tc').value = h.tc; onerileriGizle(); listele(h.tc); };
-      kutu.append(b);
+      const n = el('button', 'oneri-notbtn', h.not ? 'Notu düzenle' : 'Not yaz');
+      n.type = 'button';
+      n.title = 'Bu hasta için not yazın';
+      n.onclick = () => { onerileriGizle(); notAc(h, true); };
+      satir.append(b, n);
+      kutu.append(satir);
     }
     kutu.classList.remove('gizli');
   }
@@ -195,10 +203,46 @@
     if (e.key === 'Escape') onerileriGizle();
   });
   $('oneriler').addEventListener('keydown', e => {
-    const a = document.activeElement;
-    if (e.key === 'ArrowDown' && a.nextElementSibling) { e.preventDefault(); a.nextElementSibling.focus(); }
-    if (e.key === 'ArrowUp') { e.preventDefault(); (a.previousElementSibling || $('tc')).focus(); }
+    const hepsi = [...$('oneriler').querySelectorAll('.oneri')];
+    const i = hepsi.indexOf(document.activeElement.closest('.oneri-satir') ? document.activeElement.closest('.oneri-satir').querySelector('.oneri') : null);
+    if (e.key === 'ArrowDown' && hepsi[i + 1]) { e.preventDefault(); hepsi[i + 1].focus(); }
+    if (e.key === 'ArrowUp') { e.preventDefault(); (hepsi[i - 1] || $('tc')).focus(); }
+    if (e.key === 'Escape') { onerileriGizle(); $('tc').focus(); }
   });
+
+  // ---------- Hasta notu ----------
+  // notKisi: { tc, ad, not }. Not rehberde saklanır, aramada önerinin altında görünür.
+  let notKisi = null;
+  function notAc(h, odakla) {
+    notKisi = { tc: h.tc, ad: h.ad || '', not: h.not || '' };
+    $('notHasta').textContent = `${notKisi.ad || 'HASTA'} (${maskele(notKisi.tc)})`;
+    $('hastaNot').value = notKisi.not;
+    $('notDurum').textContent = '';
+    $('notKart').classList.remove('gizli');
+    $('notKart').classList.toggle('notlu', !!notKisi.not);
+    if (odakla) $('hastaNot').focus();
+  }
+  function notKapat() { notKisi = null; $('notKart').classList.add('gizli'); }
+  async function notGoster(tc, ad) {
+    if (!tc) { notKapat(); return; }
+    const h = await api.rehberGetir(tc);
+    notAc(h || { tc, ad, not: '' }, false);
+  }
+  async function notKaydet(metin) {
+    if (!notKisi) return;
+    const r = await api.rehberNot({ tc: notKisi.tc, ad: notKisi.ad, not: metin });
+    if (!r.ok) { $('notDurum').textContent = 'Not kaydedilemedi. Hasta rehberde yok.'; $('notDurum').className = 'durum hata'; return; }
+    notKisi.not = r.not;
+    $('hastaNot').value = r.not;
+    $('notKart').classList.toggle('notlu', !!r.not);
+    $('notDurum').textContent = r.not ? 'Not kaydedildi.' : 'Not silindi.';
+    $('notDurum').className = 'durum tamam';
+    rehberSayiGoster();
+  }
+  $('notKaydet').onclick = () => notKaydet($('hastaNot').value);
+  $('notSil').onclick = () => notKaydet('');
+  $('notKapat').onclick = notKapat;
+  $('hastaNot').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); notKaydet($('hastaNot').value); } });
 
   async function hesapla() {
     if (!st.sonTablo) return;
@@ -722,6 +766,7 @@
   }
   function rehberSonuc(r) {
     if (!r) return;
+    if (r.hata) { $('rehberDurum').textContent = r.hata; $('rehberDurum').className = 'durum hata'; return; }
     $('rehberDurum').textContent = `${r.eklendi} hasta eklendi, ${r.guncellendi} hasta güncellendi, ${r.ayni} hasta zaten vardı.` +
       (r.eklendi + r.guncellendi + r.ayni === 0 ? ' Satırlarda geçerli T.C. ve ad bulunamadı.' : '');
     $('rehberDurum').className = 'durum ' + (r.eklendi + r.guncellendi + r.ayni ? 'tamam' : 'uyari');
