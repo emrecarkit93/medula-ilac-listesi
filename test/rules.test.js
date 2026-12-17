@@ -415,3 +415,24 @@ test('liste notu: listenin altına NOT ile eklenir', () => {
   assert.equal(t, 'ALİ VELİ - İLAÇ LİSTESİ (17.12.2026)\n\nNOT: Parasını ödedi\nYarın gelecek');
   assert.equal(R.formatList('Ali Veli', new Date(2026, 11, 17), [], S, '', '   '), 'ALİ VELİ - İLAÇ LİSTESİ (17.12.2026)');
 });
+
+test('aynı ilacın farklı kutu boyutu tek ilaç sayılır (TRIBEKSOL 30 / 50)', () => {
+  const satir = (ad, barkod, etken, ver) => ({ ad, barkod, etken, atc: 'A11DB', dozText: '1 x 1.0', periyotText: 'Günde', raporlu: false, verilebilecek: d(ver), verilebilecekText: ver });
+  const drugs = [
+    satir('TRIBEKSOL 30 FTB', '8699525091277', 'vitamin b1/b6/b12', '10.12.2026'),
+    satir('TRIBEKSOL 50 FTB', '8699525097514', 'vitamin b1/b6/b12', '04.02.2027'),
+    satir('EUTHYROX 25 MCG 50 TB', '8699808010032', 'levotiroksin sodyum', '10.12.2026'),
+    satir('EUTHYROX 50 MCG 50 TB', '8699808010049', 'levotiroksin sodyum', '11.12.2026'),
+    satir('PAROL 500 MG 20 TB', '1', 'parasetamol', '01.12.2026'),
+    satir('PAROL 500 MG 30 TB', '2', 'parasetamol', '12.12.2026')
+  ];
+  const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
+  assert.deepEqual(res.included.map(x => x.ad), ['EUTHYROX 25 MCG 50 TB', 'EUTHYROX 50 MCG 50 TB', 'PAROL 500 MG 30 TB']);
+  assert.equal(res.excluded.length, 1);
+  assert.equal(res.excluded[0].ad, 'TRIBEKSOL 50 FTB');
+  assert.match(res.excluded[0].neden, /^Zamanı gelmedi .*Aynı ilacın diğer kutusu: TRIBEKSOL 30 FTB/);
+  assert.ok(res.included[2].uyarilar.some(u => /diğer kutusu: PAROL 500 MG 20 TB/.test(u)));
+  // Etken madde bilinmezse ilaç adının ilk kelimesi ve doz kullanılır
+  assert.equal(R.dedupe([{ ad: 'TRIBEKSOL 30 FTB', verilebilecek: d('10.12.2026') }, { ad: 'TRIBEKSOL 50 FTB', verilebilecek: d('04.02.2027') }]).length, 1);
+  assert.equal(R.dedupe([{ ad: 'CORASPIN 100 MG', verilebilecek: d('10.12.2026') }, { ad: 'CORASPIN 300 MG', verilebilecek: d('04.02.2027') }]).length, 2);
+});

@@ -220,15 +220,47 @@
     return { drugs, map };
   }
 
+  // İlacın dozu (ör. "50 MCG", "500 MG+60 MG"). Kutudaki tablet sayısı ve hacim (ML, G) alınmaz.
+  function dozlar(ad) {
+    const n = norm(ad).replace(/,/g, '.');
+    const out = [];
+    for (const m of n.matchAll(/(\d+(?:\.\d+)?)\s*(MG|MCG|MIKROGRAM|UG|IU|UI|IU\/ML|MG\/ML)(?![A-Z])/g)) out.push(parseFloat(m[1]) + m[2].replace('MIKROGRAM', 'MCG').replace('UG', 'MCG'));
+    for (const m of n.matchAll(/%\s*(\d+(?:\.\d+)?)/g)) out.push('%' + parseFloat(m[1]));
+    return out.sort().join('+');
+  }
+  // Aynı tedavi: aynı etken madde (yoksa ATC kodu, o da yoksa ilaç adının ilk kelimesi) ve aynı doz.
+  // Ör. TRIBEKSOL 30 FTB ile TRIBEKSOL 50 FTB aynı ilaçtır. EUTHYROX 25 MCG ile 50 MCG ayrıdır.
+  function tedaviAnahtari(d) {
+    if (d.malzeme) return null;
+    const ilk = (norm(d.ad).match(/[A-Z]{3,}/) || [''])[0];
+    const e = d.etken ? 'E' + norm(d.etken) : (d.atc && String(d.atc).length >= 7 ? 'A' + norm(d.atc) : (ilk ? 'N' + ilk : null));
+    return e ? e + '|' + dozlar(d.ad) : null;
+  }
+
   // Aynı ilaç birden çok satırda varsa en geç "verilebileceği tarih"li satır kalır.
+  // Aynı ilacın başka kutu boyutu (ör. 30 ve 50 tablet) da aynı ilaç sayılır.
   function dedupe(drugs) {
+    const sonra = (d, p) => d.verilebilecek && (!p.verilebilecek || d.verilebilecek > p.verilebilecek);
     const m = new Map();
     for (const d of drugs) {
       const k = d.barkod ? 'B' + norm(d.barkod) : 'N' + norm(d.ad);
       const p = m.get(k);
-      if (!p || (d.verilebilecek && (!p.verilebilecek || d.verilebilecek > p.verilebilecek))) m.set(k, d);
+      if (!p || sonra(d, p)) m.set(k, d);
     }
-    return [...m.values()];
+    const g = new Map(), tek = [];
+    for (const d0 of m.values()) {
+      const d = { ...d0, ayniIlac: [] };
+      const k = tedaviAnahtari(d);
+      if (!k) { tek.push(d); continue; }
+      const p = g.get(k);
+      if (!p) { g.set(k, d); continue; }
+      const [kalan, giden] = sonra(d, p) ? [d, p] : [p, d];
+      kalan.ayniIlac = [...kalan.ayniIlac, giden.ad, ...giden.ayniIlac].filter((x, i, a) => norm(x) !== norm(kalan.ad) && a.indexOf(x) === i);
+      g.set(k, kalan);
+    }
+    // Satır sırası korunur
+    const kalanlar = new Set([...g.values(), ...tek]);
+    return [...m.values()].map(d0 => [...kalanlar].find(d => d.barkod === d0.barkod && d.ad === d0.ad)).filter(Boolean);
   }
 
   // ---------- Kuralların uygulanması ----------
@@ -261,6 +293,12 @@
     else if (!raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
     else if (!d.verilebilecek) out.neden = 'Verilebileceği tarih okunamadı' + (d.verilebilecekText ? ` ("${d.verilebilecekText}")` : '');
     else if (out.efektif > ctx.limit) out.neden = `Zamanı gelmedi (${fmt(out.efektif)} ${gunAdi(out.efektif)})`;
+    // Aynı ilacın başka kutusu: listede tek satır kalır, en son alınan kutunun tarihi esas alınır
+    out.ayniIlac = d.ayniIlac || [];
+    if (out.ayniIlac.length) {
+      const yazi = 'Aynı ilacın diğer kutusu: ' + out.ayniIlac.join(', ') + ' (en son alınan kutunun tarihi esas alındı)';
+      if (out.neden) out.neden += '. ' + yazi; else out.uyarilar.push(yazi);
+    }
     return out;
   }
 

@@ -237,6 +237,7 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 - Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.
 - Mide koruyucular raporsuz olsa da listeye girer.
 - Aynı ilaç birden çok satırda varsa en son tarihli satır kullanılır.
+- Aynı ilacın farklı kutu boyutu (ör. TRIBEKSOL 30 FTB ve TRIBEKSOL 50 FTB) aynı ilaç sayılır. Etken madde ve doz (mg, mcg) aynıysa program yalnız en son alınan kutunun tarihine bakar. Doz farklıysa (ör. EUTHYROX 25 MCG ve 50 MCG) ilaçlar ayrı sayılır.
 
 **Liste biçimi**
 
