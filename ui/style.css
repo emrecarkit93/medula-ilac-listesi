@@ -4,6 +4,7 @@
   --zemin: #f4f6f8;
   --kart: #ffffff;
   --cizgi: #d9dee4;
+  --cerceve: #a9b3be;  /* butonların ve açılan pencerelerin ince çerçevesi */
   --yazi: #1d2630;
   --soluk: #5b6875;
   --vurgu: #0b7a5c;
@@ -21,15 +22,15 @@ body {
 }
 button, input, select, textarea { font: inherit; color: inherit; }
 button {
-  border: 1px solid var(--cizgi); background: #fff; border-radius: 6px;
+  border: 1px solid var(--cerceve); background: #fff; border-radius: 6px;
   padding: 6px 12px; cursor: pointer;
 }
-button:hover { border-color: #aab4bf; }
+button:hover { border-color: #6f7c89; background: #f7f9fa; }
 button:disabled { opacity: .55; cursor: default; }
 .ana-buton { background: var(--vurgu); border-color: var(--vurgu); color: #fff; font-weight: 600; }
 .ana-buton:hover { background: var(--vurgu-koyu); border-color: var(--vurgu-koyu); }
 input, select, textarea {
-  border: 1px solid var(--cizgi); border-radius: 6px; padding: 6px 8px; background: #fff; width: 100%;
+  border: 1px solid var(--cerceve); border-radius: 6px; padding: 6px 8px; background: #fff; width: 100%;
 }
 input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid #7cc4ad; outline-offset: 1px; }
 
@@ -37,7 +38,7 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .bar {
   position: fixed; inset: 0 0 auto 0; height: var(--bar-h);
   display: flex; align-items: center; gap: 6px; padding: 0 10px;
-  background: #fff; border-bottom: 1px solid var(--cizgi);
+  background: #fff; border-bottom: 1px solid var(--cerceve);
 }
 .bar button { padding: 4px 10px; }
 .bar #adres { flex: 1; min-width: 120px; color: var(--soluk); }
@@ -46,16 +47,16 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 /* Sağ panel */
 .panel {
   position: fixed; top: var(--bar-h); right: 0; bottom: 0; width: var(--panel-w);
-  border-left: 1px solid var(--cizgi); background: var(--zemin);
+  border-left: 1px solid var(--cerceve); background: var(--zemin);
   display: flex; flex-direction: column;
 }
-.sekmeler { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--cizgi); background: #fff; }
+.sekmeler { display: flex; gap: 4px; padding: 8px 12px 0; border-bottom: 1px solid var(--cerceve); background: #fff; }
 .sekme { border: none; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 8px 12px; color: var(--soluk); }
 .sekme.aktif { border-bottom-color: var(--vurgu); color: var(--yazi); font-weight: 600; }
 .sekme-icerik { flex: 1; overflow-y: auto; padding: 12px; }
 .gizli { display: none !important; }
 
-.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.kart { background: var(--kart); border: 1px solid var(--cerceve); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
 .kart > label, .form label { display: block; font-weight: 600; margin-bottom: 6px; }
 .form label { font-weight: 500; margin: 0 0 10px; }
 .form label input, .form label select, .form label textarea { margin-top: 4px; font-weight: 400; }
@@ -82,7 +83,7 @@ h3 { font-size: 14px; margin: 14px 0 6px; }
 .rozet { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 10px; background: var(--vurgu); color: #fff; font-size: 12px; text-align: center; }
 .rozet.gri { background: #8a96a3; }
 
-table.liste { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; overflow: hidden; font-size: 13px; }
+table.liste { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--cerceve); border-radius: 8px; overflow: hidden; font-size: 13px; }
 .liste th { text-align: left; font-weight: 600; color: var(--soluk); background: #f8f9fa; padding: 6px; border-bottom: 1px solid var(--cizgi); }
 .liste td { padding: 6px; border-bottom: 1px solid #eef1f4; vertical-align: top; }
 .liste tr:last-child td { border-bottom: none; }
@@ -102,7 +103,8 @@ table.liste { width: 100%; border-collapse: collapse; background: #fff; border: 
   font: 13px/1.5 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; word-break: break-word;
   user-select: text;
 }
-details { margin-top: 14px; }
+details { margin-top: 14px; border: 1px solid var(--cerceve); border-radius: 8px; padding: 8px 10px; background: #fff; }
+details > summary + * { margin-top: 8px; }
 details > summary { cursor: pointer; font-weight: 600; }
 
 .form label.onay { display: flex; gap: 8px; align-items: flex-start; }
@@ -111,16 +113,16 @@ details > summary { cursor: pointer; font-weight: 600; }
 .giris-tarihi { font-weight: 600; color: var(--vurgu-koyu); }
 .soluk { color: var(--soluk); font-size: 12px; }
 
-.oneriler { margin-top: 6px; border: 1px solid var(--cizgi); border-radius: 6px; background: #fff; max-height: 260px; overflow-y: auto; }
+.oneriler { margin-top: 6px; border: 1px solid var(--cerceve); border-radius: 6px; background: #fff; box-shadow: 0 2px 6px rgba(29, 38, 48, .12); max-height: 260px; overflow-y: auto; }
 .oneri { display: flex; justify-content: space-between; gap: 8px; width: 100%; border: none; border-bottom: 1px solid #eef1f4; border-radius: 0; padding: 7px 10px; text-align: left; background: #fff; }
 .oneri:last-child { border-bottom: none; }
 .oneri:hover, .oneri:focus { background: #e3f4ee; }
 .oneri .oneri-tc { color: var(--soluk); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.oneri-satir { display: flex; border-bottom: 1px solid #eef1f4; }
+.oneri-satir { display: flex; border-bottom: 1px solid #dfe4e9; }
 .oneri-satir:last-child { border-bottom: none; }
 .oneri-satir .oneri { border-bottom: none; flex: 1; flex-wrap: wrap; }
 .oneri .oneri-not { flex-basis: 100%; color: #8a5a00; font-size: 11px; line-height: 1.3; white-space: normal; }
-.oneri-notbtn { border: none; border-left: 1px solid #eef1f4; border-radius: 0; background: #fff; padding: 0 10px; color: var(--soluk); font-size: 12px; }
+.oneri-notbtn { border: none; border-left: 1px solid #dfe4e9; border-radius: 0; background: #fff; padding: 0 10px; color: var(--soluk); font-size: 12px; }
 .oneri-notbtn:hover, .oneri-notbtn:focus { background: #fff6e0; color: #8a5a00; }
 .oneri-satir.not-duzen { align-items: center; gap: 6px; padding: 4px 6px 4px 10px; background: #fffaf0; }
 .not-duzen .not-ad { font-size: 12px; white-space: nowrap; max-width: 35%; overflow: hidden; text-overflow: ellipsis; }

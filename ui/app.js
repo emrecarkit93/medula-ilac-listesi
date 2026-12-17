@@ -57,7 +57,19 @@
     $('medulaAcKapat').classList.toggle('kapali', !medulaAcik);
     $('medulaKapali').classList.toggle('gizli', medulaAcik);
   }
-  $('medulaAcKapat').onclick = () => medulaGoster(!medulaAcik);
+  // Medula kapatılınca sağ paneldeki hasta ve liste bilgileri temizlenir (ayarlar kalır)
+  function panelTemizle() {
+    Object.assign(st, { sonTablo: null, sonuc: null, girenler: [], girmeyenler: [], sonTani: null, sonTc: '', hastaTc: '', elle: [], rapor: null, raporMeta: null });
+    for (const id of ['tc', 'hasta', 'ilacAra']) $(id).value = '';
+    for (const id of ['girenler', 'girmeyenler', 'cikti', 'sinir', 'adet', 'disAdet', 'raporListe', 'raporOzet', 'raporDurum']) $(id).textContent = '';
+    onerileriGizle();
+    ilacSonucGizle();
+    veresiyeSifirla();
+    $('raporSonuc').classList.add('gizli');
+    $('sonuc').classList.add('gizli');
+    durum('');
+  }
+  $('medulaAcKapat').onclick = () => { if (medulaAcik) panelTemizle(); medulaGoster(!medulaAcik); };
   $('medulaAc').onclick = () => medulaGoster(true);
 
   // ---------- Sekmeler ----------

@@ -21,7 +21,7 @@ Görev çubuğuna eski sürümü sabitlediyseniz sabitlemeyi kaldırın. Sonra y
 - **Sol taraf:** Medula sayfası. Medula'ya her zamanki gibi giriş yapın.
 - **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları. Yanında Medula sayfasının boyutu için −, + ve "Sığdır" butonları var. "Sığdır" açıkken program sayfayı pencereye kendisi sığdırır, yatay kaydırma gerekmez. Program sayfayı yalnız sayfa pencereden taşarsa küçültür. Sayfa sığıyorsa boyut değişmez. Pencereyi büyütürseniz program sayfayı yeniden sığdırır. − veya + butonuna basınca otomatik sığdırma kapanır. Tekrar açmak için "Sığdır" butonuna basın.
 - **Sağ panel:** T.C. alanı, ilaç listesi ve ayarlar.
-- **Medula'yı kapat / Medula'yı aç:** Sağ panelin sağ üst köşesindeki buton. "Medula'yı kapat" soldaki Medula sayfasını kapatır. "Medula'yı aç" Medula'yı giriş sayfasından yeniden açar. Medula bir hata verip ilerlemezse bu butonla sayfayı kapatıp yeniden açın. Kapatınca program eski Medula oturumunu ve önbelleği siler. Açınca giriş sayfası temiz gelir ve yeni bir güvenlik kodu ister. Sayfa boyutu da sıfırlanır ve program sayfayı yeniden sığdırır.
+- **Medula'yı kapat / Medula'yı aç:** Sağ panelin sağ üst köşesindeki buton. "Medula'yı kapat" soldaki Medula sayfasını kapatır. "Medula'yı aç" Medula'yı giriş sayfasından yeniden açar. Medula bir hata verip ilerlemezse bu butonla sayfayı kapatıp yeniden açın. Kapatınca program eski Medula oturumunu ve önbelleği siler. Açınca giriş sayfası temiz gelir ve yeni bir güvenlik kodu ister. Sayfa boyutu da sıfırlanır ve program sayfayı yeniden sığdırır. Kapatınca sağ paneldeki hasta bilgileri ve ilaç listesi de temizlenir. Ayarlar ve hasta rehberi silinmez.
 
 ## İlk açılışta: Medula girişi
 

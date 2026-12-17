@@ -244,7 +244,15 @@ const { _electron: electron } = require('playwright-core');
 
   // 4e) Medula sayfasını kapat ve aç
   const olcekOnce = await win.textContent('#yakinlikYuzde');
+  if (process.env.EKRAN8) {
+    await win.evaluate(() => { document.getElementById('sek-liste').scrollTop = 0; });
+    await win.screenshot({ path: process.env.EKRAN8, clip: { x: 800, y: 0, width: 480, height: 950 } });
+    await win.evaluate(() => { const d = document.querySelector('#sek-liste details'); if (d) d.open = true; document.getElementById('sek-liste').scrollTop = 1e6; });
+    await win.screenshot({ path: process.env.EKRAN8.replace('.png', '-alt.png'), clip: { x: 800, y: 0, width: 480, height: 950 } });
+  }
+  const panelOnce = await win.evaluate(() => [document.getElementById('cikti').textContent.length, document.getElementById('hasta').value, document.getElementById('sonuc').classList.contains('gizli')]);
   await win.click('#medulaAcKapat');
+  console.log('PANEL (kapatmadan önce / sonra):', JSON.stringify(panelOnce), JSON.stringify(await win.evaluate(() => [document.getElementById('cikti').textContent.length, document.getElementById('hasta').value, document.getElementById('sonuc').classList.contains('gizli'), document.getElementById('tc').value, document.getElementById('girenler').children.length])));
   await win.waitForTimeout(800);
   const kapali = await app.evaluate(({ webContents }) => webContents.getAllWebContents().map(w => w.getURL()).filter(u => !u.includes('/ui/')));
   console.log('MEDULA KAPALI:', await win.textContent('#medulaAcKapat'), '| yer tutucu görünür:', await win.isVisible('#medulaKapali'), '| adresler:', JSON.stringify(kapali));
