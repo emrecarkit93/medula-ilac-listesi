@@ -243,7 +243,11 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 ```
 HASTA ADI (TC: KİMLİK NO) - İLAÇ LİSTESİ (tarih)
 İLAÇ ADI - N kutu - Günde AxB
+
+NOT: liste notu
 ```
+
+"İlaç ekle" bölümünün altındaki "Liste notu" alanına yazdığınız not, listenin en altına "NOT:" ile eklenir. Kopyala, Kaydet ve Yazdır butonları notu da alır. Yeni bir hastayı listelediğinizde veya Medula'yı kapattığınızda bu alan boşalır.
 
 T.C. numarası, listeyi T.C. numarası ile veya kutuya hastanın adını yazarak yaptığınızda yazılır. Kutuda numara yoksa program hastanın adını hasta rehberinde arar. Ad rehberde tek bir hasta ile tutarsa o numarayı yazar. Medula ekranındaki numara bu numara ile tutmazsa program numarayı yazmaz.
 

@@ -408,3 +408,10 @@ test('liste başlığında T.C. numarası; ilaç adındaki "(0)" silinir', () =>
   // T.C. yoksa başlık eskisi gibi
   assert.equal(R.formatList('Emin Karataş', d('17.12.2026'), [], S).split('\n')[0], 'EMİN KARATAŞ - İLAÇ LİSTESİ (17.12.2026)');
 });
+
+test('liste notu: listenin altına NOT ile eklenir', () => {
+  const S = R.mergeSettings(D, {});
+  const t = R.formatList('Ali Veli', new Date(2026, 11, 17), [], S, '', '  Parasını ödedi \n\n Yarın gelecek ');
+  assert.equal(t, 'ALİ VELİ - İLAÇ LİSTESİ (17.12.2026)\n\nNOT: Parasını ödedi\nYarın gelecek');
+  assert.equal(R.formatList('Ali Veli', new Date(2026, 11, 17), [], S, '', '   '), 'ALİ VELİ - İLAÇ LİSTESİ (17.12.2026)');
+});

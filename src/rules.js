@@ -366,7 +366,7 @@
   function trUpper(s) { return String(s || '').toLocaleUpperCase('tr-TR'); }
 
   // tc verilirse hasta adının yanına yazılır: "AYŞE DENEME (12345678901) - İLAÇ LİSTESİ (16.12.2026)"
-  function formatList(hasta, tarih, items, s, tc) {
+  function formatList(hasta, tarih, items, s, tc, not) {
     const kimlik = /^\d{11}$/.test(String(tc || '')) ? ` (TC: ${tc})` : '';
     const lines = [`${trUpper(hasta) || 'HASTA'}${kimlik} - İLAÇ LİSTESİ (${fmt(tarih)})`];
     for (const it of items) {
@@ -375,6 +375,9 @@
       if (show && it.efektif) l += ` - (${fmt(it.efektif)})`;
       lines.push(l);
     }
+    // Liste notu: listenin altına "NOT:" ile eklenir
+    const notSatir = String(not || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    if (notSatir.length) lines.push('', 'NOT: ' + notSatir[0], ...notSatir.slice(1));
     return lines.join('\n');
   }
 

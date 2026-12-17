@@ -109,6 +109,9 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(200);
   console.log('ELLE EKLENEN SATIRLAR:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => t.innerText.includes('Elle eklendi')).map(t => t.innerText.replace(/\s+/g, ' ')))));
   console.log('--- EKLEMELİ ÇIKTI ---\n' + await win.textContent('#cikti'));
+  await win.fill('#listeNotu', 'Parasını ödedi');
+  console.log('LİSTE NOTU SON SATIR:', (await win.textContent('#cikti')).split('\n').slice(-2).join(' | '));
+  if (process.env.EKRAN9) { await win.evaluate(() => document.getElementById('listeNotu').scrollIntoView({ block: 'start' })); await win.screenshot({ path: process.env.EKRAN9, clip: { x: 800, y: 90, width: 480, height: 520 } }); }
   // 2c) Medula "yeniden giriş yapınız" derse program Reçete Giriş ekranını açar ve T.C. yazar
   await medulaJs(`window.name === 'icerik' ? (location = 'hata.html', 1) : null`);
   await win.waitForTimeout(4000);

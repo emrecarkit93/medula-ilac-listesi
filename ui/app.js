@@ -60,7 +60,7 @@
   // Medula kapatılınca sağ paneldeki hasta ve liste bilgileri temizlenir (ayarlar kalır)
   function panelTemizle() {
     Object.assign(st, { sonTablo: null, sonuc: null, girenler: [], girmeyenler: [], sonTani: null, sonTc: '', hastaTc: '', elle: [], rapor: null, raporMeta: null });
-    for (const id of ['tc', 'hasta', 'ilacAra']) $(id).value = '';
+    for (const id of ['tc', 'hasta', 'ilacAra', 'listeNotu']) $(id).value = '';
     for (const id of ['girenler', 'girmeyenler', 'cikti', 'sinir', 'adet', 'disAdet', 'raporListe', 'raporOzet', 'raporDurum']) $(id).textContent = '';
     onerileriGizle();
     ilacSonucGizle();
@@ -167,6 +167,7 @@
     st.elle = [];
     veresiyeSifirla();
     $('hasta').value = R.trUpper(r.hasta || '');
+    $('listeNotu').value = '';  // yeni hastada liste notu boş başlar
     st.hastaTc = await hastaTcBul(r);
     hesapla();
     const tutmuyor = st.sonTc && r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk);
@@ -432,7 +433,7 @@
 
   function cikti() {
     if (!st.sonuc) return;
-    $('cikti').textContent = R.formatList($('hasta').value, st.sonuc.today, st.girenler, st.ayarlar, st.hastaTc);
+    $('cikti').textContent = R.formatList($('hasta').value, st.sonuc.today, st.girenler, st.ayarlar, st.hastaTc, $('listeNotu').value);
     $('kayitYolu').textContent = '';
     $('klasor').classList.add('gizli');
   }
@@ -657,6 +658,7 @@
   $('yapistir').onclick = async () => listele(await api.panoOku());
   document.querySelectorAll('input[name=mod]').forEach(r => r.onchange = () => { if (st.sonTablo) hesapla(); });
   $('hasta').oninput = cikti;
+  $('listeNotu').oninput = cikti;
 
   $('kopyala').onclick = async () => {
     await api.panoYaz($('cikti').textContent);
