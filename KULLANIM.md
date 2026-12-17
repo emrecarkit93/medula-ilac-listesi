@@ -85,11 +85,16 @@ Excel dosyası için kurallar:
 
 Her hastaya kısa bir not yazabilirsiniz (en çok 500 harf).
 
-1. Arama kutusuna hastanın adını yazın.
-2. Öneri satırının sağındaki "Not yaz" butonuna basın.
-3. Notu yazın ve "Notu kaydet" butonuna basın (veya Ctrl+Enter).
+1. Arama kutusuna hastanın adını veya T.C. numarasını yazın.
+2. Öneri satırının sağındaki "Not yaz" butonuna basın. Notu olan hastada bu buton "Not düzenle" olarak görünür.
+3. Aynı satırda açılan küçük alana notu yazın.
+4. "Kaydet" butonuna basın (veya Enter). Notu silmek için "Sil" butonuna basın.
 
-Not, arama önerilerinde hastanın adının altında görünür. Bir hastayı listelediğinizde, notu sağ panelde sarı bir kutuda görünür ve buradan değiştirebilirsiniz. Notu silmek için "Notu sil" butonuna basın.
+Not, arama önerilerinde hastanın adının altında küçük yazıyla görünür.
+
+### T.C. numarası ile arama
+
+Kutuya T.C. numarasının en az 3 hanesini yazdığınızda, bu rakamlarla başlayan numaralar listelenir. Rakamla aramada numaranın tamamı görünür. 11 haneyi yazıp Enter tuşuna basarsanız program listeyi hemen yapar.
 
 Rehber yalnız bu bilgisayarda ve şifreli saklanır. Program TEBEOS veritabanını okumaz ve değiştirmez.
 

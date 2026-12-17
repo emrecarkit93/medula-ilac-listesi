@@ -156,7 +156,6 @@
     veresiyeSifirla();
     $('hasta').value = R.trUpper(r.hasta || '');
     st.hastaTc = await hastaTcBul(r);
-    notGoster(st.hastaTc, $('hasta').value);
     hesapla();
     const tutmuyor = st.sonTc && r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk);
     if (tutmuyor) {
@@ -169,7 +168,9 @@
   // ---------- Hasta rehberi önerileri ----------
   const maskele = tc => tc.slice(0, 8) + '***';
   function onerileriGizle() { $('oneriler').classList.add('gizli'); $('oneriler').textContent = ''; }
+  let sonSorgu = '';
   function onerileriGoster(liste, q) {
+    sonSorgu = q;
     const kutu = $('oneriler');
     kutu.textContent = '';
     if (!liste.length) {
@@ -179,24 +180,50 @@
       const satir = el('div', 'oneri-satir');
       const b = el('button', 'oneri');
       b.type = 'button';
-      b.append(el('span', null, h.ad), el('span', 'oneri-tc', maskele(h.tc)));
+      b.append(el('span', null, h.ad), el('span', 'oneri-tc', /^\d+$/.test(q) ? h.tc : maskele(h.tc)));
       if (h.not) b.append(el('span', 'oneri-not', 'Not: ' + h.not));
       b.onclick = () => { $('tc').value = h.tc; onerileriGizle(); listele(h.tc); };
-      const n = el('button', 'oneri-notbtn', h.not ? 'Notu düzenle' : 'Not yaz');
+      const n = el('button', 'oneri-notbtn', h.not ? 'Not düzenle' : 'Not yaz');
       n.type = 'button';
-      n.title = 'Bu hasta için not yazın';
-      n.onclick = () => { onerileriGizle(); notAc(h, true); };
+      n.onclick = () => notDuzenle(satir, h);
       satir.append(b, n);
       kutu.append(satir);
     }
     kutu.classList.remove('gizli');
   }
+  async function aramaYenile() { if (sonSorgu) onerileriGoster(await api.rehberAra(sonSorgu), sonSorgu); }
+
+  // Hasta notu: öneri satırında küçük, tek satırlık yazma alanı
+  function notDuzenle(satir, h) {
+    satir.textContent = '';
+    satir.classList.add('not-duzen');
+    const ad = el('span', 'not-ad', h.ad);
+    const girdi = el('input', 'not-girdi');
+    girdi.maxLength = 500;
+    girdi.placeholder = 'Kısa not, ör. ilaçlarını kızı alır';
+    girdi.value = h.not || '';
+    const kaydet = async metin => { await api.rehberNot({ tc: h.tc, ad: h.ad, not: metin }); await aramaYenile(); $('tc').focus(); };
+    const dugme = (yazi, fn) => { const d = el('button', 'not-btn', yazi); d.type = 'button'; d.onclick = fn; return d; };
+    satir.append(ad, girdi, dugme('Kaydet', () => kaydet(girdi.value)));
+    if (h.not) satir.append(dugme('Sil', () => kaydet('')));
+    satir.append(dugme('Vazgeç', () => aramaYenile()));
+    girdi.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); kaydet(girdi.value); }
+      if (e.key === 'Escape') { e.preventDefault(); aramaYenile(); }
+    });
+    girdi.focus();
+  }
+
+  // Arama: ad yazılırsa (en az 2 harf) veya T.C. yazılırsa (en az 3 hane) eşleşen hastalar listelenir
   let aramaZaman = null;
   $('tc').addEventListener('input', () => {
     clearTimeout(aramaZaman);
     const q = $('tc').value.trim();
-    if (!harfVar(q) || q.length < 2) { onerileriGizle(); return; }
-    aramaZaman = setTimeout(async () => onerileriGoster(await api.rehberAra(q), q), 150);
+    const rakam = q.replace(/\s/g, '');
+    const ara = harfVar(q) ? (q.length >= 2 ? q : '') : (/^\d{3,11}$/.test(rakam) ? rakam : '');
+    if (!ara) { onerileriGizle(); return; }
+    aramaZaman = setTimeout(async () => onerileriGoster(await api.rehberAra(ara), ara), 150);
   });
   $('tc').addEventListener('keydown', e => {
     if (e.key === 'ArrowDown') { const ilk = $('oneriler').querySelector('.oneri'); if (ilk) { e.preventDefault(); ilk.focus(); } }
@@ -204,45 +231,12 @@
   });
   $('oneriler').addEventListener('keydown', e => {
     const hepsi = [...$('oneriler').querySelectorAll('.oneri')];
-    const i = hepsi.indexOf(document.activeElement.closest('.oneri-satir') ? document.activeElement.closest('.oneri-satir').querySelector('.oneri') : null);
+    const s1 = document.activeElement.closest('.oneri-satir');
+    const i = hepsi.indexOf(s1 ? s1.querySelector('.oneri') : null);
     if (e.key === 'ArrowDown' && hepsi[i + 1]) { e.preventDefault(); hepsi[i + 1].focus(); }
     if (e.key === 'ArrowUp') { e.preventDefault(); (hepsi[i - 1] || $('tc')).focus(); }
     if (e.key === 'Escape') { onerileriGizle(); $('tc').focus(); }
   });
-
-  // ---------- Hasta notu ----------
-  // notKisi: { tc, ad, not }. Not rehberde saklanır, aramada önerinin altında görünür.
-  let notKisi = null;
-  function notAc(h, odakla) {
-    notKisi = { tc: h.tc, ad: h.ad || '', not: h.not || '' };
-    $('notHasta').textContent = `${notKisi.ad || 'HASTA'} (${maskele(notKisi.tc)})`;
-    $('hastaNot').value = notKisi.not;
-    $('notDurum').textContent = '';
-    $('notKart').classList.remove('gizli');
-    $('notKart').classList.toggle('notlu', !!notKisi.not);
-    if (odakla) $('hastaNot').focus();
-  }
-  function notKapat() { notKisi = null; $('notKart').classList.add('gizli'); }
-  async function notGoster(tc, ad) {
-    if (!tc) { notKapat(); return; }
-    const h = await api.rehberGetir(tc);
-    notAc(h || { tc, ad, not: '' }, false);
-  }
-  async function notKaydet(metin) {
-    if (!notKisi) return;
-    const r = await api.rehberNot({ tc: notKisi.tc, ad: notKisi.ad, not: metin });
-    if (!r.ok) { $('notDurum').textContent = 'Not kaydedilemedi. Hasta rehberde yok.'; $('notDurum').className = 'durum hata'; return; }
-    notKisi.not = r.not;
-    $('hastaNot').value = r.not;
-    $('notKart').classList.toggle('notlu', !!r.not);
-    $('notDurum').textContent = r.not ? 'Not kaydedildi.' : 'Not silindi.';
-    $('notDurum').className = 'durum tamam';
-    rehberSayiGoster();
-  }
-  $('notKaydet').onclick = () => notKaydet($('hastaNot').value);
-  $('notSil').onclick = () => notKaydet('');
-  $('notKapat').onclick = notKapat;
-  $('hastaNot').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); notKaydet($('hastaNot').value); } });
 
   async function hesapla() {
     if (!st.sonTablo) return;

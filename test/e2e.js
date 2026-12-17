@@ -156,7 +156,6 @@ const { _electron: electron } = require('playwright-core');
   await win.press('#tc', 'Enter');
   await win.waitForTimeout(300);
   console.log('BULUNAMADI:', await win.textContent('#durum'));
-  console.log('LİSTE SONRASI NOT KARTI:', await win.isVisible('#notKart'), '|', await win.textContent('#notHasta'));
 
   // 2b2) Excel (.xlsx) dosyasından içe aktarma ve hasta notu
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, path.join(__dirname, 'mock', 'rehber-deneme.xlsx'));
@@ -173,16 +172,21 @@ const { _electron: electron } = require('playwright-core');
   await win.type('#tc', 'zeynep');
   await win.waitForTimeout(500);
   await win.click('#oneriler .oneri-notbtn');
-  console.log('NOT KARTI:', await win.isVisible('#notKart'), '|', await win.textContent('#notHasta'));
-  await win.fill('#hastaNot', 'İlaçlarını kızı alır');
-  await win.click('#notKaydet');
-  await win.waitForTimeout(300);
-  console.log('NOT DURUM:', await win.textContent('#notDurum'));
-  await win.fill('#tc', '');
-  await win.type('#tc', 'zeyn');
+  console.log('NOT ALANI:', await win.isVisible('#oneriler .not-girdi'), '| büyük not kartı yok:', !(await win.$('#notKart')));
+  await win.fill('#oneriler .not-girdi', 'İlaçlarını kızı alır');
+  if (process.env.EKRAN6) await win.screenshot({ path: process.env.EKRAN6, clip: { x: 800, y: 40, width: 480, height: 260 } });
+  await win.press('#oneriler .not-girdi', 'Enter');
   await win.waitForTimeout(500);
-  console.log('ÖNERİ (yazılan not):', JSON.stringify(await win.$$eval('#oneriler .oneri', bs => bs.map(b => b.innerText.replace(/\n/g, ' | ')))));
-  if (process.env.EKRAN5) await win.screenshot({ path: process.env.EKRAN5 });
+  console.log('ÖNERİ (yazılan not):', JSON.stringify(await win.$$eval('#oneriler .oneri-satir', bs => bs.map(b => b.innerText.replace(/\n/g, ' | ')))));
+  await win.fill('#tc', '');
+  await win.type('#tc', '1000000052');
+  await win.waitForTimeout(500);
+  console.log('ÖNERİ (T.C. ile):', JSON.stringify(await win.$$eval('#oneriler .oneri-satir', bs => bs.map(b => b.innerText.replace(/\n/g, ' | ')))));
+  await win.fill('#tc', '');
+  await win.type('#tc', '1000000');
+  await win.waitForTimeout(500);
+  console.log('ÖNERİ SAYISI (1000000):', await win.$$eval('#oneriler .oneri', bs => bs.length));
+  if (process.env.EKRAN7) await win.screenshot({ path: process.env.EKRAN7, clip: { x: 800, y: 40, width: 480, height: 330 } });
   await win.press('#tc', 'Escape');
 
   // 2c) Sığdırma: geniş tablo pencereye sığmalı

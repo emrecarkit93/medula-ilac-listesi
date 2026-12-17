@@ -746,7 +746,6 @@ ipcMain.handle('rehber:not', (_e, { tc, ad, not }) => {
   rehberYaz(r);
   return { ok: true, not: (r[tc] && r[tc].not) || '' };
 });
-ipcMain.handle('rehber:getir', (_e, tc) => { const h = rehberOku()[tc]; return h ? { tc, ad: h.ad, not: h.not || '' } : null; });
 ipcMain.handle('rehber:dosya', async () => {
   const sec = await dialog.showOpenDialog(win, {
     title: 'Hasta listesi dosyası seçin',
