@@ -72,7 +72,7 @@ test('sınıflandırma', () => {
   assert.equal(R.classify('GRIPAL 500/30 MG TABLET, 20 TABLET', 'N02BE51', S), 'grip');
   assert.equal(R.classify('TYLOL PLUS TABLET, 30 ADET', 'N02BE51', S, 'parasetamol, psödoefedrin hcl'), 'grip');
   assert.equal(R.classify('SINEKOD DAMLA', 'R05DB13', S), 'grip');
-  assert.equal(R.classify('PAROL PLUS 30 TB', 'N02BE51', S, 'parasetamol, kafein'), 'agri');
+  assert.equal(R.classify('PAROL PLUS 30 TB', 'N02BE51', S, 'parasetamol, kafein'), 'ates');
   assert.equal(R.classify('FLUOKSETIN 20 MG 30 KAPSUL', 'N06AB03', S), 'diger');
   assert.equal(R.classify('EFEDRIN 50 MG AMPUL', 'C01CA26', S, 'efedrin hidroklorür'), 'diger');
 });
@@ -318,11 +318,14 @@ test('İlaç ekle: adla arama ve elle eklenen ilacın kutu hesabı', () => {
   R.elleDoz(it, '', S, '1 Günde');
   assert.equal(it.kutu, null);
 
-  // Ağrı kesici en fazla 2 kutu ve uyarı
+  // Ateş düşürücü ağrı kesici 1 kutu, öteki ağrı kesici 2 kutu, ikisinde de uyarı
   const p = R.elleIlac({ ad: 'PAROL 500 MG 20 TB', atc: 'N02BE01', sgk: true }, { settings: S });
   R.elleDoz(p, '3x1', S);
-  assert.equal(p.kutu, 2);
+  assert.equal(p.kutu, 1);
   assert.ok(p.uyarilar.some(u => /ağrı kesici/.test(u)));
+  const ap = R.elleIlac({ ad: 'APRANAX FORT 550 MG 20 TB', atc: 'M01AE02', sgk: true }, { settings: S });
+  R.elleDoz(ap, '2x1', S);
+  assert.equal(ap.kutu, 2);
   // SGK listesinde olmayan ilaç
   assert.ok(R.elleIlac({ ad: 'X 10 MG 30 TB', sgk: false }, { settings: S }).uyarilar.some(u => /SGK/.test(u)));
 });
@@ -361,4 +364,45 @@ test('grip, akut ilaç ve antibiyotik her zaman 1 kutu (sürekli olsa da)', () =
   assert.equal(R.elleDoz(R.elleIlac({ ad: 'KLAMOKS BID 1000 MG 10 TABLET', atc: 'J01CR02' }, { settings: S }), '2x1', S).kutu, 1);
   const S2 = R.mergeSettings(D, { akutKutu: 2 });
   assert.equal(R.elleDoz(R.elleIlac({ ad: 'KLAMOKS BID 1000 MG 10 TABLET', atc: 'J01CR02' }, { settings: S2 }), '2x1', S2).kutu, 2);
+});
+
+test('Vermidon gibi ateş düşürücü ve Dramamine gibi bulantı ilacı 1 kutu', () => {
+  assert.equal(R.classify('VERMIDON 500 MG EFERVESAN TABLET, 20 ADET', 'N02BE01', S), 'ates');
+  assert.equal(R.classify('VERMIDON TABLET, 20 ADET', '', S), 'ates');
+  assert.equal(R.classify('NOVALGIN 500 MG 20 TB', 'N02BB02', S), 'ates');
+  assert.equal(R.classify('VERMIDON HOT TEK DOZLUK TOZ ICEREN POSET, 12 ADET', 'N02BE51', S), 'grip');
+  assert.equal(R.classify('DRAMAMINE 50 MG 5 TABLET', 'R06AA11', S), 'akut');
+  assert.equal(R.classify('DRAMAMINE 50 MG 5 TABLET', '', S), 'akut');
+  assert.equal(R.classify('ARVELES 25 MG 20 FILM TABLET', 'M01AE17', S), 'agri');
+  assert.equal(R.classify('CONTRAMAL 50 MG 20 KAPSUL', 'N02AX02', S), 'agri');
+  const T = {
+    headers: ['İlaç Adı', 'Verilebileceği Tarih', 'İlaç Kullanımı', 'Rap. Teşhisi/ Rap. Tak. No'],
+    rows: [
+      ['VERMIDON 500 MG EFERVESAN TABLET, 20 ADET', '10/12/2026', 'Günde 3 x 1.0', '20.01 - 123456'],
+      ['PAROL 500 MG 20 TB', '10/12/2026', 'Günde 3 x 1.0', '']
+    ]
+  };
+  const res = R.evaluate(R.rowsToDrugs(T, S.basliklar).drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
+  assert.equal(res.included.length, 1);             // raporlu Vermidon listeye girer
+  assert.equal(res.included[0].kutu, 1);            // 3 x 90 / 20 = 14 olurdu
+  assert.equal(res.excluded[0].neden, 'Raporsuz ağrı kesici / ateş düşürücü');
+  assert.equal(res.excluded[0].kutu, 1);
+  const dr = R.elleDoz(R.elleIlac({ ad: 'DRAMAMINE 50 MG 5 TABLET', atc: 'R06AA11' }, { settings: S }), '3x1', S);
+  assert.equal(dr.kutu, 1);
+});
+
+test('liste başlığında T.C. numarası; ilaç adındaki "(0)" silinir', () => {
+  const T = {
+    headers: ['İlaç Adı', 'Verilebileceği Tarih', 'İlaç Kullanımı', 'Rap. Teşhisi/ Rap. Tak. No'],
+    rows: [['VERMIDON 500/30 MG TABLET 30 TABLET(0)', '10/12/2026', 'Günde 3 x 1.0', '20.01 - 123456']]
+  };
+  const drugs = R.rowsToDrugs(T, S.basliklar).drugs;
+  assert.equal(drugs[0].ad, 'VERMIDON 500/30 MG TABLET 30 TABLET');
+  assert.equal(drugs[0].barkod, '');
+  const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('17.12.2026') });
+  const metin = R.formatList('Emin Karataş', d('17.12.2026'), res.included, S, '10000000146');
+  assert.equal(metin.split('\n')[0], 'EMİN KARATAŞ (10000000146) - İLAÇ LİSTESİ (17.12.2026)');
+  assert.equal(metin.split('\n')[1], 'VERMIDON 500/30 MG TABLET 30 TABLET - 1 kutu - Günde 3x1');
+  // T.C. yoksa başlık eskisi gibi
+  assert.equal(R.formatList('Emin Karataş', d('17.12.2026'), [], S).split('\n')[0], 'EMİN KARATAŞ - İLAÇ LİSTESİ (17.12.2026)');
 });

@@ -55,7 +55,7 @@
 
     // İlaç grupları, ATC kodları ve sütun başlıkları listelerinin sürümü.
     // Artınca yeni kelimeler kullanıcının kayıtlı listelerine eklenir.
-    listeSurum: 5,
+    listeSurum: 6,
 
     // Medula sayfasının yakınlığı ve pencereye otomatik sığdırma.
     medulaYakinlik: 0.85,
@@ -85,6 +85,11 @@
         'INDOMETAZIN', 'ENDOL', 'NIMESULID', 'MESULID', 'SELEKOKSIB', 'CELEBREX', 'ETORIKOKSIB',
         'ARCOXIA', 'DEXOFEN', 'DOLVEN', 'NOVALJIN', 'DEKSALGIN', 'DIKLORON'
       ],
+      // Ateş düşürücü ağrı kesiciler (parasetamol, metamizol vb.): raporsuz listeye girmez, 1 kutu yazılır
+      ates: [
+        'VERMIDON', 'PAROL', 'PARASETAMOL', 'PARACETAMOL', 'MINOSET', 'CALPOL', 'PANADOL', 'TYLOL', 'REMIDON',
+        'GERALGINE', 'AFEBRYL', 'DOLADAMON', 'PARAMIDON', 'PANALGINE', 'NOVALGIN', 'NOVALJIN', 'METAMIZOL'
+      ],
       kas: [
         'TIYOKOLSIKOSID', 'MUSCORIL', 'MUSCOFLEX', 'MYORIL', 'COLTRAMYL', 'TIZANIDIN', 'SIRDALUD',
         'KLORZOKSAZON', 'MUSKAZON', 'MUSCAZON', 'PARAFON', 'ADOLORIN', 'METOKARBAMOL', 'EPERIZON'
@@ -102,7 +107,7 @@
         'GRIP', 'GRIBEX', 'GRIBEKS', 'GRIBO', 'THERAFLU', 'TERAGRIP', 'KATARIN', 'KATACOLD', 'A-FERIN', 'AFERIN',
         'COLD', 'IBUCOLD', 'MULTICOLD', 'MEDICOLD', 'TRICOLD', 'PENCOLD', 'DAYCOLD', 'COLDREX',
         'DEFLU', 'DROFLU', 'FORFLU', 'CETAFLU', 'PAFEFLU', 'SUDAFED', 'ACTIFED', 'VICKS', 'TYLOL HOT', 'TYLOLHOT',
-        'TYLOLFEN HOT', 'PAROL HOT', 'MAXIHOT', 'GERALGINE-HOT', 'SINECOD', 'SOGUK ALGINLIGI',
+        'TYLOLFEN HOT', 'PAROL HOT', 'VERMIDON HOT', 'MAXIHOT', 'GERALGINE-HOT', 'SINECOD', 'SOGUK ALGINLIGI',
         'PSODOEFEDRIN', 'PSEUDOEFEDRIN', 'PSEUDOEPHEDRINE', 'DEKSTROMETORFAN', 'BUTAMIRAT', 'LEVODROPROPIZIN'
       ],
       // Akut ilaçlar (balgam söktürücü vb.). Listeye girmez.
@@ -110,7 +115,8 @@
         'ASETILSISTEIN', 'ASIST', 'FLUIMUCIL', 'AMBROKSOL', 'MUCOSOLVAN', 'ERDOSTEIN',
         'KARBOSISTEIN', 'GUAIFENESIN', 'BROMHEKSIN',
         // Bulantı ve kusma ilaçları
-        'METPAMID', 'METOKLOPRAMID', 'ONDANSETRON', 'ZOFRAN', 'DOMPERIDON', 'MOTILIUM', 'GRANISETRON'
+        'METPAMID', 'METOKLOPRAMID', 'ONDANSETRON', 'ZOFRAN', 'DOMPERIDON', 'MOTILIUM', 'GRANISETRON',
+        'DRAMAMINE', 'DIMENHIDRINAT', 'MEKLIFEM'
       ],
       // Akut ilaç formları. Adında TABLET/KAPSÜL geçmeyen ilaçlarda aranır.
       akutForm: ['KREM', 'POMAD', 'MERHEM', 'JEL', 'LOSYON', 'GARGARA', 'SPREY', 'PASTIL', 'BURUN DAMLASI',
@@ -120,6 +126,8 @@
     // İlaç tablosunda ATC kodu varsa bu kodlarla başlayanlar da o gruba girer.
     atc: {
       antibiyotik: ['J01'],
+      // N02B ağrı kesici ve ateş düşürücü (parasetamol, metamizol, aspirin 500)
+      ates: ['N02B'],
       agri: ['M01', 'N02'],
       kas: ['M03'],
       mide: ['A02B'],
@@ -127,8 +135,9 @@
       // D01A deri mantar, M02A ağrı jeli/spreyi, S02 kulak, G01A vajinal
       // R05X soğuk algınlığı karışımları, R05D öksürük kesici, R05F karışımlar, R01B ağızdan burun açıcı
       grip: ['R05X', 'R05D', 'R05F', 'R01B'],
-      // A03FA bulantı/mide boşaltıcı (metoklopramid, domperidon), A04A bulantı-kusma (ondansetron)
-      akut: ['R05C', 'R01A', 'R02A', 'A01AD', 'D01A', 'M02A', 'S02', 'G01A', 'A03FA', 'A04A']
+      // A03FA bulantı/mide boşaltıcı (metoklopramid, domperidon), A04A bulantı-kusma (ondansetron),
+      // R06AA11/R06AA52 dimenhidrinat (Dramamine), R06AE55 meklizin karışımı (gebelik bulantısı)
+      akut: ['R05C', 'R01A', 'R02A', 'A01AD', 'D01A', 'M02A', 'S02', 'G01A', 'A03FA', 'A04A', 'R06AA11', 'R06AA52', 'R06AE55']
     },
 
     // Medula tablosundaki sütun başlıkları (Türkçe harf ve büyük/küçük harf farkı yok sayılır).

@@ -134,7 +134,7 @@
     isle(r);
   }
 
-  function butonlar(acik) { ['listele', 'oku', 'yapistir'].forEach(id => $(id).disabled = !acik); }
+  function butonlar(acik) { ['listele', 'listeleUst', 'oku', 'yapistir'].forEach(id => $(id).disabled = !acik); }
 
   function isle(r) {
     st.sonTani = r.tani;
@@ -142,6 +142,8 @@
     st.elle = [];
     veresiyeSifirla();
     $('hasta').value = R.trUpper(r.hasta || '');
+    // Liste başlığında hasta adının yanına T.C. yazılır (Medula'daki numara tutmuyorsa yazılmaz)
+    st.hastaTc = st.sonTc && !(r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk)) ? st.sonTc : '';
     hesapla();
     const tutmuyor = st.sonTc && r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk);
     if (tutmuyor) {
@@ -368,7 +370,7 @@
 
   function cikti() {
     if (!st.sonuc) return;
-    $('cikti').textContent = R.formatList($('hasta').value, st.sonuc.today, st.girenler, st.ayarlar);
+    $('cikti').textContent = R.formatList($('hasta').value, st.sonuc.today, st.girenler, st.ayarlar, st.hastaTc);
     $('kayitYolu').textContent = '';
     $('klasor').classList.add('gizli');
   }

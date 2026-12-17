@@ -144,7 +144,7 @@ Hasta listede olmayan bir ilaç isterse siyah listenin üstündeki "İlaç ekle"
 - Hastanın Medula kayıtlarında olan ama listeye girmeyen ilaçlar sonuçlarda önce gelir ("Hastanın kayıtlarında"). Bunlar Medula'daki doz ve tarihleri ile eklenir. Dozu yanındaki alanlardan değiştirebilirsiniz.
 - Listede zaten olan ilaç "Listede var" olarak gösterilir ve tekrar eklenmez.
 - "pasif" ve "SGK listesinde yok" etiketleri dikkat içindir.
-- Ağrı kesici, kas gevşetici ve antibiyotik eklerseniz program bir uyarı yazar. Ağrı kesici ve kas gevşeticiye her zaman 2 kutu yazılır.
+- Ağrı kesici, kas gevşetici ve antibiyotik eklerseniz program bir uyarı yazar. Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin) 1 kutu, öteki ağrı kesici ve kas gevşeticilere 2 kutu yazılır.
 - Arama şeker ölçüm çubuklarını ve insülin iğne uçlarını da bulur.
 - Yeni hasta listelendiğinde elle eklenen ilaçlar silinir.
 
@@ -198,17 +198,17 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 - "Verilebileceği tarih" son 3 ay içindeyse ilaç sürekli sayılır ve 90 günlük verilir. Değilse ilk alım sayılır ve 30 günlük verilir.
 - Kutu = (günlük doz × gün) ÷ kutudaki adet. Sonuç her zaman yukarı yuvarlanır.
-- Grip ve soğuk algınlığı ilaçlarına, akut ilaçlara (ör. bulantı ve kusma ilaçları) ve antibiyotiklere her zaman 1 kutu yazılır. Program bu ilaçlarda dozu, kutudaki adedi ve 30/90 günü hesaba katmaz. Listede bu ilaçların yanında "Sabit · 1 kutu" yazar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
-- Ağrı kesici ve kas gevşeticiye (ör. Muskazon) her zaman 2 kutu yazılır. Program bu ilaçlarda dozu ve kutudaki adedi hesaba katmaz. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
+- Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin; ATC N02B), grip ve soğuk algınlığı ilaçlarına, akut ilaçlara (ör. Dramamine, Metpamid gibi bulantı ve kusma ilaçları) ve antibiyotiklere her zaman 1 kutu yazılır. Program bu ilaçlarda dozu, kutudaki adedi ve 30/90 günü hesaba katmaz. Listede bu ilaçların yanında "Sabit · 1 kutu" yazar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
+- Öteki ağrı kesici ve kas gevşeticilere (ör. Arveles, Majezik, Muskazon) her zaman 2 kutu yazılır. Program bu ilaçlarda dozu ve kutudaki adedi hesaba katmaz. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
 - Program ilacın grubunu ATC koduna göre bulur. Bu nedenle baklofen ve tizanidin gibi kas gevşeticiler de 2 kutu yazılır.
 - Program bir ilacı tanımazsa onu normal ilaç sayar. Bu durumda ilacın adını Ayarlar > İlaç grupları bölümünde doğru listeye ekleyin.
 - Kutudaki adet ilaç adından okunur (ör. "30 FILM TABLET"). Okunamazsa kutu alanı sarı görünür. Kutuyu elle girin.
 
 **Listeye girmeyenler**
 
-- Raporsuz antibiyotik, ağrı kesici ve kas gevşetici.
+- Raporsuz antibiyotik, ağrı kesici (ateş düşürücüler dahil) ve kas gevşetici.
 - Grip ve soğuk algınlığı ilaçları (ör. Tylol Hot, Gripin, Theraflu, Brufen Cold&Flu, Sudafed, öksürük kesiciler). Bu ilaçlar raporlu olsa da listeye girmez. Program bu ilaçları ATC kodundan (R05X, R05D, R05F, R01B), adından ve etken maddeden (ör. psödoefedrin) bulur. Listeyi Ayarlar > İlaç grupları > "Grip / soğuk algınlığı" bölümünde değiştirebilirsiniz.
-- Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, bulantı ve kusma ilaçları (ör. Metpamid, Zofran, Motilium), Bizmopen gibi çiğneme tabletleri. Astım inhalerleri ve göz damlaları listeye girer.
+- Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, bulantı ve kusma ilaçları (ör. Dramamine, Metpamid, Zofran, Motilium), Bizmopen gibi çiğneme tabletleri. Astım inhalerleri ve göz damlaları listeye girer.
 - Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.
 - Mide koruyucular raporsuz olsa da listeye girer.
 - Aynı ilaç birden çok satırda varsa en son tarihli satır kullanılır.
@@ -216,9 +216,11 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 **Liste biçimi**
 
 ```
-HASTA ADI - İLAÇ LİSTESİ (tarih)
+HASTA ADI (T.C. KİMLİK NO) - İLAÇ LİSTESİ (tarih)
 İLAÇ ADI - N kutu - Günde AxB
 ```
+
+T.C. numarası, listeyi T.C. numarası ile yaptığınızda yazılır. Medula ekranındaki numara yazdığınız numara ile tutmazsa program numarayı yazmaz.
 
 Yazılma tarihi bugünden sonra olan ilaçlarda satırın sonuna o tarih eklenir. Bunu Ayarlar sekmesinden değiştirebilirsiniz.
 
@@ -226,7 +228,7 @@ Yazılma tarihi bugünden sonra olan ilaçlarda satırın sonuna o tarih eklenir
 
 Ayarlar sekmesinde şunları değiştirebilirsiniz:
 
-- Gün sayıları (4 iş günü, 15 gün, 3 ay, 30/90 gün, ağrı kesici ve kas gevşeticide 2 kutu).
+- Gün sayıları (4 iş günü, 15 gün, 3 ay, 30/90 gün, sabit kutu sayıları).
 - Resmi tatiller. 2027 dini bayram tarihlerini Diyanet takviminden kontrol edin.
 - İlaç grupları. Program bir ilacı yanlış gruba koyarsa, ilacın adını doğru listeye ekleyin.
 - Medula girişi: kullanıcı adı ve şifre.

@@ -158,11 +158,13 @@
     if (!solid && hasKeyword(n, kw.akutForm)) return 'akut';
     if (atcIs(at.antibiyotik) || hasKeyword(n, kw.antibiyotik)) return 'antibiyotik';
     if (atcIs(at.kas) || hasKeyword(n, kw.kas)) return 'kas';
+    // Ateş düşürücü ağrı kesiciler (parasetamol, metamizol vb.) öteki ağrı kesicilerden önce bakılır
+    if (atcIs(at.ates) || hasKeyword(n, kw.ates)) return 'ates';
     if (atcIs(at.agri) || hasKeyword(n, kw.agri)) return 'agri';
     return 'diger';
   }
   const KATEGORI_ADI = {
-    antibiyotik: 'antibiyotik', agri: 'ağrı kesici', kas: 'kas gevşetici', mide: 'mide koruyucu',
+    antibiyotik: 'antibiyotik', agri: 'ağrı kesici', ates: 'ağrı kesici / ateş düşürücü', kas: 'kas gevşetici', mide: 'mide koruyucu',
     mideAkut: 'akut mide ilacı', grip: 'grip / soğuk algınlığı ilacı', akut: 'akut ilaç', malzeme: 'tıbbi malzeme', asi: 'aşı', diger: ''
   };
 
@@ -196,9 +198,9 @@
     for (const row of table.rows || []) {
       let ad = get(row, 'ad');
       let barkod = get(row, 'barkod');
-      // Medula ilaç adının sonuna barkodu ekler: "... (8699786030367)"
-      const bm = ad.match(/\s*\((\d{8,14})\)\s*$/);
-      if (bm) { ad = ad.slice(0, bm.index).trim(); if (!barkod) barkod = bm[1]; }
+      // Medula ilaç adının sonuna barkodu ekler: "... (8699786030367)". Barkod yoksa "(0)" yazar.
+      const bm = ad.match(/\s*\((\d{8,14}|0+)\)\s*$/);
+      if (bm) { ad = ad.slice(0, bm.index).trim(); if (!barkod && !/^0+$/.test(bm[1])) barkod = bm[1]; }
       if (!ad) continue;
       const vText = get(row, 'verilebilecek');
       drugs.push({
@@ -255,20 +257,20 @@
     if (ctx.mode === 'raporlu' && !raporlu) out.neden = 'Raporsuz ("İlaçlara bak" yalnız raporluları gösterir)';
     else if (kategori === 'grip') out.neden = 'Grip / soğuk algınlığı ilacı';
     else if (kategori === 'mideAkut' || (kategori === 'akut' && !raporlu)) out.neden = 'Akut ilaç (gargara, sprey, krem, balgam söktürücü vb.)';
-    else if (!raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
+    else if (!raporlu && ['antibiyotik', 'agri', 'ates', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
     else if (!d.verilebilecek) out.neden = 'Verilebileceği tarih okunamadı' + (d.verilebilecekText ? ` ("${d.verilebilecekText}")` : '');
     else if (out.efektif > ctx.limit) out.neden = `Zamanı gelmedi (${fmt(out.efektif)} ${gunAdi(out.efektif)})`;
     return out;
   }
 
   // Kutu sayısı: (günlük doz × gün) ÷ kutudaki adet, yukarı yuvarlanır.
-  const SABIT_KUTU_GRUPLARI = ['grip', 'akut', 'mideAkut', 'antibiyotik'];
+  const SABIT_KUTU_GRUPLARI = ['grip', 'akut', 'mideAkut', 'antibiyotik', 'ates'];
   function kutuHesapla(out, s) {
     const { doz, kutuBoyu, kategori } = out;
     out.kutu = null;
     out.uyarilar = out.uyarilar.filter(u => !/okunamadı, kutuyu|en fazla \d+ kutu|^Dozu yazın|^Doz okunamadı$/.test(u));
     // Sabit kutu: doz, kutudaki adet ve 30/90 gün ne olursa olsun.
-    // Ağrı kesici ve kas gevşetici 2 kutu; grip, akut ilaç ve antibiyotik 1 kutu (Ayarlar'dan değişir).
+    // Ağrı kesici ve kas gevşetici 2 kutu; ateş düşürücü, grip, akut ilaç ve antibiyotik 1 kutu (Ayarlar'dan değişir).
     const sabit = (kategori === 'agri' || kategori === 'kas') ? (Number(s.agriKasMaxKutu) || 2)
       : SABIT_KUTU_GRUPLARI.includes(kategori) ? (Number(s.akutKutu) || 1) : 0;
     out.sabitKutu = !!sabit;
@@ -304,7 +306,7 @@
     out.gun = s.ilkAlimGun;
     out.uyarilar = [];
     kutuHesapla(out, s);
-    if (['antibiyotik', 'agri', 'kas', 'akut', 'mideAkut', 'grip'].includes(out.kategori)) out.uyarilar.push(`Bu ilaç ${KATEGORI_ADI[out.kategori]}. Kurallara göre listeye girmez, elle eklendi`);
+    if (['antibiyotik', 'agri', 'ates', 'kas', 'akut', 'mideAkut', 'grip'].includes(out.kategori)) out.uyarilar.push(`Bu ilaç ${KATEGORI_ADI[out.kategori]}. Kurallara göre listeye girmez, elle eklendi`);
     if (d.pasif) out.uyarilar.push('Ruhsatı pasif (piyasada olmayabilir)');
     if (d.sgk === false && !d.malzeme) out.uyarilar.push('SGK ödeme listesinde (EK-4/A) yok');
     return out;
@@ -362,8 +364,10 @@
 
   function trUpper(s) { return String(s || '').toLocaleUpperCase('tr-TR'); }
 
-  function formatList(hasta, tarih, items, s) {
-    const lines = [`${trUpper(hasta) || 'HASTA'} - İLAÇ LİSTESİ (${fmt(tarih)})`];
+  // tc verilirse hasta adının yanına yazılır: "AYŞE DENEME (12345678901) - İLAÇ LİSTESİ (16.12.2026)"
+  function formatList(hasta, tarih, items, s, tc) {
+    const kimlik = /^\d{11}$/.test(String(tc || '')) ? ` (${tc})` : '';
+    const lines = [`${trUpper(hasta) || 'HASTA'}${kimlik} - İLAÇ LİSTESİ (${fmt(tarih)})`];
     for (const it of items) {
       let l = `${it.ad} - ${it.kutu == null ? '?' : it.kutu} kutu - ${it.doz ? it.doz.etiket : (it.kategori === 'asi' ? 'Tek doz' : 'Doz ?')}`;
       const show = s.tarihGoster === 'her-zaman' || (s.tarihGoster === 'gelecek' && it.efektif && it.efektif > tarih);
