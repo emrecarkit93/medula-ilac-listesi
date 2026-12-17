@@ -257,7 +257,8 @@
     if (ctx.mode === 'raporlu' && !raporlu) out.neden = 'Raporsuz ("İlaçlara bak" yalnız raporluları gösterir)';
     else if (kategori === 'grip') out.neden = 'Grip / soğuk algınlığı ilacı';
     else if (kategori === 'mideAkut' || (kategori === 'akut' && !raporlu)) out.neden = 'Akut ilaç (gargara, sprey, krem, balgam söktürücü vb.)';
-    else if (!raporlu && ['antibiyotik', 'agri', 'ates', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
+    // Ateş düşürücü (ates) raporsuz da listeye girer (1 kutu)
+    else if (!raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
     else if (!d.verilebilecek) out.neden = 'Verilebileceği tarih okunamadı' + (d.verilebilecekText ? ` ("${d.verilebilecekText}")` : '');
     else if (out.efektif > ctx.limit) out.neden = `Zamanı gelmedi (${fmt(out.efektif)} ${gunAdi(out.efektif)})`;
     return out;
@@ -306,7 +307,7 @@
     out.gun = s.ilkAlimGun;
     out.uyarilar = [];
     kutuHesapla(out, s);
-    if (['antibiyotik', 'agri', 'ates', 'kas', 'akut', 'mideAkut', 'grip'].includes(out.kategori)) out.uyarilar.push(`Bu ilaç ${KATEGORI_ADI[out.kategori]}. Kurallara göre listeye girmez, elle eklendi`);
+    if (['antibiyotik', 'agri', 'kas', 'akut', 'mideAkut', 'grip'].includes(out.kategori)) out.uyarilar.push(`Bu ilaç ${KATEGORI_ADI[out.kategori]}. Kurallara göre listeye girmez, elle eklendi`);
     if (d.pasif) out.uyarilar.push('Ruhsatı pasif (piyasada olmayabilir)');
     if (d.sgk === false && !d.malzeme) out.uyarilar.push('SGK ödeme listesinde (EK-4/A) yok');
     return out;
@@ -366,7 +367,7 @@
 
   // tc verilirse hasta adının yanına yazılır: "AYŞE DENEME (12345678901) - İLAÇ LİSTESİ (16.12.2026)"
   function formatList(hasta, tarih, items, s, tc) {
-    const kimlik = /^\d{11}$/.test(String(tc || '')) ? ` (${tc})` : '';
+    const kimlik = /^\d{11}$/.test(String(tc || '')) ? ` (TC: ${tc})` : '';
     const lines = [`${trUpper(hasta) || 'HASTA'}${kimlik} - İLAÇ LİSTESİ (${fmt(tarih)})`];
     for (const it of items) {
       let l = `${it.ad} - ${it.kutu == null ? '?' : it.kutu} kutu - ${it.doz ? it.doz.etiket : (it.kategori === 'asi' ? 'Tek doz' : 'Doz ?')}`;

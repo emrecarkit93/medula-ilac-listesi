@@ -322,10 +322,11 @@ test('İlaç ekle: adla arama ve elle eklenen ilacın kutu hesabı', () => {
   const p = R.elleIlac({ ad: 'PAROL 500 MG 20 TB', atc: 'N02BE01', sgk: true }, { settings: S });
   R.elleDoz(p, '3x1', S);
   assert.equal(p.kutu, 1);
-  assert.ok(p.uyarilar.some(u => /ağrı kesici/.test(u)));
+  assert.ok(!p.uyarilar.some(u => /listeye girmez/.test(u)));   // ateş düşürücü listeye girer, uyarı yok
   const ap = R.elleIlac({ ad: 'APRANAX FORT 550 MG 20 TB', atc: 'M01AE02', sgk: true }, { settings: S });
   R.elleDoz(ap, '2x1', S);
   assert.equal(ap.kutu, 2);
+  assert.ok(ap.uyarilar.some(u => /ağrı kesici/.test(u)));
   // SGK listesinde olmayan ilaç
   assert.ok(R.elleIlac({ ad: 'X 10 MG 30 TB', sgk: false }, { settings: S }).uyarilar.some(u => /SGK/.test(u)));
 });
@@ -383,10 +384,11 @@ test('Vermidon gibi ateş düşürücü ve Dramamine gibi bulantı ilacı 1 kutu
     ]
   };
   const res = R.evaluate(R.rowsToDrugs(T, S.basliklar).drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
-  assert.equal(res.included.length, 1);             // raporlu Vermidon listeye girer
+  assert.equal(res.included.length, 2);             // raporlu Vermidon ve raporsuz Parol listeye girer
   assert.equal(res.included[0].kutu, 1);            // 3 x 90 / 20 = 14 olurdu
-  assert.equal(res.excluded[0].neden, 'Raporsuz ağrı kesici / ateş düşürücü');
-  assert.equal(res.excluded[0].kutu, 1);
+  assert.equal(res.included[1].ad, 'PAROL 500 MG 20 TB');
+  assert.equal(res.included[1].kutu, 1);
+  assert.equal(res.excluded.length, 0);
   const dr = R.elleDoz(R.elleIlac({ ad: 'DRAMAMINE 50 MG 5 TABLET', atc: 'R06AA11' }, { settings: S }), '3x1', S);
   assert.equal(dr.kutu, 1);
 });
@@ -401,7 +403,7 @@ test('liste başlığında T.C. numarası; ilaç adındaki "(0)" silinir', () =>
   assert.equal(drugs[0].barkod, '');
   const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('17.12.2026') });
   const metin = R.formatList('Emin Karataş', d('17.12.2026'), res.included, S, '10000000146');
-  assert.equal(metin.split('\n')[0], 'EMİN KARATAŞ (10000000146) - İLAÇ LİSTESİ (17.12.2026)');
+  assert.equal(metin.split('\n')[0], 'EMİN KARATAŞ (TC: 10000000146) - İLAÇ LİSTESİ (17.12.2026)');
   assert.equal(metin.split('\n')[1], 'VERMIDON 500/30 MG TABLET 30 TABLET - 1 kutu - Günde 3x1');
   // T.C. yoksa başlık eskisi gibi
   assert.equal(R.formatList('Emin Karataş', d('17.12.2026'), [], S).split('\n')[0], 'EMİN KARATAŞ - İLAÇ LİSTESİ (17.12.2026)');

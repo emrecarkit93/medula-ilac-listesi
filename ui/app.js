@@ -136,14 +136,26 @@
 
   function butonlar(acik) { ['listele', 'listeleUst', 'oku', 'yapistir'].forEach(id => $(id).disabled = !acik); }
 
-  function isle(r) {
+  // Liste başlığındaki T.C.: yazılan numara, yoksa hasta adı ile rehberden bulunan numara.
+  // Medula'daki gizli numaranın ilk haneleri tutmazsa T.C. yazılmaz.
+  async function hastaTcBul(r) {
+    const tutar = tc => !r.tcOnEk || tc.startsWith(r.tcOnEk);
+    if (st.sonTc) return tutar(st.sonTc) ? st.sonTc : '';
+    const ad = R.norm(r.hasta || '');
+    if (!ad) return '';
+    try {
+      const aday = (await api.rehberAra(r.hasta)).filter(h => R.norm(h.ad) === ad && tutar(h.tc));
+      return aday.length === 1 ? aday[0].tc : '';
+    } catch (e) { return ''; }
+  }
+
+  async function isle(r) {
     st.sonTani = r.tani;
     st.sonTablo = r.table;
     st.elle = [];
     veresiyeSifirla();
     $('hasta').value = R.trUpper(r.hasta || '');
-    // Liste başlığında hasta adının yanına T.C. yazılır (Medula'daki numara tutmuyorsa yazılmaz)
-    st.hastaTc = st.sonTc && !(r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk)) ? st.sonTc : '';
+    st.hastaTc = await hastaTcBul(r);
     hesapla();
     const tutmuyor = st.sonTc && r.tcOnEk && !st.sonTc.startsWith(r.tcOnEk);
     if (tutmuyor) {
@@ -458,7 +470,7 @@
   // ---------- Rapor kontrolü ----------
   const raporDurumu = (m, c) => { $('raporDurum').textContent = m; $('raporDurum').className = 'durum ' + (c || ''); };
   async function raporKontrol() {
-    const tc = st.sonTc || (tcTemizle($('tc').value).length === 11 ? tcTemizle($('tc').value) : '');
+    const tc = st.sonTc || st.hastaTc || (tcTemizle($('tc').value).length === 11 ? tcTemizle($('tc').value) : '');
     $('raporSonuc').classList.remove('gizli');
     $('raporListe').textContent = '';
     $('raporOzet').textContent = '';

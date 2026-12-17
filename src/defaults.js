@@ -85,7 +85,7 @@
         'INDOMETAZIN', 'ENDOL', 'NIMESULID', 'MESULID', 'SELEKOKSIB', 'CELEBREX', 'ETORIKOKSIB',
         'ARCOXIA', 'DEXOFEN', 'DOLVEN', 'NOVALJIN', 'DEKSALGIN', 'DIKLORON'
       ],
-      // Ateş düşürücü ağrı kesiciler (parasetamol, metamizol vb.): raporsuz listeye girmez, 1 kutu yazılır
+      // Ateş düşürücü ağrı kesiciler (parasetamol, metamizol vb.): raporsuz da listeye girer, 1 kutu yazılır
       ates: [
         'VERMIDON', 'PAROL', 'PARASETAMOL', 'PARACETAMOL', 'MINOSET', 'CALPOL', 'PANADOL', 'TYLOL', 'REMIDON',
         'GERALGINE', 'AFEBRYL', 'DOLADAMON', 'PARAMIDON', 'PANALGINE', 'NOVALGIN', 'NOVALJIN', 'METAMIZOL'

@@ -144,7 +144,7 @@ Hasta listede olmayan bir ilaç isterse siyah listenin üstündeki "İlaç ekle"
 - Hastanın Medula kayıtlarında olan ama listeye girmeyen ilaçlar sonuçlarda önce gelir ("Hastanın kayıtlarında"). Bunlar Medula'daki doz ve tarihleri ile eklenir. Dozu yanındaki alanlardan değiştirebilirsiniz.
 - Listede zaten olan ilaç "Listede var" olarak gösterilir ve tekrar eklenmez.
 - "pasif" ve "SGK listesinde yok" etiketleri dikkat içindir.
-- Ağrı kesici, kas gevşetici ve antibiyotik eklerseniz program bir uyarı yazar. Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin) 1 kutu, öteki ağrı kesici ve kas gevşeticilere 2 kutu yazılır.
+- Ağrı kesici (ateş düşürücüler hariç), kas gevşetici ve antibiyotik eklerseniz program bir uyarı yazar. Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin) 1 kutu, öteki ağrı kesici ve kas gevşeticilere 2 kutu yazılır.
 - Arama şeker ölçüm çubuklarını ve insülin iğne uçlarını da bulur.
 - Yeni hasta listelendiğinde elle eklenen ilaçlar silinir.
 
@@ -206,7 +206,7 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 **Listeye girmeyenler**
 
-- Raporsuz antibiyotik, ağrı kesici (ateş düşürücüler dahil) ve kas gevşetici.
+- Raporsuz antibiyotik, ağrı kesici ve kas gevşetici. Ateş düşürücüler (ör. Vermidon, Parol, Novalgin) bu kurala girmez: raporsuz da listeye girer ve 1 kutu yazılır.
 - Grip ve soğuk algınlığı ilaçları (ör. Tylol Hot, Gripin, Theraflu, Brufen Cold&Flu, Sudafed, öksürük kesiciler). Bu ilaçlar raporlu olsa da listeye girmez. Program bu ilaçları ATC kodundan (R05X, R05D, R05F, R01B), adından ve etken maddeden (ör. psödoefedrin) bulur. Listeyi Ayarlar > İlaç grupları > "Grip / soğuk algınlığı" bölümünde değiştirebilirsiniz.
 - Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, bulantı ve kusma ilaçları (ör. Dramamine, Metpamid, Zofran, Motilium), Bizmopen gibi çiğneme tabletleri. Astım inhalerleri ve göz damlaları listeye girer.
 - Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.
@@ -216,11 +216,11 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 **Liste biçimi**
 
 ```
-HASTA ADI (T.C. KİMLİK NO) - İLAÇ LİSTESİ (tarih)
+HASTA ADI (TC: KİMLİK NO) - İLAÇ LİSTESİ (tarih)
 İLAÇ ADI - N kutu - Günde AxB
 ```
 
-T.C. numarası, listeyi T.C. numarası ile yaptığınızda yazılır. Medula ekranındaki numara yazdığınız numara ile tutmazsa program numarayı yazmaz.
+T.C. numarası, listeyi T.C. numarası ile veya kutuya hastanın adını yazarak yaptığınızda yazılır. Kutuda numara yoksa program hastanın adını hasta rehberinde arar. Ad rehberde tek bir hasta ile tutarsa o numarayı yazar. Medula ekranındaki numara bu numara ile tutmazsa program numarayı yazmaz.
 
 Yazılma tarihi bugünden sonra olan ilaçlarda satırın sonuna o tarih eklenir. Bunu Ayarlar sekmesinden değiştirebilirsiniz.
 
