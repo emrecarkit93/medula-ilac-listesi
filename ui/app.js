@@ -582,6 +582,8 @@
 
   // ---------- Olaylar ----------
   $('listele').onclick = () => listele();
+  // T.C. kutusunun yanındaki "Listele": kutuya elle yazılan numarayı veya adı listeler, panoyu kullanmaz
+  $('listeleUst').onclick = () => listele();
   $('oku').onclick = () => acikListeyiOku();
   $('tc').addEventListener('keydown', e => { if (e.key === 'Enter') listele(); });
   $('tc').addEventListener('paste', () => setTimeout(() => {

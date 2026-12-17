@@ -52,10 +52,11 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(1000);
   await win.click('[data-sekme=liste]');
   await win.fill('#tc', '10000000146');
-  await win.click('#listele');
+  await win.click('#listeleUst'); // T.C. kutusunun yanındaki Listele (elle yazılan numara)
   await win.waitForFunction(() => document.getElementById('cikti').textContent.length > 0, null, { timeout: 30000 });
   await win.waitForTimeout(4500);
   console.log('DURUM:', await win.textContent('#durum'));
+  if (process.env.EKRAN4) await (await win.$('#sek-liste .kart')).screenshot({ path: process.env.EKRAN4 });
   console.log('ETKEN MADDELER:', JSON.stringify(await win.$$eval('#girenler .etken', e => e.map(x => x.textContent))));
   console.log('AÇ/TOK KUTUSU VAR MI:', !!(await win.$('#girenler input.kullanim')));
   console.log('--- ÇIKTI ---\n' + await win.textContent('#cikti'));

@@ -168,7 +168,8 @@ Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sü
 3. Panelde listenin türünü seçin:
    - **Tüm İlaçları Listele:** "ilaç listesine bak", "ilaç listesi yap" için.
    - **Sadece Raporlu İlaçlar:** yalnız raporlu ilaçlar için.
-4. "Yapıştır ve listele" butonuna basın. Numarayı T.C. kutusuna yazıp "Listele" butonuna da basabilirsiniz.
+4. "Yapıştır ve listele" butonuna basın. Program panodaki numarayı kutuya yazar ve listeler.
+   - Numarayı veya hasta adını kutuya elle yazdıysanız üstteki "Listele" butonuna basın. Bu buton panoyu kullanmaz. <kbd>Enter</kbd> tuşu da aynı işi yapar.
 5. Program numarayı Medula'daki alana yazar ve "İlaç" butonuna basar. Tablo gelince listeyi hazırlar.
 6. Listeyi kontrol edin. Gerekirse kutu sayısını değiştirin, × ile ilaç çıkarın veya "Listeye girmeyenler" bölümünden ilaç ekleyin.
    - "Listeye girmeyenler" bölümünden "Ekle" ile eklenen ilaçta doz alanları açılır: [Günde ▼] [1x1]. Alanlarda Medula'daki doz yazar. Dozu değiştirince kutu sayısı yeniden hesaplanır. Medula'da doz yoksa "Günde 1x1" yazar.

@@ -39,7 +39,10 @@
         <label for="tc">Reçete sahibi T.C. veya hasta adı</label>
         <div class="satir">
           <input id="tc" maxlength="60" placeholder="11 haneli numara veya ad soyad" autocomplete="off">
-          <button id="yapistir" title="Panodaki numarayı yapıştır ve listele">Yapıştır ve listele</button>
+          <div class="tc-butonlar">
+            <button id="listeleUst" title="Kutudaki numarayı veya adı listele (yapıştırmaz)">Listele</button>
+            <button id="yapistir" title="Panodaki numarayı yapıştır ve listele">Yapıştır ve listele</button>
+          </div>
         </div>
         <div id="oneriler" class="oneriler gizli"></div>
         <div class="mod" role="radiogroup">

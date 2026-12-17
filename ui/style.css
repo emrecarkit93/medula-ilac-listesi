@@ -63,6 +63,9 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .form summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 .satir { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .satir input { flex: 1; }
+/* T.C. kutusunun yanındaki butonlar: Listele üstte, Yapıştır ve listele altta */
+.tc-butonlar { display: flex; flex-direction: column; gap: 4px; }
+.tc-butonlar button { width: 100%; white-space: nowrap; }
 #tc { font-size: 18px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 .mod { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
 .mod label { display: flex; gap: 8px; align-items: center; font-weight: 400; }
