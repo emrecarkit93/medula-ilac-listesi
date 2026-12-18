@@ -17,6 +17,7 @@
     sonTc: '',
     elle: [],         // arama ile elle eklenen ilaçlar
     elleEtken: {},    // kullanıcının yazdığı etken maddeler (barkod/ad -> etken)
+    elleKod: {},      // kullanıcının yazdığı SGK etken madde kodları (barkod/ad -> kod)
     raporMeta: null   // son rapor kontrolünde açılan raporlar
   };
 
@@ -24,6 +25,20 @@
   function elleEtkenBul(d) {
     const k = st.elleEtken || {};
     return (d.barkod && k['B' + String(d.barkod).replace(/^0+/, '')]) || k['N' + R.norm(d.ad)] || null;
+  }
+
+  // Elle yazılmış SGK etken madde kodu: önce barkoda, sonra ilaç adına göre
+  function elleKodBul(d) {
+    const k = st.elleKod || {};
+    return (d.barkod && k['B' + String(d.barkod).replace(/^0+/, '')]) || k['N' + R.norm(d.ad)] || null;
+  }
+  // İlaca elle yazılmış kodu uygular. Kayıt silindiyse veritabanındaki koda döner.
+  function kodUygula(d) {
+    if (d.malzeme) return;
+    if (!d.kodDb) d.kodDb = d.etkenKod || [];
+    const k = elleKodBul(d);
+    if (k) { d.etkenKod = k.kod.split(' '); d.kodElle = true; }
+    else if (d.kodElle) { d.etkenKod = d.kodDb; d.kodElle = false; }
   }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -283,6 +298,7 @@
     for (const d of drugs) {
       const e = !d.malzeme && elleEtkenBul(d);
       if (e) { d.etken = e.etken; d.etkenElle = true; }
+      kodUygula(d);
     }
     const res = R.evaluate(drugs, { settings: st.ayarlar, mode: mod() });
     st.sonuc = res;
@@ -336,6 +352,7 @@
       if (it.eklendi) et.append(el('span', 'etiket', 'Elle eklendi'));
       ad.append(et);
       if (it.etken) ad.append(el('div', 'etken', it.etken + (it.atc ? ' · ' + it.atc : '') + (it.etkenElle ? ' (elle yazıldı)' : '')));
+      if (!it.malzeme && it.kategori !== 'asi') ad.append(kodSatiri(it));
       const gun = gunuGelmedi(it);
       if (gun) ad.append(el('div', 'gun-uyari', `Günü gelmedi, yazılabileceği tarih: ${R.fmt(gun)} ${R.gunAdi(gun)}`));
       it.uyarilar.forEach(u => ad.append(el('div', 'uyari-yazi', u)));
@@ -533,6 +550,7 @@
     else d.etken = R.etkenKisa(x.etken, x.atc);
     const e = !d.malzeme && elleEtkenBul(d);
     if (e) { d.etken = e.etken; d.etkenElle = true; }
+    kodUygula(d);
     const it = R.elleIlac(d, { settings: st.ayarlar });
     // Varsayılan doz: Günde 1x1 (aşıda tek doz)
     if (it.kategori !== 'asi') { it.dozForm = { birim: 'Günde', doz: '1x1' }; dozGuncelle(it); }
@@ -701,7 +719,70 @@
     return kap;
   }
 
-  // Ayarlar: kayıtlı elle etken maddeler
+  // İlacın altında SGK etken madde kodu satırı. Kod yoksa kodu yazma alanı açık gelir.
+  function kodSatiri(it) {
+    const kodlar = R.ilacKodlari(it);
+    if (!kodlar.length) return kodFormu(it);
+    const kap = el('div', 'kod-satir');
+    kap.append(el('span', null, 'SGK kodu: '), el('b', null, kodlar.join(' / ')));
+    if (it.kodElle) {
+      kap.append(el('span', 'soluk', ' (elle yazıldı)'));
+      const b = el('button', 'kod-btn', 'Düzenle');
+      b.type = 'button';
+      b.onclick = () => { const f = kodFormu(it, true); kap.replaceWith(f); f.querySelector('input').focus(); };
+      kap.append(b);
+    }
+    return kap;
+  }
+  function kodFormu(it, duzenle) {
+    const kap = el('div', 'kod-gir');
+    kap.append(el('span', 'kod-etiket', duzenle ? 'SGK kodu:' : 'SGK kodu bulunamadı:'));
+    const inp = el('input', 'kod-girdi');
+    inp.placeholder = 'ör. SGKF98';
+    inp.maxLength = 40;
+    inp.spellcheck = false;
+    if (duzenle) inp.value = R.ilacKodlari(it).join(' ');
+    const b = el('button', 'kod-btn', 'Kaydet');
+    b.type = 'button';
+    const hata = el('div', 'kod-hata');
+    const yenile = () => {
+      for (const x of st.girenler.concat(st.girmeyenler)) kodUygula(x);
+      if (st.raporMeta) raporSonucGoster();
+      ciz();
+      elleEtkenListesi();
+    };
+    const kaydet = async () => {
+      const kodlar = inp.value.toLocaleUpperCase('en').split(/[\s,;\/]+/).filter(Boolean);
+      if (!kodlar.length) { inp.focus(); return; }
+      if (kodlar.some(k => !/^SGK[A-Z0-9]{3}$/.test(k))) {
+        hata.textContent = 'Kod SGK ile başlar ve 6 karakterdir (ör. SGKF98).';
+        inp.focus();
+        return;
+      }
+      st.elleKod = await api.kodKaydet({ barkod: it.barkod, ad: it.ad, kod: kodlar.join(' ') });
+      yenile();
+    };
+    b.onclick = kaydet;
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') kaydet();
+      if (e.key === 'Escape' && duzenle) ciz();
+    });
+    inp.addEventListener('input', () => { hata.textContent = ''; });
+    kap.append(inp, b);
+    if (duzenle) {
+      const sil = el('button', 'kod-btn', 'Sil');
+      sil.type = 'button';
+      sil.onclick = async () => { st.elleKod = await api.kodSil(it.ad); yenile(); };
+      const vaz = el('button', 'kod-btn', 'Vazgeç');
+      vaz.type = 'button';
+      vaz.onclick = () => ciz();
+      kap.append(sil, vaz);
+    }
+    kap.append(hata);
+    return kap;
+  }
+
+  // Ayarlar: kayıtlı elle etken maddeler ve SGK kodları
   function elleEtkenListesi() {
     const ul = $('elleEtkenListe');
     if (!ul) return;
@@ -723,7 +804,25 @@
       li.append(b);
       ul.append(li);
     }
-    if (!gorulen.size) ul.append(el('li', 'soluk', 'Kayıt yok.'));
+    const gorulenKod = new Set();
+    for (const v of Object.values(st.elleKod || {})) {
+      const k = R.norm(v.ad);
+      if (gorulenKod.has(k)) continue;
+      gorulenKod.add(k);
+      const li = el('li');
+      li.append(el('span', null, `${v.ad}: `), el('b', null, v.kod + ' (SGK kodu)'));
+      const b = el('button', 'sil', '×');
+      b.type = 'button'; b.title = 'Sil';
+      b.onclick = async () => {
+        st.elleKod = await api.kodSil(v.ad);
+        for (const x of st.girenler.concat(st.girmeyenler)) kodUygula(x);
+        elleEtkenListesi();
+        if (st.sonuc) ciz();
+      };
+      li.append(b);
+      ul.append(li);
+    }
+    if (!gorulen.size && !gorulenKod.size) ul.append(el('li', 'soluk', 'Kayıt yok.'));
   }
 
   $('raporKontrol').onclick = raporKontrol;
@@ -884,6 +983,7 @@
   (async () => {
     st.ayarlar = await api.ayarlarOku();
     st.elleEtken = await api.etkenOku();
+    st.elleKod = await api.kodOku();
     elleEtkenListesi();
     ayarlariDoldur();
     $('adres').value = await api.adres();

@@ -740,6 +740,31 @@ ipcMain.handle('etken:sil', (_e, ad) => {
   return k;
 });
 
+// ---------- Elle girilen SGK etken madde kodları (kodu bulunamayan ilaçlar için) ----------
+const elleKodDosyasi = () => path.join(app.getPath('userData'), 'elle-kod.json');
+function elleKodOku() { try { return JSON.parse(fs.readFileSync(elleKodDosyasi(), 'utf8')) || {}; } catch { return {}; } }
+function elleKodYaz(k) {
+  fs.mkdirSync(path.dirname(elleKodDosyasi()), { recursive: true });
+  fs.writeFileSync(elleKodDosyasi(), JSON.stringify(k, null, 1), 'utf8');
+}
+ipcMain.handle('kod:oku', () => elleKodOku());
+ipcMain.handle('kod:kaydet', (_e, { barkod, ad, kod }) => {
+  const k = elleKodOku();
+  const kodlar = [...new Set(R.kodlariBul(kod))].slice(0, 5).join(' ');
+  for (const a of etkenAnahtarlari({ barkod, ad })) {
+    if (kodlar) k[a] = { ad: String(ad || ''), kod: kodlar, tarih: new Date().toISOString().slice(0, 10) };
+    else delete k[a];
+  }
+  elleKodYaz(k);
+  return k;
+});
+ipcMain.handle('kod:sil', (_e, ad) => {
+  const k = elleKodOku();
+  for (const [a, v] of Object.entries(k)) if (R.norm(v.ad) === R.norm(ad)) delete k[a];
+  elleKodYaz(k);
+  return k;
+});
+
 // ---------- Hasta rehberi (yalnız bu bilgisayarda, şifreli) ----------
 const rehberDosyasi = () => path.join(app.getPath('userData'), 'hasta-rehberi.dat');
 let rehberOnbellek = null;

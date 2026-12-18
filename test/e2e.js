@@ -233,6 +233,34 @@ const { _electron: electron } = require('playwright-core');
   await win.click('[data-sekme=ayarlar]');
   console.log('AYARLARDA KAYIT:', JSON.stringify(await win.$$eval('#elleEtkenListe li', ls => ls.map(l => l.innerText.replace(/\s+/g, ' ')))));
   await win.click('[data-sekme=liste]');
+  // 4c) SGK kodu bulunamayan ilaç: ilacın altında kod alanı, elle kaydet, düzenle, sil
+  console.log('SGK KODLARI:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.map(t => t.querySelector('.ad').textContent.slice(0, 14) + ' = ' + ((t.querySelector('.kod-satir b') || {}).textContent || (t.querySelector('.kod-gir') ? 'FORM' : '-'))))));
+  await win.fill('#ilacAra', '');
+  await win.type('#ilacAra', 'ezeros 10/10');
+  await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
+  await win.press('#ilacAra', 'Enter');
+  await win.waitForTimeout(300);
+  const ezSatir = '#girenler tr:has-text("EZEROS")';
+  console.log('KOD FORMU (EZEROS):', await win.textContent(ezSatir + ' .kod-gir'));
+  await win.fill(ezSatir + ' .kod-girdi', 'abc');
+  await win.press(ezSatir + ' .kod-girdi', 'Enter');
+  await win.waitForTimeout(200);
+  console.log('YANLIŞ KOD:', await win.textContent(ezSatir + ' .kod-hata'));
+  await win.fill(ezSatir + ' .kod-girdi', 'sgkesd');
+  await win.press(ezSatir + ' .kod-girdi', 'Enter');
+  await win.waitForTimeout(300);
+  console.log('KOD KAYDI:', await win.textContent(ezSatir + ' .kod-satir'));
+  if (process.env.EKRAN12) await (await win.$(ezSatir)).screenshot({ path: process.env.EKRAN12 });
+  await win.click(ezSatir + ' .kod-satir .kod-btn');
+  console.log('DÜZENLE DEĞERİ:', await win.inputValue(ezSatir + ' .kod-girdi'));
+  await win.click('[data-sekme=ayarlar]');
+  console.log('AYARLARDA KOD:', JSON.stringify(await win.$$eval('#elleEtkenListe li', ls => ls.filter(l => /SGK kodu/.test(l.innerText)).map(l => l.innerText.replace(/\s+/g, ' ')))));
+  await win.click('[data-sekme=liste]');
+  await win.click(ezSatir + ' .kod-gir button:has-text("Sil")');
+  await win.waitForTimeout(300);
+  console.log('SİLİNCE FORM:', !!(await win.$(ezSatir + ' .kod-gir')));
+  if (process.env.EKRAN13) await (await win.$(ezSatir)).screenshot({ path: process.env.EKRAN13 });
+  await win.click(ezSatir + ' button.sil');
 
   // 4d) Hastanın hiç raporu yok: her ilaç için "Raporu yok" uyarısı
   for (const [ad, tc] of [['YAZI', '10000000214'], ['BOŞ TABLO', '10000000078']]) {

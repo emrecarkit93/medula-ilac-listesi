@@ -139,6 +139,19 @@ Veritabanında ilaçların SGK etken madde kodları da var (ör. `SGKF98` = klop
 
 SGK listesindeki 8148 ilacın 6123'ünün kodu var. 2010'dan sonra çıkan bazı etken maddelerin (ör. empagliflozin, rivaroksaban, dapagliflozin, apiksaban) kodu yok. Bu ilaçlarda Rapor Kontrol etken madde adı ile yapılır.
 
+İlacın kodu listede, ilacın adının altında "SGK kodu: SGKF98" gibi yazar.
+
+### SGK kodunu elle kaydetme
+
+Program ilacın kodunu bulamazsa ilacın hemen altında "SGK kodu bulunamadı:" alanı açılır.
+
+1. Kodu kutuya yazın (ör. `SGKF98`). Küçük harf de yazabilirsiniz. Birden çok kod varsa aralarına boşluk koyun.
+2. "Kaydet" butonuna veya <kbd>Enter</kbd> tuşuna basın.
+
+Kod "SGK" ile başlar ve 6 karakterdir. Yanlış yazarsanız alanın altında uyarı çıkar. Program kodu kaydeder. Bu ilaç sonraki listelerde de bu kod ile kontrol edilir ve kodun yanında "(elle yazıldı)" yazar.
+
+Kodu değiştirmek için kodun yanındaki "Düzenle" butonuna basın. "Sil" butonu kaydı siler. Kayıtlı kodları Ayarlar > İlaç bilgileri bölümünde de görebilir ve silebilirsiniz. Rapor Kontrol yapıldıysa sonuç yeni koda göre hemen güncellenir.
+
 Program ilacın grubunu (antibiyotik, ağrı kesici, kas gevşetici, mide koruyucu) önce ATC koduna göre bulur. ATC kodu yoksa ilacın adına bakar.
 
 ## Rapor Kontrol
