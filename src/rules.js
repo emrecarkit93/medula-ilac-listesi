@@ -278,7 +278,7 @@
     // Şeker ölçüm çubukları 50'lik kutudur
     const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText) || (d.malzeme === 'seker' ? 50 : null);
     const out = {
-      ad: d.ad, barkod: d.barkod || '', etken: d.etken || '', etkenElle: !!d.etkenElle, atc: d.atc || '', malzeme: d.malzeme || null, raporTakip: (String(d.raporText || '').match(/\d{6,}/) || [''])[0], raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
+      ad: d.ad, barkod: d.barkod || '', etken: d.etken || '', etkenKod: d.etkenKod || [], etkenElle: !!d.etkenElle, atc: d.atc || '', malzeme: d.malzeme || null, raporTakip: (String(d.raporText || '').match(/\d{6,}/) || [''])[0], raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
       surekli: false, gun: null, doz, kutuBoyu, kutu: null, uyarilar: [], neden: null
     };
     if (d.raporlu == null) out.uyarilar.push('Rapor sütunu okunamadı, raporsuz kabul edildi');
@@ -494,33 +494,65 @@
     return parcalar.length > 0 && parcalar.every(p => p.some(k => kelimeler.some(x => kelimeEs(k, x))));
   }
 
+  // SGK etken madde kodları (SGKF98 gibi). O harfi ile 0 rakamı farklı kodlardır.
+  const KOD_RX = /\bSGK[A-Z0-9]{3}\b/g;
+  function kodlariBul(metin) { return String(metin || '').toUpperCase().match(KOD_RX) || []; }
+  function raporKodlari(r) { return new Set(kodlariBul((r.etkenler || []).join(' ') + ' ' + (r.metin || ''))); }
+  // İlacın etken madde kodları: etken alanına elle kod yazıldıysa o kod, yoksa veritabanındaki kodlar.
+  function ilacKodlari(d) {
+    const elle = kodlariBul(d.etken);
+    if (elle.length) return [...new Set(elle)];
+    const k = Array.isArray(d.etkenKod) ? d.etkenKod.join(' ') : d.etkenKod;
+    return [...new Set(kodlariBul(k))];
+  }
+
   // drugs: listeye girenler; raporlar: [{no, takip, baslangic, bitis, etkenler, metin}]
+  // Önce etken madde kodları karşılaştırılır. İlacın kodu yoksa etken madde adı ile aranır.
   function raporKontrol(drugs, raporlar, opt) {
     opt = opt || {};
     const t = opt.today || today();
     const ay = opt.ay == null ? 3 : opt.ay;
     const sinir = addMonths(t, ay);
-    const rs = (raporlar || []).map(r => ({ ...r, bitisT: parseDate(r.bitis), basT: parseDate(r.baslangic), kel: raporKelimeleri(r) }));
+    const rs = (raporlar || []).map(r => ({ ...r, bitisT: parseDate(r.bitis), basT: parseDate(r.baslangic), kel: raporKelimeleri(r), kod: raporKodlari(r) }));
     return drugs.map(d => {
-      const out = { ad: d.ad, etken: d.etken || '', raporlu: !!d.raporlu, durum: 'yok', raporlar: [], bitis: null, kalanGun: null, not: '', uyari: false };
+      const out = { ad: d.ad, etken: d.etken || '', raporlu: !!d.raporlu, durum: 'yok', raporlar: [], bitis: null, kalanGun: null, not: '', uyari: false,
+        kodlar: [], kod: '', eslesme: '', kodUyari: false };
       const m = d.malzeme && MALZEME[d.malzeme];
-      const parcalar = m ? [] : etkenParcalari(d.etken || '');
+      const kodlar = m ? [] : ilacKodlari(d);
+      const elleKod = !m && kodlariBul(d.etken).length > 0;
+      const parcalar = m || elleKod ? [] : etkenParcalari(d.etken || '');
+      out.kodlar = kodlar;
       if (m) out.etken = `${m.ad} (${m.kod})`;
-      if (!m && !parcalar.length) {
+      if (!m && !parcalar.length && !kodlar.length) {
         out.durum = 'bilinmiyor';
         out.not = 'Etken madde bilinmiyor, raporu elle kontrol edin.';
         out.uyari = true;
         return out;
       }
-      const es = rs.filter(r => {
-        if (!m) return raporIceriyor(r, parcalar, r.kel);
-        const metin = norm((r.etkenler || []).join(' ') + ' ' + (r.metin || ''));
-        return m.kodRx.test(metin.replace(/[^A-Z0-9]/g, '')) || metin.includes(m.ifade);
-      });
+      let es;
+      if (m) {
+        es = rs.filter(r => {
+          const metin = norm((r.etkenler || []).join(' ') + ' ' + (r.metin || ''));
+          return m.kodRx.test(metin.replace(/[^A-Z0-9]/g, '')) || metin.includes(m.ifade);
+        });
+        out.eslesme = 'malzeme';
+      } else {
+        const kodEs = kodlar.length ? rs.filter(r => kodlar.some(k => r.kod.has(k))) : [];
+        if (kodEs.length) {
+          es = kodEs;
+          out.eslesme = 'kod';
+        } else {
+          es = parcalar.length ? rs.filter(r => raporIceriyor(r, parcalar, r.kel)) : [];
+          out.eslesme = es.length ? 'ad' : '';
+          // Rapor kodlu, ilaç kodlu, ama kod uyuşmuyor: ad ile bulunsa da dikkat gerekir.
+          if (es.length && kodlar.length && es.some(r => r.kod.size)) out.kodUyari = true;
+        }
+      }
       out.raporlar = es.map(r => ({ no: r.takip || r.no || '', bitis: r.bitisT ? fmt(r.bitisT) : (r.bitis || '') }));
       if (!es.length) {
-        const ne = m ? `${m.ad} (${m.kod})` : `Etken madde (${d.etken})`;
-        out.not = d.raporlu ? `${ne} hastanın raporlarında bulunamadı.` : `Açılan raporlarda yok (raporsuz, ${m ? 'malzeme' : 'etken madde'}: ${m ? m.ad + ' ' + m.kod : d.etken}).`;
+        const kodYazi = kodlar.length ? `, kod ${kodlar.join(' / ')}` : '';
+        const ne = m ? `${m.ad} (${m.kod})` : `Etken madde (${d.etken || kodlar.join(' / ')}${elleKod ? '' : kodYazi})`;
+        out.not = d.raporlu ? `${ne} hastanın raporlarında bulunamadı.` : `Açılan raporlarda yok (raporsuz, ${m ? 'malzeme' : 'etken madde'}: ${m ? m.ad + ' ' + m.kod : (d.etken || '') + (elleKod ? '' : kodYazi)}).`;
         out.uyari = !!d.raporlu;
         return out;
       }
@@ -528,8 +560,10 @@
       // En geç biten rapor esas alınır
       const tarihli = es.filter(r => r.bitisT).sort((a, b) => b.bitisT - a.bitisT);
       const r = tarihli[0] || es[0];
-      const no = r.takip || r.no ? ` (rapor ${r.takip || r.no})` : '';
-      if (!r.bitisT) { out.durum = 'tarihsiz'; out.not = `Raporda var${no}, ama bitiş tarihi okunamadı. Raporun bitiş tarihini kontrol edin.`; out.uyari = true; return out; }
+      if (out.eslesme === 'kod') out.kod = kodlar.filter(k => es.some(x => x.kod.has(k))).join(' / ');
+      const kimlik = [r.takip || r.no ? 'rapor ' + (r.takip || r.no) : '', out.kod ? 'kod ' + out.kod : ''].filter(Boolean).join(', ');
+      const no = kimlik ? ` (${kimlik})` : '';
+      if (!r.bitisT) { out.durum = 'tarihsiz'; out.not = `Raporda var${no}, ama bitiş tarihi okunamadı. Raporun bitiş tarihini kontrol edin.`; out.uyari = true; return kodNotu(out); }
       out.bitis = r.bitisT;
       out.kalanGun = Math.round((r.bitisT - t) / DAY);
       if (r.bitisT < t) {
@@ -543,15 +577,21 @@
       } else {
         out.not = `Raporda var${no}, bitiş ${fmt(r.bitisT)}.`;
       }
-      return out;
+      return kodNotu(out);
     });
+  }
+  function kodNotu(out) {
+    if (!out.kodUyari) return out;
+    out.not += ` Dikkat: ilacın etken madde kodu (${out.kodlar.join(' / ')}) raporda yok, rapor etken madde adı ile eşleşti. Medula ilacı kabul etmeyebilir, raporu kontrol edin.`;
+    out.uyari = true;
+    return out;
   }
 
   const api = {
     norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
     workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, tedaviAnahtari, evaluate,
     formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
-    fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa,
+    fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKodlari, ilacKodlari, kodlariBul, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa,
     kutuHesapla, elleIlac, elleDoz, ilacAra
   };
   root.MedulaRules = api;

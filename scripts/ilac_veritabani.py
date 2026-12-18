@@ -8,6 +8,9 @@ Kaynaklar (ikisi de herkese açık resmi listeler):
 
 Kullanım:
   python3 scripts/ilac_veritabani.py RUHSATLI.xlsx EK4A.xlsx "TİTCK tarihi" "SGK tarihi"
+
+Bu komuttan sonra SGK etken madde kodlarını eklemek için scripts/etken_kodlari.js çalıştırılır
+(6. alan: kod).
 """
 import json
 import re

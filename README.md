@@ -129,6 +129,16 @@ Program, ilaçların etken maddesini ve ATC kodunu kendi veritabanından bulur. 
 
 Program ilacı Medula'daki barkoddan bulur. Etken madde ve ATC kodu, listede ilacın adının altında görünür.
 
+### SGK etken madde kodları
+
+Veritabanında ilaçların SGK etken madde kodları da var (ör. `SGKF98` = klopidogrel, ağızdan katı). Kodlar şu resmi kaynaklardan bulundu:
+
+- SGK E-Rapor uygulaması etken madde listesi (EK-1: kod ve etken madde, EK-2: ilaç barkodu ve kod, 29.12.2010)
+- SGK EK-4/A listesindeki eşdeğer ilaç grupları (aynı gruptaki yeni barkodlar aynı kodu alır)
+- Etken madde adı ve ilaç formu (tablet, şurup, enjeksiyon gibi)
+
+SGK listesindeki 8148 ilacın 6123'ünün kodu var. 2010'dan sonra çıkan bazı etken maddelerin (ör. empagliflozin, rivaroksaban, dapagliflozin, apiksaban) kodu yok. Bu ilaçlarda Rapor Kontrol etken madde adı ile yapılır.
+
 Program ilacın grubunu (antibiyotik, ağrı kesici, kas gevşetici, mide koruyucu) önce ATC koduna göre bulur. ATC kodu yoksa ilacın adına bakar.
 
 ## Rapor Kontrol
@@ -138,12 +148,12 @@ Liste hazır olunca, siyah liste bölümünün altındaki **Rapor Kontrol** buto
 1. Medula'da sağ üstteki "Geri Dön" butonuna basar.
 2. Hastanın T.C. numarasını yazar ve "Rapor" butonuna basar.
 3. Raporları tek tek açar. Her raporun etken maddelerini ve bitiş tarihini okur.
-4. Listedeki her ilacın etken maddesini raporlarda arar.
+4. Listedeki her ilacın SGK etken madde kodunu raporlarda arar. İlacın kodu yoksa etken madde adını arar.
 
 Program zaman kazanmak için raporları bu sırayla açar:
 
 - Önce süresi devam eden raporları açar. En geç biten raporu önce açar.
-- Listedeki bütün raporlu ilaçlar bulununca durur. Kalan raporları açmaz.
+- Listedeki bütün raporlu ilaçlar bulununca durur. Kalan raporları açmaz. Kodu olan ilaç, kodu raporda bulununca bulunmuş sayılır.
 - Süresi dolmuş raporları yalnız bulunamayan raporlu ilaç varsa açar.
 - Etken maddesi bilinmeyen raporlu ilaç varsa bütün raporları açar.
 - Aynı rapor listede birden çok satırda olsa da bir kez açılır.
@@ -152,7 +162,8 @@ Açılmayan raporlar sonucun altında bitiş tarihi ile yazar.
 
 Sonuç, butonun altında ve ilaç tablosunda ilacın altında görünür:
 
-- **Raporda var:** rapor numarası ve bitiş tarihi yazar.
+- **Raporda var:** rapor numarası, eşleşen etken madde kodu ve bitiş tarihi yazar, ör. "Raporda var (rapor 556113617, kod SGKFI5), bitiş 30.09.2027."
+- **Kod raporda yok, ama etken madde adı var:** program ilacı raporda bulur, ama kırmızı not çıkar: "Dikkat: ilacın etken madde kodu (SGKFUZ) raporda yok, rapor etken madde adı ile eşleşti. Medula ilacı kabul etmeyebilir, raporu kontrol edin." Bu durum çoğu zaman kombine ilaçlarda olur (ör. raporda valsartan kodu var, ilaç valsartan + hidroklorotiyazid).
 - **Raporun bitimine 3 aydan az kaldı:** kırmızı not çıkar, ör. "Raporun bitimine 57 gün kaldı: bitiş 10.02.2027. Rapor yenilenmeli."
 - **Raporun süresi dolmuş:** kırmızı not çıkar.
 - **Bitiş tarihi okunamadı:** kırmızı not çıkar. Raporun bitiş tarihini Medula'da kontrol edin.
@@ -170,7 +181,9 @@ Sonuç, butonun altında ve ilaç tablosunda ilacın altında görünür:
 
 Program bu bilgiyi kaydeder. Bu ilaç sonraki listelerde de bu bilgi ile kontrol edilir. İlaç tablosunda etken maddenin yanında "(elle yazıldı)" yazar. Bilgiyi değiştirmek için Rapor Kontrol sonucundaki kutuya yeni bilgiyi yazın. Kayıtlı bilgileri Ayarlar > İlaç bilgileri bölümünde görebilir ve silebilirsiniz.
 
-Program etken madde yazım farklarını dikkate alır (ör. "clopidogrel" ve "KLOPİDOGREL"). Kombine ilaçlarda bütün etken maddeler raporda olmalı.
+Kutuya SGK kodu yazarsanız program yalnız kodu karşılaştırır. Etken madde adı yazarsanız program adı arar.
+
+Etken madde adı ile aramada program yazım farklarını dikkate alır (ör. "clopidogrel" ve "KLOPİDOGREL"). Kombine ilaçlarda bütün etken maddeler raporda olmalı.
 
 Kontrolden sonra Medula rapor ekranında kalır. Yeni bir liste yaptığınızda program "Geri Dön" butonuna kendisi basar ve T.C. ekranına döner.
 
@@ -315,7 +328,11 @@ npm start
 python3 scripts/ilac_veritabani.py RUHSATLI.xlsx EK4A.xlsx "TİTCK tarihi" "SGK tarihi"
 ```
 
-Komut `data/ilaclar.json` dosyasını yeniden yazar.
+Komut `data/ilaclar.json` dosyasını yeniden yazar. Sonra SGK etken madde kodlarını ekleyin. SGK E-Rapor etken madde kodları PDF dosyasını `pdftotext -layout` ile metne çevirin ve bu komutu çalıştırın:
+
+```bash
+node scripts/etken_kodlari.js etkin-madde-kodlari.txt EK4A.xlsx "29.12.2010"
+```
 
 ```bash
 npm test

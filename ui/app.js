@@ -278,6 +278,7 @@
       if (!b) continue;
       if (!d.atc) d.atc = b.atc;
       d.etken = R.etkenKisa(b.etken, d.atc);
+      d.etkenKod = b.kod || [];
     }
     for (const d of drugs) {
       const e = !d.malzeme && elleEtkenBul(d);
@@ -527,7 +528,7 @@
   function ilacSonucGizle() { $('ilacSonuc').classList.add('gizli'); $('ilacSonuc').textContent = ''; }
 
   function elleEkle(x) {
-    const d = { ad: x.ad, barkod: x.barkod, atc: x.atc || '', malzeme: x.malzeme || null, sgk: x.sgk, pasif: x.pasif };
+    const d = { ad: x.ad, barkod: x.barkod, atc: x.atc || '', malzeme: x.malzeme || null, sgk: x.sgk, pasif: x.pasif, etkenKod: x.kod || [] };
     if (d.malzeme) d.etken = `${R.MALZEME[d.malzeme].ad} · ${R.MALZEME[d.malzeme].kod}`;
     else d.etken = R.etkenKisa(x.etken, x.atc);
     const e = !d.malzeme && elleEtkenBul(d);
@@ -615,7 +616,7 @@
     $('raporKontrol').disabled = true;
     raporDurumu('Rapor kontrolü başladı...');
     try {
-      const r = await api.raporKontrol({ tc, ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, raporlu: x.raporlu, malzeme: x.malzeme })) });
+      const r = await api.raporKontrol({ tc, ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, etkenKod: x.etkenKod || [], raporlu: x.raporlu, malzeme: x.malzeme })) });
       if (!r.ok) { raporDurumu(r.hata, 'hata'); return; }
       const acilan = r.raporlar.filter(x => !x.atlandi && !x.ayni);
       const atlanan = [];

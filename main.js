@@ -532,10 +532,10 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
     const aktif = satirlar.filter(s0 => !bit(s0) || bit(s0) >= bugun).sort((x, y) => (bit(y) || 9e15) - (bit(x) || 9e15));
     const bitmis = satirlar.filter(s0 => bit(s0) && bit(s0) < bugun).sort((x, y) => bit(y) - bit(x));
     // Aranan: etken maddesi bilinen raporlu ilaçlar
-    const aranan = ilaclar.filter(d => d.raporlu && (d.etken || d.malzeme)).map(d => ({ d, bulundu: false }));
+    const aranan = ilaclar.filter(d => d.raporlu && (d.etken || d.malzeme || R.ilacKodlari(d).length)).map(d => ({ d, bulundu: false }));
     // Etken maddesi bilinmeyen raporlu ilaç varsa süresi devam eden raporların hepsi açılır
     // (etken madde sonra elle yazılınca tekrar açmaya gerek kalmaz)
-    const bilinmeyen = ilaclar.some(d => d.raporlu && !d.etken && !d.malzeme);
+    const bilinmeyen = ilaclar.some(d => d.raporlu && !d.etken && !d.malzeme && !R.ilacKodlari(d).length);
     const hepsiBulundu = () => !bilinmeyen && aranan.length > 0 && aranan.every(x => x.bulundu);
     const okunan = new Map(); // satır no -> rapor
     let onceki = null, acilan = 0;
@@ -575,7 +575,12 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
         onceki = d.r.imza;
         rapor = { takip: d.r.takip || s0.takip, no: d.r.no || s0.no, baslangic: d.r.baslangic || s0.baslangic,
           bitis: d.r.bitis || s0.bitis, etkenler: d.r.etkenler, metin: d.r.metin };
-        for (const x of aranan) if (!x.bulundu && R.raporKontrol([x.d], [rapor], { today: bugun })[0].raporlar.length) x.bulundu = true;
+        // Kodu olan ilaç, kodu raporda bulununca bulunmuş sayılır (yalnız adla eşleşirse diğer raporlara da bakılır).
+        for (const x of aranan) {
+          if (x.bulundu) continue;
+          const k = R.raporKontrol([x.d], [rapor], { today: bugun })[0];
+          if (k.raporlar.length && !k.kodUyari) x.bulundu = true;
+        }
       }
       okunan.set(s0.i, rapor);
       // Açılan pencereyi kapat
@@ -683,7 +688,7 @@ ipcMain.handle('ilac:bilgi', (_e, barkodlar) => {
     const r = g && db.ilaclar[g];
     const tur = md.get(String(b).replace(/^0+/, ''));
     if (tur) out[b] = { malzeme: tur };
-    else if (r) out[b] = { ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4] };
+    else if (r) out[b] = { ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4], kod: r[5] ? String(r[5]).split(' ') : [] };
   }
   return out;
 });
@@ -701,7 +706,7 @@ function aramaDiziniOku() {
   }
   for (const [b, r] of Object.entries(db.ilaclar || {})) {
     if (md.has(String(b).replace(/^0+/, ''))) continue;
-    aramaDizini.push({ barkod: b, ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4], n: R.norm(r[0]), e: R.norm(r[1]) });
+    aramaDizini.push({ barkod: b, ad: r[0], etken: r[1], atc: r[2], sgk: !!r[3], pasif: !!r[4], kod: r[5] ? String(r[5]).split(' ') : [], n: R.norm(r[0]), e: R.norm(r[1]) });
   }
   return aramaDizini;
 }

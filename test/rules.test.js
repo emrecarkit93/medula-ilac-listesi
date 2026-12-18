@@ -454,3 +454,33 @@ test('antiasit (Rennie) akut mide ilacıdır: listeye girmez, elle eklenirse 1 k
   assert.ok(eski.anahtarlar.antiasit.includes('RENNIE'));
   assert.ok(eski.atc.mideAkut.includes('A02A'));
 });
+
+test('Rapor kontrol: etken madde kodu karşılaştırılır', () => {
+  const t = d('16.12.2026');
+  const r1 = { takip: '111', bitis: '10/06/2027', etkenler: ['SGKF98 KLOPIDOGREL HIDROJEN SULFAT Ağızdan katı'] };
+  const r2 = { takip: '222', bitis: '10/09/2027', etkenler: ['SGKFUY VALSARTAN Ağızdan katı', 'HIDROKLOROTIAZID'] };
+  const k = (d0, rs) => R.raporKontrol([d0], rs, { today: t })[0];
+  // Kod eşleşir: ad farklı yazılsa da (clopidogrel / klopidogrel) raporda var
+  const a = k({ ad: 'PLAVIX 75 MG 28 FTB', etken: 'clopidogrel', etkenKod: ['SGKF98'], raporlu: true }, [r1, r2]);
+  assert.equal(a.durum, 'var');
+  assert.equal(a.eslesme, 'kod');
+  assert.equal(a.kod, 'SGKF98');
+  assert.ok(/kod SGKF98/.test(a.not) && !a.uyari);
+  // Kombinasyon ilacın kodu (SGKFUZ) raporda yok, adla eşleşir: uyarı verir
+  const b = k({ ad: 'CO-DIOVAN 320/25 MG', etken: 'valsartan, hidroklorotiyazid', etkenKod: ['SGKFUZ'], raporlu: true }, [r1, r2]);
+  assert.equal(b.durum, 'var');
+  assert.equal(b.eslesme, 'ad');
+  assert.ok(b.kodUyari && b.uyari && /SGKFUZ/.test(b.not));
+  // Kod yok, ad yok: raporda yok
+  const c = k({ ad: 'CONCOR 5 MG', etken: 'bisoprolol', etkenKod: ['SGKEUD'], raporlu: true }, [r1, r2]);
+  assert.equal(c.durum, 'yok');
+  assert.ok(/SGKEUD/.test(c.not));
+  // Kodu olmayan yeni ilaç: eski gibi etken madde adı ile aranır
+  const r3 = { takip: '333', bitis: '10/09/2027', etkenler: ['SGKXYZ EMPAGLIFLOZIN Ağızdan katı'] };
+  assert.equal(k({ ad: 'JARDIANCE 10 MG', etken: 'empagliflozin', raporlu: true }, [r3]).durum, 'var');
+  // Etken adı bilinmese de kodu varsa aranır
+  assert.equal(k({ ad: 'X', etken: '', etkenKod: ['SGKF98'], raporlu: true }, [r1]).durum, 'var');
+  // Kod dizisi ve O / 0 ayrımı
+  assert.deepEqual(R.ilacKodlari({ etkenKod: 'SGKFOA SGKF0A' }), ['SGKFOA', 'SGKF0A']);
+  assert.deepEqual([...R.raporKodlari({ etkenler: ['sgkf98 x'], metin: 'SGKBILGI SGKFI5' })].sort(), ['SGKF98', 'SGKFI5']);
+});
