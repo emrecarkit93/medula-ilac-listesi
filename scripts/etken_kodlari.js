@@ -100,6 +100,21 @@ for (const [b, r] of Object.entries(db.ilaclar)) {
     const uygun = f ? aday.filter(a => a.form === f || !a.form) : aday;
     if (uygun.length) { kodlar = [...new Set(uygun.map(a => a.kod))]; yol = 'ad'; }
   }
+  // Birden çok kod varsa, etken madde adı ile hiç uyuşmayan kodlar atılır (ör. klopidogrele
+  // yanlışlıkla bağlanan paklitaksel kodu). Hiçbiri uyuşmazsa kodlar olduğu gibi kalır.
+  if (kodlar && kodlar.length > 1 && r[1]) {
+    const p = R.etkenParcalari(r[1]);
+    const uyar = k => {
+      const kel = R.raporKelimeleri({ etkenler: [ek1[k].ad] });
+      return p.some(pp => pp.some(x => kel.some(y => x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x))))));
+    };
+    const uyan = kodlar.filter(k => ek1[k] && uyar(k));
+    if (uyan.length) {
+      const kalan = kodlar.filter(k => !ek1[k] || uyan.includes(k));
+      if (kalan.length < kodlar.length) say.temizlenen = (say.temizlenen || 0) + kodlar.length - kalan.length;
+      kodlar = kalan;
+    }
+  }
   say[yol]++;
   r.length = 5;
   if (kodlar) r[KOD_ALANI] = kodlar.join(' ');
