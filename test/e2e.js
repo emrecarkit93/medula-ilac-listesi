@@ -259,7 +259,7 @@ const { _electron: electron } = require('playwright-core');
   const tabloDurumu = () => medulaJs(`[...document.querySelectorAll('tr')].filter(r => r.querySelector('td.mil-sec')).map(r => {
     const ad = [...r.cells].find(c => !c.classList.contains('mil-ek') && /[A-Z]{4}/.test(c.textContent));
     const renk = getComputedStyle(r.querySelector('td:not(.mil-ek)')).backgroundColor;
-    return (ad ? ad.textContent.trim().slice(0, 14) : '?') + ' ' + (renk === 'rgb(201, 239, 210)' ? 'YEŞİL' : renk === 'rgb(248, 204, 204)' ? 'KIRMIZI' : renk) + (r.querySelector('td.mil-sec input').checked ? ' [X]' : '');
+    return (ad ? ad.textContent.trim().slice(0, 14) : '?') + ' ' + (renk === 'rgb(142, 224, 156)' ? 'YEŞİL' : renk === 'rgb(245, 154, 154)' ? 'KIRMIZI' : renk) + (r.querySelector('td.mil-sec input').checked ? ' [X]' : '');
   })`);
   console.log('SEÇİM MODU TABLO:', JSON.stringify((await tabloDurumu()).flat()));
   console.log('SEÇİM MODU PANEL (giren / girmeyen):', await win.$$eval('#girenler tr', t => t.length), '/', await win.$$eval('#girmeyenler tr', t => t.length), '| çıktı satırı:', (await win.textContent('#cikti')).split('\n').length);

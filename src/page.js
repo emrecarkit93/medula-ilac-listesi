@@ -225,7 +225,7 @@
       el.querySelectorAll('img[alt],img[title]').forEach(img => parts.push(img.alt || img.title));
       return clean(parts.filter(Boolean).join(' '));
     }
-    const RENK = { gelen: '#c9efd2', gelmeyen: '#f8cccc' };
+    const RENK = { gelen: '#8ee09c', gelmeyen: '#f59a9a' };
     const own = r => [...r.cells].filter(c => !c.classList.contains('mil-ek'));
     let isaretli = 0;
 
