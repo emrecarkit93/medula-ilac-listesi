@@ -36,5 +36,7 @@ contextBridge.exposeInMainWorld('api', {
   onRaporDurum: f => ipcRenderer.on('rapor:durum', (_e, m) => f(m)),
   gunlukCalistir: () => ipcRenderer.invoke('gunluk:calistir'),
   onMedulaBilgi: f => ipcRenderer.on('medula:bilgi', (_e, m) => f(m)),
+  isaretle: h => ipcRenderer.invoke('medula:isaretle', h),
+  onSecim: f => ipcRenderer.on('medula:secim', (_e, id) => f(id)),
   onKisayol: f => ipcRenderer.on('kisayol', (_e, mod) => f(mod))
 });

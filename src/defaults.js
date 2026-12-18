@@ -62,6 +62,7 @@
     otomatikSigdir: true,
     // Girişten sonra alttaki "Reçete Listesi" > Sorgula > rastgele bir reçete
     gunlukListe: true,
+    elleSecim: true,      // ilaçları kullanıcı seçer (Medula tablosundaki radyo butonları), program liste yapmaz
 
     // İlaç adında aranan kelimeler (kelime başında eşleşir, Türkçe harf farkı yok sayılır).
     anahtarlar: {

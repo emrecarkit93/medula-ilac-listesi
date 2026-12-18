@@ -68,6 +68,7 @@
     $('raporSonuc').classList.add('gizli');
     $('sonuc').classList.add('gizli');
     durum('');
+    api.isaretle(null);
   }
   $('medulaAcKapat').onclick = () => { if (medulaAcik) panelTemizle(); medulaGoster(!medulaAcik); };
   $('medulaAc').onclick = () => medulaGoster(true);
@@ -278,8 +279,25 @@
     st.rapor = null;
     st.raporMeta = null;
     $('raporSonuc').classList.add('gizli');
-    st.girenler = res.included.concat(st.elle);
-    st.girmeyenler = res.excluded;
+    // Önceki seçim (aynı Medula tablosu yeniden hesaplanırsa, ör. mod değişince) korunur
+    const secili = st.secimTablo === st.sonTablo ? new Set(st.girenler.filter(x => !x.elle).flatMap(x => x.satirlar || [])) : new Set();
+    st.secimTablo = st.sonTablo;
+    const hepsi = res.included.concat(res.excluded).sort((a, b) => a.sira - b.sira);
+    hepsi.forEach((it, i) => {
+      it.id = 'i' + i;
+      it.gunuGeldi = !!(it.efektif && it.efektif <= res.limit);
+      it.nedenAsil = it.neden;
+    });
+    if (st.ayarlar.elleSecim) {
+      // Program liste yapmaz: kullanıcı Medula tablosundaki radyo butonu veya "Ekle" ile seçer
+      st.girenler = [...st.elle];
+      st.girmeyenler = hepsi;
+      for (const it of hepsi) if (!it.neden) it.neden = it.nedenAsil = 'Günü geldi';
+      for (const it of hepsi) if ((it.satirlar || []).some(k => secili.has(k))) girmeyenEkle(it);
+    } else {
+      st.girenler = res.included.concat(st.elle);
+      st.girmeyenler = res.excluded;
+    }
     const uyarilar = [];
     if (map.rapor == null) uyarilar.push('Rapor sütunu bulunamadı, tüm ilaçlar raporsuz kabul edildi.');
     if (!drugs.length) durum('Hastanın ilaç kaydı yok.', 'uyari');
@@ -325,11 +343,7 @@
       inp.oninput = () => { const v = parseInt(inp.value, 10); it.kutu = v > 0 ? v : null; inp.classList.toggle('bos', it.kutu == null); cikti(); };
       const sil = el('td');
       const b = el('button', 'sil', '×'); b.title = 'Listeden çıkar';
-      b.onclick = () => {
-        st.girenler.splice(i, 1);
-        if (it.elle) { st.elle = st.elle.filter(x => x !== it); ciz(); return; }
-        it.neden = 'Elle çıkarıldı'; st.girmeyenler.unshift(it); ciz();
-      };
+      b.onclick = () => cikar(it);
       sil.append(b);
       if ((it.elle || it.dozForm) && it.kategori !== 'asi') {
         // Elle eklenen veya listeye girmeyenlerden eklenen ilaç: [Günde ▼] [1x1] doz alanları,
@@ -364,7 +378,48 @@
     });
     $('disAdet').textContent = st.girmeyenler.length;
     cikti();
+    isaretleGonder();
   }
+
+  // Listeden çıkar. Seçim modunda ilaç "Listeye girmeyenler" bölümünde eski yerine döner.
+  function cikar(it) {
+    st.girenler = st.girenler.filter(x => x !== it);
+    if (it.elle) { st.elle = st.elle.filter(x => x !== it); ciz(); return; }
+    if (st.ayarlar.elleSecim) {
+      it.neden = it.nedenAsil || 'Günü geldi';
+      st.girmeyenler.push(it);
+      st.girmeyenler.sort((a, b) => (a.sira == null ? 1e9 : a.sira) - (b.sira == null ? 1e9 : b.sira));
+    } else {
+      it.neden = 'Elle çıkarıldı';
+      st.girmeyenler.unshift(it);
+    }
+    ciz();
+  }
+
+  // Medula tablosu: günü gelen satır yeşil, gelmeyen kırmızı, solda radyo butonu (seçim modunda)
+  let isaretZaman = null;
+  function isaretleGonder() {
+    clearTimeout(isaretZaman);
+    isaretZaman = setTimeout(() => {
+      if (!st.ayarlar || !st.ayarlar.elleSecim || !st.sonuc) { api.isaretle(null); return; }
+      const harita = {};
+      for (const it of st.girenler.concat(st.girmeyenler)) {
+        for (const k of it.satirlar || []) {
+          harita[k] = { id: it.id, durum: it.efektif ? (it.gunuGeldi ? 'gelen' : 'gelmeyen') : '', secili: st.girenler.includes(it) };
+        }
+      }
+      api.isaretle(harita);
+    }, 80);
+  }
+  // Medula tablosundaki radyo butonuna basıldı: ilacı listeye ekle veya listeden çıkar
+  api.onSecim(id => {
+    const g = st.girenler.find(x => x.id === id);
+    if (g) { cikar(g); return; }
+    const it = st.girmeyenler.find(x => x.id === id);
+    if (!it) return;
+    girmeyenEkle(it);
+    ciz();
+  });
 
   // Uyarıları yenilemek için yeniden çizer; odaktaki doz alanı korunur (Tab ile geçişte).
   function cizOdakli() {
@@ -398,6 +453,7 @@
       else R.kutuHesapla(it, st.ayarlar);
     }
     st.girenler.push(it);
+    if (st.ayarlar.elleSecim) st.girenler.sort((a, b) => (a.sira == null ? 1e9 : a.sira) - (b.sira == null ? 1e9 : b.sira));
   }
   function dozOdakla(it) {
     const di = document.querySelector(`#girenler input.mdoz.doz[data-elle="${st.girenler.indexOf(it)}"]`);

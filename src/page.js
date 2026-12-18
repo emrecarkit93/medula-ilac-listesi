@@ -174,8 +174,9 @@
         const t = norm(rows[i].textContent);
         if (/VERILEBIL/.test(t) && /(ILAC|URUN)/.test(t) && rows[i].cells.length >= 3 && !rows[i].querySelector('table')) { hi = i; break; }
       }
-      if (hi < 0 || rows[hi].querySelector('.mil-ek') || /RAPORLU RECETE GIRIS/.test(norm(rows[hi].textContent))) continue;
-      const hc = [...rows[hi].cells];
+      if (hi < 0 || rows[hi].querySelector('.mil-ek:not(.mil-sec)') || /RAPORLU RECETE GIRIS/.test(norm(rows[hi].textContent))) continue;
+      const sec = c => !c.classList.contains('mil-sec');
+      const hc = [...rows[hi].cells].filter(sec);
       const vi = hc.findIndex(c => /VERILEBIL/.test(norm(c.textContent)));
       const ri = hc.findIndex(c => /^RAP\b|RAPOR|RAP\. ?TES|RAP\. ?TAK/.test(norm(c.textContent)) && !/GIRIS/.test(norm(c.textContent)));
       if (vi < 0) continue;
@@ -186,7 +187,7 @@
       th.textContent = 'Raporlu Reçete Giriş Tarihi';
       last.after(th);
       for (const r of rows.slice(hi + 1)) {
-        const cells = [...r.cells];
+        const cells = [...r.cells].filter(sec);
         if (cells.length < Math.max(2, hc.length / 2) || r.querySelector('table')) continue;
         const td = cells[cells.length - 1].cloneNode(false);
         td.classList.add('mil-ek');
@@ -203,6 +204,105 @@
       eklenen++;
     }
     return eklenen;
+  }
+
+  // İlaç tablosunda satırları renklendirir ve her satırın soluna radyo butonu ekler.
+  // harita: { [satır anahtarı]: { id, durum: 'gelen' | 'gelmeyen' | '', secili } } veya null (temizle).
+  // Satır anahtarı pageRead'in okuduğu hücre metinleridir (aynı yöntemle hesaplanır).
+  // Radyo butonuna basılınca console.log ile "__MIL_SECIM__<id>" yazılır; ana süreç bunu panele iletir.
+  function pageSecim(harita) {
+    const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+    const norm = s => String(s || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase().replace(/\s+/g, ' ').trim();
+    const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
+    function cellText(el) {
+      const parts = [];
+      const t = clean(el.innerText !== undefined ? el.innerText : el.textContent);
+      if (t) parts.push(t);
+      el.querySelectorAll('input,select,textarea').forEach(i => {
+        if (i.type === 'checkbox' || i.type === 'radio') parts.push(i.checked ? 'EVET' : '');
+        else if (i.type !== 'hidden' && i.type !== 'button' && i.type !== 'submit' && i.value) parts.push(i.value);
+      });
+      el.querySelectorAll('img[alt],img[title]').forEach(img => parts.push(img.alt || img.title));
+      return clean(parts.filter(Boolean).join(' '));
+    }
+    const RENK = { gelen: '#c9efd2', gelmeyen: '#f8cccc' };
+    const own = r => [...r.cells].filter(c => !c.classList.contains('mil-ek'));
+    let isaretli = 0;
+
+    const all = [...document.querySelectorAll('table')];
+    for (const table of all) {
+      const rows = [...table.rows];
+      let hi = -1;
+      for (let i = 0; i < Math.min(3, rows.length); i++) {
+        const t = norm(rows[i].textContent);
+        if (/VERILEBIL/.test(t) && /(ILAC|URUN)/.test(t) && rows[i].cells.length >= 3 && !rows[i].querySelector('table')) { hi = i; break; }
+      }
+      if (hi < 0) continue;
+      const hcount = own(rows[hi]).length;
+      let veri = rows.slice(hi + 1).filter(r => !r.querySelector('table'));
+      const uygun = r => { const c = own(r).map(cellText); return c.length >= Math.max(2, hcount / 2) && c.some(Boolean); };
+      if (!veri.some(uygun)) {
+        const next = all.find(t2 => t2 !== table && (table.compareDocumentPosition(t2) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+          t2.rows.length && t2.rows[0].cells.length === hcount);
+        if (next) veri = [...next.rows];
+      }
+
+      // Başlığa boş bir sütun ekle (bir kez)
+      if (harita && !rows[hi].querySelector('.mil-sec')) {
+        const ilk = rows[hi].cells[0];
+        const th = ilk.cloneNode(false);
+        th.removeAttribute('id');
+        th.classList.add('mil-ek', 'mil-sec');
+        th.textContent = 'Seç';
+        th.style.width = '28px';
+        ilk.before(th);
+      }
+      for (const r of veri) {
+        if (!uygun(r)) continue;
+        const key = own(r).map(cellText).join('\u0001');
+        const bilgi = harita && harita[key];
+        let td = r.querySelector('td.mil-sec');
+        // Eski renkleri geri al
+        if (r.dataset.milRenk) {
+          [...r.cells].forEach(c => c.style.removeProperty('background-color'));
+          delete r.dataset.milRenk;
+        }
+        if (!bilgi) { if (td) td.remove(); continue; }
+        if (!td) {
+          const ilk = r.cells[0];
+          td = ilk.cloneNode(false);
+          td.removeAttribute('id');
+          td.removeAttribute('onclick');
+          td.classList.add('mil-ek', 'mil-sec');
+          td.style.textAlign = 'center';
+          const rb = document.createElement('input');
+          rb.type = 'radio';
+          rb.style.cssText = 'width:18px;height:18px;cursor:pointer;margin:2px;';
+          rb.title = 'Sağ paneldeki listeye ekle veya çıkar';
+          rb.addEventListener('click', e => {
+            e.stopPropagation();
+            rb.checked = rb.dataset.secili === '1';   // durumu panel belirler
+            console.log('__MIL_SECIM__' + rb.dataset.id);
+          });
+          rb.addEventListener('mousedown', e => e.stopPropagation());
+          td.addEventListener('click', e => { if (e.target === td) { e.stopPropagation(); rb.click(); } });
+          td.append(rb);
+          ilk.before(td);
+        }
+        const rb = td.querySelector('input');
+        rb.dataset.id = bilgi.id;
+        rb.dataset.secili = bilgi.secili ? '1' : '';
+        rb.checked = !!bilgi.secili;
+        const renk = RENK[bilgi.durum];
+        if (renk) {
+          [...r.cells].forEach(c => c.style.setProperty('background-color', renk, 'important'));
+          r.dataset.milRenk = '1';
+        } else td.style.removeProperty('background-color');
+        isaretli++;
+      }
+      if (!harita) rows[hi].querySelectorAll('.mil-sec').forEach(x => x.remove());
+    }
+    return isaretli;
   }
 
   // Giriş sayfasında kullanıcı adı ve şifre alanlarını doldurur (boşsa). Güvenlik kodunu kullanıcı yazar.
@@ -587,7 +687,7 @@
     return null;
   }
 
-  const api = { pageFill, pageRead, pageEkSutun, pageGiris, pageButon, pageRapor, pageYenidenGiris, pageGunluk };
+  const api = { pageFill, pageRead, pageEkSutun, pageSecim, pageGiris, pageButon, pageRapor, pageYenidenGiris, pageGunluk };
   root.MedulaPage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

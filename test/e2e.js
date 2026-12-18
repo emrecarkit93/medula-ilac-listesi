@@ -28,6 +28,7 @@ const { _electron: electron } = require('playwright-core');
   await win.click('[data-sekme=ayarlar]');
   await win.fill('[data-ayar=kullaniciAdi]', 'deneme_kullanici');
   await win.fill('[data-ayar=sifre]', 'deneme_sifre');
+  await win.uncheck('[data-ayar=elleSecim]'); // önce eski davranış (program listeyi yapar); seçim modu aşağıda denenir
   await win.click('#ayarKaydet');
   await win.waitForTimeout(1000);
   console.log('GİRİŞ ALANLARI:', JSON.stringify(await medulaJs(`[document.getElementById('kullanici')?.value, document.getElementById('sifre')?.value]`)));
@@ -199,7 +200,7 @@ const { _electron: electron } = require('playwright-core');
   console.log('ETİKETLER:', JSON.stringify(await win.$$eval('.mod label', ls => ls.map(l => l.textContent.trim()))), '| YAZDIR:', !!(await win.$('#yazdir')));
 
   // 3) Medula tablosundaki yeni sütun
-  const sutun = await medulaJs(`[...document.querySelectorAll('.mil-ek')].map(c => c.innerText.replace(/\\n/g, ' '))`);
+  const sutun = await medulaJs(`[...document.querySelectorAll('.mil-ek:not(.mil-sec)')].map(c => c.innerText.replace(/\\n/g, ' '))`);
   console.log('EKLENEN SÜTUN:', JSON.stringify(sutun));
 
   // 4) Rapor Kontrol: Geri Dön > Rapor > raporları aç > etken madde ve bitiş tarihi
@@ -244,6 +245,39 @@ const { _electron: electron } = require('playwright-core');
     const notlar = await win.$$eval('#raporListe li', ls => ls.map(l => l.innerText.split('\n')[1]));
     console.log(`RAPOR YOK (${ad}):`, await win.textContent('#raporDurum'), '|', notlar.length, 'not |', JSON.stringify([...new Set(notlar)]));
   }
+
+  // 4d) Seçim modu: Medula tablosunda yeşil/kırmızı satırlar ve radyo butonları, liste kullanıcı seçer
+  await win.click('[data-sekme=ayarlar]');
+  await win.check('[data-ayar=elleSecim]');
+  await win.click('#ayarKaydet');
+  await win.waitForTimeout(800);
+  await win.click('[data-sekme=liste]');
+  await win.fill('#tc', '10000000146');
+  await win.click('#listele');
+  await win.waitForFunction(() => !document.getElementById('listele').disabled && document.getElementById('cikti').textContent.length > 0, null, { timeout: 30000 });
+  await win.waitForTimeout(1500);
+  const tabloDurumu = () => medulaJs(`[...document.querySelectorAll('tr')].filter(r => r.querySelector('td.mil-sec')).map(r => {
+    const ad = [...r.cells].find(c => !c.classList.contains('mil-ek') && /[A-Z]{4}/.test(c.textContent));
+    const renk = getComputedStyle(r.querySelector('td:not(.mil-ek)')).backgroundColor;
+    return (ad ? ad.textContent.trim().slice(0, 14) : '?') + ' ' + (renk === 'rgb(201, 239, 210)' ? 'YEŞİL' : renk === 'rgb(248, 204, 204)' ? 'KIRMIZI' : renk) + (r.querySelector('td.mil-sec input').checked ? ' [X]' : '');
+  })`);
+  console.log('SEÇİM MODU TABLO:', JSON.stringify((await tabloDurumu()).flat()));
+  console.log('SEÇİM MODU PANEL (giren / girmeyen):', await win.$$eval('#girenler tr', t => t.length), '/', await win.$$eval('#girmeyenler tr', t => t.length), '| çıktı satırı:', (await win.textContent('#cikti')).split('\n').length);
+  await medulaJs(`(() => { const r = [...document.querySelectorAll('tr')].find(r => /CONCOR/.test(r.textContent) && r.querySelector('td.mil-sec input')); if (r) r.querySelector('td.mil-sec input').click(); return !!r; })()`);
+  await win.waitForTimeout(800);
+  await medulaJs(`(() => { const r = [...document.querySelectorAll('tr')].find(r => /TRENTAL/.test(r.textContent) && r.querySelector('td.mil-sec input')); if (r) r.querySelector('td.mil-sec input').click(); return !!r; })()`);
+  await win.waitForTimeout(800);
+  console.log('RADYO SONRASI ÇIKTI:\n' + await win.textContent('#cikti'));
+  console.log('RADYO SONRASI TABLO:', JSON.stringify((await tabloDurumu()).flat().filter(x => x.includes('[X]'))));
+  if (process.env.EKRAN10) {
+    const png = await app.evaluate(async ({ webContents }) => { const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/')); return (await wc.capturePage()).toPNG().toString('base64'); });
+    fs.writeFileSync(process.env.EKRAN10, Buffer.from(png, 'base64'));
+  }
+  // İkinci tık listeden çıkarır
+  await medulaJs(`(() => { const r = [...document.querySelectorAll('tr')].find(r => /TRENTAL/.test(r.textContent) && r.querySelector('td.mil-sec input')); if (r) r.querySelector('td.mil-sec input').click(); return !!r; })()`);
+  await win.waitForTimeout(800);
+  console.log('İKİNCİ TIK SONRASI ÇIKTI SATIRI:', (await win.textContent('#cikti')).split('\n').length, '| seçili radyo:', JSON.stringify((await tabloDurumu()).flat().filter(x => x.includes('[X]'))));
+  console.log('EKLENEN SÜTUN (seçim modunda):', JSON.stringify(await medulaJs(`[...document.querySelectorAll('.mil-ek:not(.mil-sec)')].length`)));
 
   // 4e) Medula sayfasını kapat ve aç
   const olcekOnce = await win.textContent('#yakinlikYuzde');

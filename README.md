@@ -62,6 +62,23 @@ Ayarlar sekmesindeki "Girişten sonra menüde alttaki Reçete Listesi bağlantı
 - Uyarı yine çıkarsa program menüden "Reçete Giriş" ekranını kendisi açar ve son hastanın T.C. numarasını yazar. "İlaç" butonuna basmaz.
 - Program bir ekranda butona yalnız bir kez basar. Ekranda birden çok çerçeve olsa da aynı buton iki kez tıklanmaz.
 
+## İlaçları kendiniz seçin (Medula tablosunda radyo butonları)
+
+Program listeyi kendisi yapmaz. Siz Medula tablosundan seçersiniz.
+
+1. Hastayı listeleyin ("Listele" veya "Açık listeyi oku").
+2. Medula'daki ilaç tablosuna bakın:
+   - Yeşil satır: ilacın yazılma günü geldi.
+   - Kırmızı satır: ilacın yazılma günü gelmedi.
+3. Listeye eklemek istediğiniz ilacın solundaki radyo butonuna basın. İlaç sağ paneldeki listeye eklenir.
+4. Listeden çıkarmak için aynı radyo butonuna yeniden basın. Sağ paneldeki × butonu da ilacı çıkarır.
+
+Seçmediğiniz ilaçlar "Listeye girmeyenler" bölümünde görünür. Oradaki "Ekle" butonu da ilacı listeye ekler ve Medula'daki radyo butonunu işaretler.
+
+Renk yalnız tarihe göredir. Günü gelen bir grip ilacı veya raporsuz antibiyotik de yeşil görünür. Nedeni "Listeye girmeyenler" bölümünde yazar.
+
+Programın listeyi eskisi gibi kendisi yapmasını isterseniz: Ayarlar > "İlaçları listeye kendim seçeyim" kutusunun işaretini kaldırın ve "Kaydet" butonuna basın.
+
 ## Hasta rehberi: hastayı adıyla bulma
 
 T.C. alanına numara yerine hastanın adını yazabilirsiniz. Program eşleşen hastaları altta gösterir. Bir hastaya tıklayın, liste çıkar. Tek hasta eşleşirse Enter tuşu yeterlidir. Adın ve soyadın ilk harfleri de yeter, örneğin "emi ays".

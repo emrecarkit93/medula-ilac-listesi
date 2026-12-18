@@ -205,6 +205,7 @@
       const vText = get(row, 'verilebilecek');
       drugs.push({
         ad,
+        satirlar: [(row || []).map(c => String(c == null ? '' : c)).join('\u0001')],  // Medula satırının anahtarı
         verilebilecekText: vText,
         verilebilecek: parseDate(vText),
         alim: get(row, 'alim'),
@@ -241,21 +242,24 @@
   // Aynı ilacın başka kutu boyutu (ör. 30 ve 50 tablet) da aynı ilaç sayılır.
   function dedupe(drugs) {
     const sonra = (d, p) => d.verilebilecek && (!p.verilebilecek || d.verilebilecek > p.verilebilecek);
-    const m = new Map();
+    const birles = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+    const m = new Map(), anah = new Map();
     for (const d of drugs) {
       const k = d.barkod ? 'B' + norm(d.barkod) : 'N' + norm(d.ad);
       const p = m.get(k);
+      anah.set(k, birles(anah.get(k), d.satirlar));
       if (!p || sonra(d, p)) m.set(k, d);
     }
     const g = new Map(), tek = [];
-    for (const d0 of m.values()) {
-      const d = { ...d0, ayniIlac: [] };
+    for (const [k0, d0] of m) {
+      const d = { ...d0, ayniIlac: [], satirlar: anah.get(k0) };
       const k = tedaviAnahtari(d);
       if (!k) { tek.push(d); continue; }
       const p = g.get(k);
       if (!p) { g.set(k, d); continue; }
       const [kalan, giden] = sonra(d, p) ? [d, p] : [p, d];
       kalan.ayniIlac = [...kalan.ayniIlac, giden.ad, ...giden.ayniIlac].filter((x, i, a) => norm(x) !== norm(kalan.ad) && a.indexOf(x) === i);
+      kalan.satirlar = birles(kalan.satirlar, giden.satirlar);
       g.set(k, kalan);
     }
     // Satır sırası korunur
@@ -295,6 +299,7 @@
     else if (out.efektif > ctx.limit) out.neden = `Zamanı gelmedi (${fmt(out.efektif)} ${gunAdi(out.efektif)})`;
     // Aynı ilacın başka kutusu: listede tek satır kalır, en son alınan kutunun tarihi esas alınır
     out.ayniIlac = d.ayniIlac || [];
+    out.satirlar = d.satirlar || [];
     if (out.ayniIlac.length) {
       const yazi = 'Aynı ilacın diğer kutusu: ' + out.ayniIlac.join(', ') + ' (en son alınan kutunun tarihi esas alındı)';
       if (out.neden) out.neden += '. ' + yazi; else out.uyarilar.push(yazi);
@@ -394,8 +399,9 @@
       surekliSinir: addMonths(t, -s.surekliAy)
     };
     const included = [], excluded = [];
-    for (const d of dedupe(drugs)) {
+    for (const [i, d] of dedupe(drugs).entries()) {
       const r = assess(d, ctx);
+      r.sira = i;  // Medula tablosundaki sıra
       (r.neden ? excluded : included).push(r);
     }
     return { today: t, limit: ctx.limit, raporluLimit: addDays(ctx.limit, s.raporluGunOnce), included, excluded };

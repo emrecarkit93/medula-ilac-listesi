@@ -67,7 +67,14 @@ function sayfaHazir(wc) {
     if (a.gunlukListe !== false) gunlukListeAc(wc);
     if (a.girisSutunu) tumCercevelerde(wc, `(${P.pageEkSutun.toString()})(${Number(a.raporluGunOnce) || 0})`);
     if (a.otomatikSigdir && medula && wc === medula.webContents) sigdir(false);
+    if (secimHaritasi) secimUygula(wc);
   };
+  // Medula tablosundaki radyo butonu: sayfa console.log ile "__MIL_SECIM__<id>" yazar
+  wc.on('console-message', (e, ...eski) => {
+    const mesaj = typeof (e && e.message) === 'string' ? e.message : String(eski[1] || '');
+    if (!mesaj.startsWith('__MIL_SECIM__')) return;
+    if (win && !win.isDestroyed()) win.webContents.send('medula:secim', mesaj.slice(13));
+  });
   const gecikmeli = () => { islem(); setTimeout(islem, 1500); setTimeout(islem, 4000); };
   wc.on('did-frame-finish-load', gecikmeli);
   wc.on('did-navigate-in-page', gecikmeli);
@@ -75,6 +82,12 @@ function sayfaHazir(wc) {
   wc.on('destroyed', () => hazirIslemler.delete(islem));
 }
 const hazirIslemler = new Set();
+
+// Medula ilaç tablosunda renk ve radyo butonları. Panel her çizimde haritayı gönderir.
+// Sayfa yenilenince harita yeniden uygulanır.
+let secimHaritasi = null;
+const secimKodu = () => `(${P.pageSecim.toString()})(${JSON.stringify(secimHaritasi)})`;
+function secimUygula(wc) { return tumCercevelerde(wc, secimKodu()); }
 
 // Medula "Reçete Giriş ekranına yeniden giriş yapınız" derse: menüden "Reçete Giriş"
 // ekranını yeniden açar ve son T.C. numarasını yazar (butona basmaz).
@@ -398,6 +411,13 @@ ipcMain.handle('medula:doldur', async (_e, tc) => {
   return { ok: false };
 });
 
+ipcMain.handle('medula:isaretle', async (_e, harita) => {
+  secimHaritasi = harita && Object.keys(harita).length ? harita : null;
+  let n = 0;
+  for (const wc of tumSayfalar()) for (const r of await tumCercevelerde(wc, `(${P.pageSecim.toString()})(${JSON.stringify(secimHaritasi)})`)) n += Number(r) || 0;
+  return n;
+});
+
 ipcMain.handle('medula:oku', async () => {
   const code = `(${P.pageRead.toString()})()`;
   let best = null, hasta = '', tcOnEk = '', imza = 0;
@@ -585,6 +605,7 @@ ipcMain.handle('medula:goster', async (_e, ac) => {
     return true;
   }
   medulaAcik = false;
+  secimHaritasi = null;
   for (const w of [...popups]) { try { BrowserWindow.fromWebContents(w).close(); } catch {} }
   await wc.loadURL('about:blank').catch(() => {});
   medula.setVisible(false);
