@@ -634,7 +634,7 @@
     $('raporKontrol').disabled = true;
     raporDurumu('Rapor kontrolü başladı...');
     try {
-      const r = await api.raporKontrol({ tc, ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, etkenKod: x.etkenKod || [], raporlu: x.raporlu, malzeme: x.malzeme })) });
+      const r = await api.raporKontrol({ tc, ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, etkenKod: x.etkenKod || [], raporlu: x.raporlu, malzeme: x.malzeme, kategori: x.kategori })) });
       if (!r.ok) { raporDurumu(r.hata, 'hata'); return; }
       const acilan = r.raporlar.filter(x => !x.atlandi && !x.ayni);
       const atlanan = [];

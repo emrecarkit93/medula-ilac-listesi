@@ -166,7 +166,8 @@ Liste hazır olunca, siyah liste bölümünün altındaki **Rapor Kontrol** buto
 Program zaman kazanmak için raporları bu sırayla açar:
 
 - Önce süresi devam eden raporları açar. En geç biten raporu önce açar.
-- Listedeki bütün raporlu ilaçlar bulununca durur. Kalan raporları açmaz. Kodu olan ilaç, kodu raporda bulununca bulunmuş sayılır.
+- Listedeki bütün ilaçlar bulununca durur. Kalan raporları açmaz. Raporsuz görünen ilaçlar da aranır, çünkü bu ilaçlar hastanın başka bir raporunda olabilir. Kodu olan ilaç, kodu raporda bulununca bulunmuş sayılır.
+- Raporsuz bir ilaç raporlarda yoksa program süresi devam eden bütün raporları açar. Bu durumda kontrol biraz uzun sürer.
 - Süresi dolmuş raporları yalnız bulunamayan raporlu ilaç varsa açar.
 - Etken maddesi bilinmeyen raporlu ilaç varsa bütün raporları açar.
 - Aynı rapor listede birden çok satırda olsa da bir kez açılır.

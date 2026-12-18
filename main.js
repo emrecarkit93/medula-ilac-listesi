@@ -531,8 +531,10 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
     const bit = s0 => R.parseDate(s0.bitis);
     const aktif = satirlar.filter(s0 => !bit(s0) || bit(s0) >= bugun).sort((x, y) => (bit(y) || 9e15) - (bit(x) || 9e15));
     const bitmis = satirlar.filter(s0 => bit(s0) && bit(s0) < bugun).sort((x, y) => bit(y) - bit(x));
-    // Aranan: etken maddesi bilinen raporlu ilaçlar
-    const aranan = ilaclar.filter(d => d.raporlu && (d.etken || d.malzeme || R.ilacKodlari(d).length)).map(d => ({ d, bulundu: false }));
+    // Aranan: etken maddesi veya kodu bilinen ilaçlar. Raporsuz görünen ilaç da hastanın raporunda olabilir,
+    // bu yüzden süresi devam eden raporlarda o da aranır (aşı hariç).
+    const aranan = ilaclar.filter(d => (d.raporlu || d.kategori !== 'asi') && (d.etken || d.malzeme || R.ilacKodlari(d).length)).map(d => ({ d, bulundu: false }));
+    const raporluAranan = aranan.filter(x => x.d.raporlu);
     // Etken maddesi bilinmeyen raporlu ilaç varsa süresi devam eden raporların hepsi açılır
     // (etken madde sonra elle yazılınca tekrar açmaya gerek kalmaz)
     const bilinmeyen = ilaclar.some(d => d.raporlu && !d.etken && !d.malzeme && !R.ilacKodlari(d).length);
@@ -550,8 +552,9 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
     for (let n = 0; n < sira.length; n++) {
       const s0 = sira[n];
       if (hepsiBulundu()) break;
-      if (bitmis.includes(s0) && aranan.length === 0) break; // raporlu ilaç yoksa bitmiş raporlara gerek yok
-      if (bitmis.includes(s0) && aranan.every(x => x.bulundu) && !bilinmeyen) break;
+      // Süresi dolmuş raporlar yalnız bulunamayan raporlu ilaç için açılır
+      if (bitmis.includes(s0) && raporluAranan.length === 0) break;
+      if (bitmis.includes(s0) && raporluAranan.every(x => x.bulundu) && !bilinmeyen) break;
       acilan++;
       durum(`Medula: rapor ${acilan} açılıyor${s0.takip ? ' (' + s0.takip + ')' : ''}...`);
       // Liste ekranında değilsek listeye dön

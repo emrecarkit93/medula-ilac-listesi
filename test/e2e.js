@@ -261,6 +261,19 @@ const { _electron: electron } = require('playwright-core');
   console.log('SİLİNCE FORM:', !!(await win.$(ezSatir + ' .kod-gir')));
   if (process.env.EKRAN13) await (await win.$(ezSatir)).screenshot({ path: process.env.EKRAN13 });
   await win.click(ezSatir + ' button.sil');
+  // 4c2) Raporsuz görünen ilaç da raporlarda aranır: raporlu ilaçlar ilk raporda bulunsa da program durmaz
+  await win.click('#girenler tr:has-text("PLAVIX") button.sil');
+  await win.click('#girenler tr:has-text("ACCU CHEK") button.sil');
+  await win.fill('#ilacAra', '');
+  await win.type('#ilacAra', 'karum 75');
+  await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
+  await win.press('#ilacAra', 'Enter');
+  await win.waitForTimeout(300);
+  await win.click('#raporKontrol');
+  await win.waitForTimeout(500);
+  await win.waitForFunction(() => !document.getElementById('raporKontrol').disabled, null, { timeout: 90000 });
+  console.log('RAPORSUZ ARAMA:', JSON.stringify(await win.$$eval('#raporListe li', ls => ls.filter(l => /KARUM|PANTPAS/.test(l.innerText)).map(l => l.innerText.replace(/\n/g, ' | ')))));
+  console.log('RAPORSUZ ARAMA ÖZET:', await win.textContent('#raporOzet'));
 
   // 4d) Hastanın hiç raporu yok: her ilaç için "Raporu yok" uyarısı
   for (const [ad, tc] of [['YAZI', '10000000214'], ['BOŞ TABLO', '10000000078']]) {
