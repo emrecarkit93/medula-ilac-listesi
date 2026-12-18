@@ -484,3 +484,18 @@ test('Rapor kontrol: etken madde kodu karşılaştırılır', () => {
   assert.deepEqual(R.ilacKodlari({ etkenKod: 'SGKFOA SGKF0A' }), ['SGKFOA', 'SGKF0A']);
   assert.deepEqual([...R.raporKodlari({ etkenler: ['sgkf98 x'], metin: 'SGKBILGI SGKFI5' })].sort(), ['SGKF98', 'SGKFI5']);
 });
+
+test('Rapor kontrol: kodu olmayan ilacın kodu rapordan öğrenilir', () => {
+  const t = d('16.12.2026');
+  const rapor = { takip: '541828023', bitis: '29/01/2027', etkenler: [
+    'SGKEUK BRIMONIDIN Oftalmik yok 29/01/2026 11:14',
+    'SGKFAN LATANOPROST+TIMOLOL MALEAT Oftalmik yok 29/01/2026 11:14',
+    'SGKGB1 EMPAGLIFLOZIN Ağızdan katı yok 29/01/2026 11:14'] };
+  const k = d0 => R.raporKontrol([d0], [rapor], { today: t })[0];
+  assert.equal(k({ ad: 'JARDIANCE 10 MG', etken: 'empagliflozin', raporlu: true }).ogrenilenKod, 'SGKGB1');
+  assert.equal(k({ ad: 'XALACOM', etken: 'latanoprost, timolol maleat', raporlu: true }).ogrenilenKod, 'SGKFAN');
+  // Tek etkenli timolol, kombinasyon satırının kodunu almaz
+  assert.equal(k({ ad: 'TIMOLOL GOZ DAMLASI', etken: 'timolol maleat', raporlu: false }).ogrenilenKod, '');
+  // Kodu olan ilaçta öğrenme yapılmaz
+  assert.equal(k({ ad: 'BRIMOLIX', etken: 'brimonidin', etkenKod: ['SGKEUK'], raporlu: false }).ogrenilenKod, '');
+});

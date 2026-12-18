@@ -751,11 +751,11 @@ function elleKodYaz(k) {
   fs.writeFileSync(elleKodDosyasi(), JSON.stringify(k, null, 1), 'utf8');
 }
 ipcMain.handle('kod:oku', () => elleKodOku());
-ipcMain.handle('kod:kaydet', (_e, { barkod, ad, kod }) => {
+ipcMain.handle('kod:kaydet', (_e, { barkod, ad, kod, kaynak }) => {
   const k = elleKodOku();
   const kodlar = [...new Set(R.kodlariBul(kod))].slice(0, 5).join(' ');
   for (const a of etkenAnahtarlari({ barkod, ad })) {
-    if (kodlar) k[a] = { ad: String(ad || ''), kod: kodlar, tarih: new Date().toISOString().slice(0, 10) };
+    if (kodlar) k[a] = { ad: String(ad || ''), kod: kodlar, kaynak: kaynak === 'rapor' ? 'rapor' : 'elle', tarih: new Date().toISOString().slice(0, 10) };
     else delete k[a];
   }
   elleKodYaz(k);

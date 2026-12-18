@@ -141,6 +141,14 @@ SGK listesindeki 8148 ilacın 6123'ünün kodu var. 2010'dan sonra çıkan bazı
 
 İlacın kodu listede, ilacın adının altında "SGK kodu: SGKF98" gibi yazar.
 
+### Kodu rapordan öğrenme
+
+İlacın kodu yoksa program Rapor Kontrol'de etken madde adını arar. Raporda etken madde adı birebir eşleşen satır varsa, program o satırdaki kodu öğrenir ve kaydeder. Sonuçta "SGK kodu rapordan öğrenildi ve kaydedildi: SGKGB1" gibi yazar.
+
+- Program yalnız tek bir kod bulursa öğrenir. Birden çok farklı kod bulursa öğrenmez.
+- Satırdaki etken madde sayısı ilacınki ile aynı olmalı. Örneğin tek etkenli timolol, "LATANOPROST+TIMOLOL" satırının kodunu almaz.
+- Öğrenilen kodun yanında "(rapordan öğrenildi)" yazar. Kodu "Düzenle" ile değiştirebilir veya silebilirsiniz.
+
 ### SGK kodunu elle kaydetme
 
 Program ilacın kodunu bulamazsa ilacın hemen altında "SGK kodu bulunamadı:" alanı açılır.

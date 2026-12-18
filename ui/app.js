@@ -37,8 +37,8 @@
     if (d.malzeme) return;
     if (!d.kodDb) d.kodDb = d.etkenKod || [];
     const k = elleKodBul(d);
-    if (k) { d.etkenKod = k.kod.split(' '); d.kodElle = true; }
-    else if (d.kodElle) { d.etkenKod = d.kodDb; d.kodElle = false; }
+    if (k) { d.etkenKod = k.kod.split(' '); d.kodElle = true; d.kodKaynak = k.kaynak || 'elle'; }
+    else if (d.kodElle) { d.etkenKod = d.kodDb; d.kodElle = false; d.kodKaynak = ''; }
   }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -666,6 +666,7 @@
       }
     }
     st.rapor = sonuc;
+    kodlariOgren(sonuc);
     const okunamayan = m.acilan.filter(x => x.okunamadi).length;
     const uyariSay = sonuc.filter(x => x.uyari).length;
     if (m.raporYok) raporDurumu(`Hastanın Medula'da hiç raporu yok. Listedeki ${sonuc.length} ilacın raporu yok.`, 'hata');
@@ -688,6 +689,22 @@
       (m.sure != null ? ` (${m.sure} sn)` : '') + '. ' +
       m.acilan.filter(x => !x.okunamadi).map(ad).join(', ') +
       (m.atlanan.length ? `. Gerek olmadığı için açılmayan raporlar: ${m.atlanan.map(ad).join(', ')}.` : '');
+  }
+
+  // Kodu olmayan ilacın kodu raporda bulunduysa kaydedilir. Sonraki kontrollerde kod karşılaştırılır.
+  async function kodlariOgren(sonuc) {
+    const yeni = [];
+    sonuc.forEach((x, i) => {
+      const it = st.girenler[i];
+      if (!x.ogrenilenKod || !it || it.malzeme || elleKodBul(it)) return;
+      x.not += ` SGK kodu rapordan öğrenildi ve kaydedildi: ${x.ogrenilenKod}.`;
+      yeni.push({ barkod: it.barkod, ad: it.ad, kod: x.ogrenilenKod, kaynak: 'rapor' });
+    });
+    if (!yeni.length) return;
+    for (const v of yeni) st.elleKod = await api.kodKaydet(v);
+    for (const x of st.girenler.concat(st.girmeyenler)) kodUygula(x);
+    ciz();
+    elleEtkenListesi();
   }
 
   // Raporda aranacak etken maddeyi (veya SGK kodunu) kullanıcı yazar; program kaydeder.
@@ -726,7 +743,7 @@
     const kap = el('div', 'kod-satir');
     kap.append(el('span', null, 'SGK kodu: '), el('b', null, kodlar.join(' / ')));
     if (it.kodElle) {
-      kap.append(el('span', 'soluk', ' (elle yazıldı)'));
+      kap.append(el('span', 'soluk', it.kodKaynak === 'rapor' ? ' (rapordan öğrenildi)' : ' (elle yazıldı)'));
       const b = el('button', 'kod-btn', 'Düzenle');
       b.type = 'button';
       b.onclick = () => { const f = kodFormu(it, true); kap.replaceWith(f); f.querySelector('input').focus(); };
@@ -810,7 +827,7 @@
       if (gorulenKod.has(k)) continue;
       gorulenKod.add(k);
       const li = el('li');
-      li.append(el('span', null, `${v.ad}: `), el('b', null, v.kod + ' (SGK kodu)'));
+      li.append(el('span', null, `${v.ad}: `), el('b', null, v.kod + (v.kaynak === 'rapor' ? ' (SGK kodu, rapordan)' : ' (SGK kodu)')));
       const b = el('button', 'sil', '×');
       b.type = 'button'; b.title = 'Sil';
       b.onclick = async () => {

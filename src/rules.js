@@ -516,7 +516,7 @@
     const rs = (raporlar || []).map(r => ({ ...r, bitisT: parseDate(r.bitis), basT: parseDate(r.baslangic), kel: raporKelimeleri(r), kod: raporKodlari(r) }));
     return drugs.map(d => {
       const out = { ad: d.ad, etken: d.etken || '', raporlu: !!d.raporlu, durum: 'yok', raporlar: [], bitis: null, kalanGun: null, not: '', uyari: false,
-        kodlar: [], kod: '', eslesme: '', kodUyari: false };
+        kodlar: [], kod: '', eslesme: '', kodUyari: false, ogrenilenKod: '' };
       const m = d.malzeme && MALZEME[d.malzeme];
       const kodlar = m ? [] : ilacKodlari(d);
       const elleKod = !m && kodlariBul(d.etken).length > 0;
@@ -546,6 +546,8 @@
           out.eslesme = es.length ? 'ad' : '';
           // Rapor kodlu, ilaç kodlu, ama kod uyuşmuyor: ad ile bulunsa da dikkat gerekir.
           if (es.length && kodlar.length && es.some(r => r.kod.size)) out.kodUyari = true;
+          // İlacın kodu yok: raporda etken madde adı eşleşen satırın kodu öğrenilir
+          if (es.length && !kodlar.length && !elleKod) out.ogrenilenKod = koduOgren(es, parcalar);
         }
       }
       out.raporlar = es.map(r => ({ no: r.takip || r.no || '', bitis: r.bitisT ? fmt(r.bitisT) : (r.bitis || '') }));
@@ -579,6 +581,24 @@
       }
       return kodNotu(out);
     });
+  }
+  // Raporun etken madde satırlarında ilacın etken maddesi ile birebir eşleşen satırın kodunu verir.
+  // Satırdaki etken madde sayısı ilacınki ile aynı olmalı (ör. timolol, latanoprost+timolol satırını almaz).
+  // Birden çok farklı kod çıkarsa öğrenilmez.
+  function koduOgren(raporlar, parcalar) {
+    const bulunan = new Set();
+    for (const r of raporlar) {
+      for (const satir of r.etkenler || []) {
+        const kod = kodlariBul(satir);
+        if (kod.length !== 1) continue;
+        const ad = String(satir).toUpperCase().split(kod[0]).slice(1).join(' ');
+        const arti = (ad.match(/\+/g) || []).length;
+        if (arti + 1 !== parcalar.length) continue;
+        const kel = [...new Set(norm(ad).split(/[^A-Z]+/).map(fonetik).filter(k => k.length >= 4))];
+        if (parcalar.every(p => p.some(k => kel.some(x => kelimeEs(k, x))))) bulunan.add(kod[0]);
+      }
+    }
+    return bulunan.size === 1 ? [...bulunan][0] : '';
   }
   function kodNotu(out) {
     if (!out.kodUyari) return out;

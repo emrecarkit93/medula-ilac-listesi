@@ -269,11 +269,20 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
   await win.press('#ilacAra', 'Enter');
   await win.waitForTimeout(300);
+  // Kodu olmayan EZEROS: raporda ROSUVASTATİN+EZETİMİB satırı var (deneme kodu SGKTST), kod öğrenilmeli
+  await win.fill('#ilacAra', '');
+  await win.type('#ilacAra', 'ezeros 10/10');
+  await win.waitForSelector('#ilacSonuc .oneri', { timeout: 5000 });
+  await win.press('#ilacAra', 'Enter');
+  await win.waitForTimeout(300);
   await win.click('#raporKontrol');
   await win.waitForTimeout(500);
   await win.waitForFunction(() => !document.getElementById('raporKontrol').disabled, null, { timeout: 90000 });
   console.log('RAPORSUZ ARAMA:', JSON.stringify(await win.$$eval('#raporListe li', ls => ls.filter(l => /KARUM|PANTPAS/.test(l.innerText)).map(l => l.innerText.replace(/\n/g, ' | ')))));
   console.log('RAPORSUZ ARAMA ÖZET:', await win.textContent('#raporOzet'));
+  await win.waitForTimeout(500);
+  console.log('KOD ÖĞRENME:', JSON.stringify(await win.$$eval('#raporListe li', ls => ls.filter(l => /EZEROS/.test(l.innerText)).map(l => l.innerText.replace(/\n/g, ' | ')))),
+    '|', await win.textContent('#girenler tr:has-text("EZEROS") .kod-satir'));
 
   // 4d) Hastanın hiç raporu yok: her ilaç için "Raporu yok" uyarısı
   for (const [ad, tc] of [['YAZI', '10000000214'], ['BOŞ TABLO', '10000000078']]) {
