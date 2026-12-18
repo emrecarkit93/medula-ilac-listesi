@@ -91,6 +91,7 @@ table.liste { width: 100%; border-collapse: collapse; background: #fff; border: 
 .liste .etiketler { margin-top: 2px; display: flex; flex-wrap: wrap; gap: 4px; }
 .etiket { font-size: 11px; padding: 0 6px; border-radius: 4px; background: #eef1f4; color: var(--soluk); }
 .etiket.rapor { background: #e3f4ee; color: var(--vurgu-koyu); }
+.gun-uyari { font-size: 12px; font-weight: 600; color: var(--hata); margin-top: 2px; }
 .uyari-yazi { font-size: 12px; color: var(--uyari); margin-top: 2px; }
 .liste input.kutu { width: 56px; padding: 3px 6px; text-align: right; }
 .liste input.kutu.bos { border-color: var(--uyari); background: #fff8e6; }
@@ -188,7 +189,8 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .elle-etken-liste .sil:hover { color: var(--hata); }
 
 /* Medula sayfasını kapat / aç */
-.medula-ac-kapat { margin-left: auto; align-self: center; margin-bottom: 4px; padding: 5px 10px; font-size: 13px; }
+.medula-yenile { margin-left: auto; align-self: center; margin-bottom: 4px; padding: 5px 10px; font-size: 13px; }
+.medula-ac-kapat { align-self: center; margin-bottom: 4px; padding: 5px 10px; font-size: 13px; }
 .medula-ac-kapat.kapali { background: var(--vurgu); border-color: var(--vurgu); color: #fff; font-weight: 600; }
 .medula-kapali { position: fixed; top: var(--bar-h); left: 0; right: var(--panel-w); bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--soluk); font-size: 16px; }
 .medula-kapali .ana-buton { font-size: 16px; padding: 10px 22px; }

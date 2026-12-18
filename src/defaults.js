@@ -55,14 +55,14 @@
 
     // İlaç grupları, ATC kodları ve sütun başlıkları listelerinin sürümü.
     // Artınca yeni kelimeler kullanıcının kayıtlı listelerine eklenir.
-    listeSurum: 6,
+    listeSurum: 7,
 
     // Medula sayfasının yakınlığı ve pencereye otomatik sığdırma.
     medulaYakinlik: 0.85,
     otomatikSigdir: true,
     // Girişten sonra alttaki "Reçete Listesi" > Sorgula > rastgele bir reçete
     gunlukListe: true,
-    elleSecim: true,      // ilaçları kullanıcı seçer (Medula tablosundaki radyo butonları), program liste yapmaz
+    kendimSecerim: false, // true: program liste yapmaz, ilaçları kullanıcı seçer (Medula tablosundaki radyo butonları)
 
     // İlaç adında aranan kelimeler (kelime başında eşleşir, Türkçe harf farkı yok sayılır).
     anahtarlar: {
@@ -102,6 +102,8 @@
       ],
       // Mide ilacı olsa da akut kullanılan, listeye girmeyenler.
       mideAkut: ['BIZMOPEN', 'CIGNEME'],
+      // Antiasit ve reflü ilaçları (Rennie gibi): akut mide ilacı sayılır, listeye girmez, 1 kutu yazılır.
+      antiasit: ['RENNIE', 'TALCID', 'MAALOX', 'GAVISCON', 'ANTASIT', 'HIDROTALSIT'],
       // Grip ve soğuk algınlığı ilaçları (raporlu olsa da listeye girmez).
       // Etken maddede de aranır (ör. psödoefedrin).
       grip: [
@@ -132,6 +134,8 @@
       agri: ['M01', 'N02'],
       kas: ['M03'],
       mide: ['A02B'],
+      // A02A antiasitler (Rennie, Talcid): akut mide ilacı
+      mideAkut: ['A02A'],
       // R05C balgam söktürücü, R01A burun spreyi/damlası, R02A boğaz, A01AD ağız/gargara,
       // D01A deri mantar, M02A ağrı jeli/spreyi, S02 kulak, G01A vajinal
       // R05X soğuk algınlığı karışımları, R05D öksürük kesici, R05F karışımlar, R01B ağızdan burun açıcı

@@ -28,7 +28,6 @@ const { _electron: electron } = require('playwright-core');
   await win.click('[data-sekme=ayarlar]');
   await win.fill('[data-ayar=kullaniciAdi]', 'deneme_kullanici');
   await win.fill('[data-ayar=sifre]', 'deneme_sifre');
-  await win.uncheck('[data-ayar=elleSecim]'); // önce eski davranış (program listeyi yapar); seçim modu aşağıda denenir
   await win.click('#ayarKaydet');
   await win.waitForTimeout(1000);
   console.log('GİRİŞ ALANLARI:', JSON.stringify(await medulaJs(`[document.getElementById('kullanici')?.value, document.getElementById('sifre')?.value]`)));
@@ -57,6 +56,7 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForFunction(() => document.getElementById('cikti').textContent.length > 0, null, { timeout: 30000 });
   await win.waitForTimeout(4500);
   console.log('DURUM:', await win.textContent('#durum'));
+  console.log('OTOMATİK MOD RADYO (işaretli / toplam):', JSON.stringify(await medulaJs(`[document.querySelectorAll('td.mil-sec input:checked').length, document.querySelectorAll('td.mil-sec input').length]`)), '| panelde:', await win.$$eval('#girenler tr', t => t.length));
   if (process.env.EKRAN4) await (await win.$('#sek-liste .kart')).screenshot({ path: process.env.EKRAN4 });
   console.log('ETKEN MADDELER:', JSON.stringify(await win.$$eval('#girenler .etken', e => e.map(x => x.textContent))));
   console.log('AÇ/TOK KUTUSU VAR MI:', !!(await win.$('#girenler input.kullanim')));
@@ -110,6 +110,7 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(200);
   console.log('ELLE EKLENEN SATIRLAR:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => t.innerText.includes('Elle eklendi')).map(t => t.innerText.replace(/\s+/g, ' ')))));
   console.log('--- EKLEMELİ ÇIKTI ---\n' + await win.textContent('#cikti'));
+  console.log('GÜNÜ GELMEDİ UYARILARI:', JSON.stringify(await win.$$eval('#girenler tr', t => t.filter(r => r.querySelector('.gun-uyari')).map(r => r.querySelector('.ad').textContent.slice(0, 20) + ' | ' + r.querySelector('.gun-uyari').textContent))));
   await win.fill('#listeNotu', 'Parasını ödedi');
   console.log('LİSTE NOTU SON SATIR:', (await win.textContent('#cikti')).split('\n').slice(-2).join(' | '));
   if (process.env.EKRAN9) { await win.evaluate(() => document.getElementById('listeNotu').scrollIntoView({ block: 'start' })); await win.screenshot({ path: process.env.EKRAN9, clip: { x: 800, y: 90, width: 480, height: 520 } }); }
@@ -248,7 +249,7 @@ const { _electron: electron } = require('playwright-core');
 
   // 4d) Seçim modu: Medula tablosunda yeşil/kırmızı satırlar ve radyo butonları, liste kullanıcı seçer
   await win.click('[data-sekme=ayarlar]');
-  await win.check('[data-ayar=elleSecim]');
+  await win.check('[data-ayar=kendimSecerim]');
   await win.click('#ayarKaydet');
   await win.waitForTimeout(800);
   await win.click('[data-sekme=liste]');
@@ -268,6 +269,7 @@ const { _electron: electron } = require('playwright-core');
   await medulaJs(`(() => { const r = [...document.querySelectorAll('tr')].find(r => /TRENTAL/.test(r.textContent) && r.querySelector('td.mil-sec input')); if (r) r.querySelector('td.mil-sec input').click(); return !!r; })()`);
   await win.waitForTimeout(800);
   console.log('RADYO SONRASI ÇIKTI:\n' + await win.textContent('#cikti'));
+  console.log('RADYO İLE EKLENEN UYARI:', JSON.stringify(await win.$$eval('#girenler .gun-uyari', t => t.map(x => x.textContent))));
   console.log('RADYO SONRASI TABLO:', JSON.stringify((await tabloDurumu()).flat().filter(x => x.includes('[X]'))));
   if (process.env.EKRAN10) {
     const png = await app.evaluate(async ({ webContents }) => { const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/')); return (await wc.capturePage()).toPNG().toString('base64'); });
@@ -306,6 +308,14 @@ const { _electron: electron } = require('playwright-core');
     k.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return 1; })()`);
   await win.waitForTimeout(3500);
   console.log('YENİDEN GİRİŞ SONRASI ÖLÇEK:', await win.textContent('#yakinlikYuzde'), '| adres:', JSON.stringify(await medulaJs('location.pathname.split("/").pop()')));
+
+  // 4f) Medula'yı yenile: kapatıp açar, giriş sayfası gelir
+  await win.fill('#tc', '10000000146');
+  await win.click('#medulaYenile');
+  await win.waitForTimeout(2500);
+  const yenAdres = await app.evaluate(({ webContents }) => webContents.getAllWebContents().map(w => w.getURL()).filter(u => !u.includes('/ui/')).map(u => u.split('/').pop().split('?')[0]));
+  console.log('MEDULA YENİLE:', await win.textContent('#medulaAcKapat'), '| adres:', JSON.stringify(yenAdres), '| T.C. kutusu boş:', (await win.inputValue('#tc')) === '', '| buton etkin:', !(await win.isDisabled('#medulaYenile')));
+  if (process.env.EKRAN11) await win.screenshot({ path: process.env.EKRAN11, clip: { x: 800, y: 40, width: 480, height: 60 } });
 
   const png = await app.evaluate(async ({ webContents }) => {
     const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));

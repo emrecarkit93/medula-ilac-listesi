@@ -71,6 +71,15 @@
     api.isaretle(null);
   }
   $('medulaAcKapat').onclick = () => { if (medulaAcik) panelTemizle(); medulaGoster(!medulaAcik); };
+  // Medula'yı yenile: kapatıp yeniden açar (kapatmadaki gibi oturum ve önbellek silinir, panel temizlenir)
+  $('medulaYenile').onclick = async () => {
+    $('medulaYenile').disabled = true;
+    try {
+      panelTemizle();
+      if (medulaAcik) await medulaGoster(false);
+      await medulaGoster(true);
+    } finally { $('medulaYenile').disabled = false; }
+  };
   $('medulaAc').onclick = () => medulaGoster(true);
 
   // ---------- Sekmeler ----------
@@ -288,7 +297,7 @@
       it.gunuGeldi = !!(it.efektif && it.efektif <= res.limit);
       it.nedenAsil = it.neden;
     });
-    if (st.ayarlar.elleSecim) {
+    if (st.ayarlar.kendimSecerim) {
       // Program liste yapmaz: kullanıcı Medula tablosundaki radyo butonu veya "Ekle" ile seçer
       st.girenler = [...st.elle];
       st.girmeyenler = hepsi;
@@ -326,6 +335,8 @@
       if (it.eklendi) et.append(el('span', 'etiket', 'Elle eklendi'));
       ad.append(et);
       if (it.etken) ad.append(el('div', 'etken', it.etken + (it.atc ? ' · ' + it.atc : '') + (it.etkenElle ? ' (elle yazıldı)' : '')));
+      const gun = gunuGelmedi(it);
+      if (gun) ad.append(el('div', 'gun-uyari', `Günü gelmedi, yazılabileceği tarih: ${R.fmt(gun)} ${R.gunAdi(gun)}`));
       it.uyarilar.forEach(u => ad.append(el('div', 'uyari-yazi', u)));
       const rk = st.rapor && st.rapor.find(x => x.ad === it.ad);
       if (rk && (rk.uyari || rk.durum === 'var')) ad.append(el('div', 'rapor-not ' + (rk.uyari ? 'uyari' : 'tamam'), rk.not));
@@ -381,11 +392,28 @@
     isaretleGonder();
   }
 
+  // Listedeki ilacın günü gelmediyse yazılabileceği tarihi verir (gelmişse null).
+  // Elle aranıp eklenen ilaçta hastanın Medula kayıtlarındaki aynı ilaca bakılır
+  // (aynı barkod, aynı ad veya aynı etken madde ve doz).
+  function gunuGelmedi(it) {
+    if (!st.sonuc) return null;
+    let t = it.efektif || null;
+    if (!t && it.elle) {
+      const k = R.tedaviAnahtari(it);
+      for (const x of st.sonuc.included.concat(st.sonuc.excluded)) {
+        if (!x.efektif) continue;
+        const ayni = (it.barkod && x.barkod && it.barkod === x.barkod) || R.norm(it.ad) === R.norm(x.ad) || (k && k === R.tedaviAnahtari(x));
+        if (ayni && (!t || x.efektif > t)) t = x.efektif;
+      }
+    }
+    return t && t > st.sonuc.limit ? t : null;
+  }
+
   // Listeden çıkar. Seçim modunda ilaç "Listeye girmeyenler" bölümünde eski yerine döner.
   function cikar(it) {
     st.girenler = st.girenler.filter(x => x !== it);
     if (it.elle) { st.elle = st.elle.filter(x => x !== it); ciz(); return; }
-    if (st.ayarlar.elleSecim) {
+    if (st.ayarlar.kendimSecerim) {
       it.neden = it.nedenAsil || 'Günü geldi';
       st.girmeyenler.push(it);
       st.girmeyenler.sort((a, b) => (a.sira == null ? 1e9 : a.sira) - (b.sira == null ? 1e9 : b.sira));
@@ -396,12 +424,12 @@
     ciz();
   }
 
-  // Medula tablosu: günü gelen satır yeşil, gelmeyen kırmızı, solda radyo butonu (seçim modunda)
+  // Medula tablosu: günü gelen satır yeşil, gelmeyen kırmızı, solda radyo butonu (listedeki ilaçlar işaretli)
   let isaretZaman = null;
   function isaretleGonder() {
     clearTimeout(isaretZaman);
     isaretZaman = setTimeout(() => {
-      if (!st.ayarlar || !st.ayarlar.elleSecim || !st.sonuc) { api.isaretle(null); return; }
+      if (!st.ayarlar || !st.sonuc) { api.isaretle(null); return; }
       const harita = {};
       for (const it of st.girenler.concat(st.girmeyenler)) {
         for (const k of it.satirlar || []) {
@@ -453,7 +481,7 @@
       else R.kutuHesapla(it, st.ayarlar);
     }
     st.girenler.push(it);
-    if (st.ayarlar.elleSecim) st.girenler.sort((a, b) => (a.sira == null ? 1e9 : a.sira) - (b.sira == null ? 1e9 : b.sira));
+    st.girenler.sort((a, b) => (a.sira == null ? 1e9 : a.sira) - (b.sira == null ? 1e9 : b.sira));
   }
   function dozOdakla(it) {
     const di = document.querySelector(`#girenler input.mdoz.doz[data-elle="${st.girenler.indexOf(it)}"]`);

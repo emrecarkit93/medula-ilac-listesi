@@ -25,6 +25,7 @@ Görev çubuğuna eski sürümü sabitlediyseniz sabitlemeyi kaldırın. Sonra y
 - **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları. Yanında Medula sayfasının boyutu için −, + ve "Sığdır" butonları var. "Sığdır" açıkken program sayfayı pencereye kendisi sığdırır, yatay kaydırma gerekmez. Program sayfayı yalnız sayfa pencereden taşarsa küçültür. Sayfa sığıyorsa boyut değişmez. Pencereyi büyütürseniz program sayfayı yeniden sığdırır. − veya + butonuna basınca otomatik sığdırma kapanır. Tekrar açmak için "Sığdır" butonuna basın.
 - **Sağ panel:** T.C. alanı, ilaç listesi ve ayarlar.
 - **Medula'yı kapat / Medula'yı aç:** Sağ panelin sağ üst köşesindeki buton. "Medula'yı kapat" soldaki Medula sayfasını kapatır. "Medula'yı aç" Medula'yı giriş sayfasından yeniden açar. Medula bir hata verip ilerlemezse bu butonla sayfayı kapatıp yeniden açın. Kapatınca program eski Medula oturumunu ve önbelleği siler. Açınca giriş sayfası temiz gelir ve yeni bir güvenlik kodu ister. Sayfa boyutu da sıfırlanır ve program sayfayı yeniden sığdırır. Kapatınca sağ paneldeki hasta bilgileri ve ilaç listesi de temizlenir. Ayarlar ve hasta rehberi silinmez.
+- **Medula'yı yenile:** "Medula'yı kapat" butonunun solundaki buton. Medula sayfasını kapatıp hemen yeniden açar. Kapatmadaki gibi oturum, önbellek ve sağ paneldeki hasta bilgileri silinir. Giriş sayfası temiz gelir.
 
 ## İlk açılışta: Medula girişi
 
@@ -65,22 +66,21 @@ Ayarlar sekmesindeki "Girişten sonra menüde alttaki Reçete Listesi bağlantı
 - Uyarı yine çıkarsa program menüden "Reçete Giriş" ekranını kendisi açar ve son hastanın T.C. numarasını yazar. "İlaç" butonuna basmaz.
 - Program bir ekranda butona yalnız bir kez basar. Ekranda birden çok çerçeve olsa da aynı buton iki kez tıklanmaz.
 
-## İlaçları kendiniz seçin (Medula tablosunda radyo butonları)
+## Medula tablosunda renkler ve radyo butonları
 
-Program listeyi kendisi yapmaz. Siz Medula tablosundan seçersiniz.
+Bir hastayı listelediğinizde, Medula'daki ilaç tablosunda:
 
-1. Hastayı listeleyin ("Listele" veya "Açık listeyi oku").
-2. Medula'daki ilaç tablosuna bakın:
-   - Yeşil satır: ilacın yazılma günü geldi.
-   - Kırmızı satır: ilacın yazılma günü gelmedi.
-3. Listeye eklemek istediğiniz ilacın solundaki radyo butonuna basın. İlaç sağ paneldeki listeye eklenir.
-4. Listeden çıkarmak için aynı radyo butonuna yeniden basın. Sağ paneldeki × butonu da ilacı çıkarır.
+- Yeşil satır: ilacın yazılma günü geldi.
+- Kırmızı satır: ilacın yazılma günü gelmedi.
+- Her satırın solunda bir radyo butonu vardır. Program listeye eklediği ilaçların radyo butonunu işaretler.
 
-Seçmediğiniz ilaçlar "Listeye girmeyenler" bölümünde görünür. Oradaki "Ekle" butonu da ilacı listeye ekler ve Medula'daki radyo butonunu işaretler.
+Radyo butonuna basarsanız ilaç sağ paneldeki listeye eklenir. İşaretli bir radyo butonuna yeniden basarsanız ilaç listeden çıkar. Sağ paneldeki × ve "Ekle" butonları da radyo butonlarını günceller.
 
-Renk yalnız tarihe göredir. Günü gelen bir grip ilacı veya raporsuz antibiyotik de yeşil görünür. Nedeni "Listeye girmeyenler" bölümünde yazar.
+Renk yalnız tarihe göredir. Günü gelen bir grip ilacı veya raporsuz antibiyotik de yeşil görünür, ama listeye girmez. Nedeni "Listeye girmeyenler" bölümünde yazar.
 
-Programın listeyi eskisi gibi kendisi yapmasını isterseniz: Ayarlar > "İlaçları listeye kendim seçeyim" kutusunun işaretini kaldırın ve "Kaydet" butonuna basın.
+**Günü gelmedi uyarısı:** Listeye günü gelmemiş bir ilaç eklerseniz (radyo butonu, "Ekle" butonu veya "İlaç ekle" araması ile), ilacın satırında kırmızı bir uyarı çıkar, ör. "Günü gelmedi, yazılabileceği tarih: 25.12.2026 Cuma". "İlaç ekle" araması ile eklediğiniz ilaçta program, hastanın Medula kayıtlarındaki aynı ilaca bakar (aynı barkod, aynı ad veya aynı etken madde ve doz).
+
+Programın liste yapmasını istemiyorsanız: Ayarlar > "Program liste yapmasın, ilaçları Medula tablosundaki radyo butonları ile kendim seçeyim" kutusunu işaretleyin ve "Kaydet" butonuna basın. O zaman liste boş başlar ve ilaçları siz seçersiniz.
 
 ## Hasta rehberi: hastayı adıyla bulma
 
@@ -243,7 +243,7 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 - "Verilebileceği tarih" son 3 ay içindeyse ilaç sürekli sayılır ve 90 günlük verilir. Değilse ilk alım sayılır ve 30 günlük verilir.
 - Kutu = (günlük doz × gün) ÷ kutudaki adet. Sonuç her zaman yukarı yuvarlanır.
-- Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin; ATC N02B), grip ve soğuk algınlığı ilaçlarına, akut ilaçlara (ör. Dramamine, Metpamid gibi bulantı ve kusma ilaçları) ve antibiyotiklere her zaman 1 kutu yazılır. Program bu ilaçlarda dozu, kutudaki adedi ve 30/90 günü hesaba katmaz. Listede bu ilaçların yanında "Sabit · 1 kutu" yazar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
+- Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin; ATC N02B), grip ve soğuk algınlığı ilaçlarına, akut ilaçlara (ör. Dramamine, Metpamid gibi bulantı ve kusma ilaçları, Rennie gibi antiasitler) ve antibiyotiklere her zaman 1 kutu yazılır. Program bu ilaçlarda dozu, kutudaki adedi ve 30/90 günü hesaba katmaz. Listede bu ilaçların yanında "Sabit · 1 kutu" yazar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
 - Öteki ağrı kesici ve kas gevşeticilere (ör. Arveles, Majezik, Muskazon) her zaman 2 kutu yazılır. Program bu ilaçlarda dozu ve kutudaki adedi hesaba katmaz. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
 - Program ilacın grubunu ATC koduna göre bulur. Bu nedenle baklofen ve tizanidin gibi kas gevşeticiler de 2 kutu yazılır.
 - Program bir ilacı tanımazsa onu normal ilaç sayar. Bu durumda ilacın adını Ayarlar > İlaç grupları bölümünde doğru listeye ekleyin.
@@ -253,7 +253,7 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 - Raporsuz antibiyotik, ağrı kesici ve kas gevşetici. Ateş düşürücüler (ör. Vermidon, Parol, Novalgin) bu kurala girmez: raporsuz da listeye girer ve 1 kutu yazılır.
 - Grip ve soğuk algınlığı ilaçları (ör. Tylol Hot, Gripin, Theraflu, Brufen Cold&Flu, Sudafed, öksürük kesiciler). Bu ilaçlar raporlu olsa da listeye girmez. Program bu ilaçları ATC kodundan (R05X, R05D, R05F, R01B), adından ve etken maddeden (ör. psödoefedrin) bulur. Listeyi Ayarlar > İlaç grupları > "Grip / soğuk algınlığı" bölümünde değiştirebilirsiniz.
-- Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, bulantı ve kusma ilaçları (ör. Dramamine, Metpamid, Zofran, Motilium), Bizmopen gibi çiğneme tabletleri. Astım inhalerleri ve göz damlaları listeye girer.
+- Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, bulantı ve kusma ilaçları (ör. Dramamine, Metpamid, Zofran, Motilium), Bizmopen gibi çiğneme tabletleri, Rennie, Talcid, Maalox ve Gaviscon gibi antiasit ve reflü ilaçları (ATC A02A). Astım inhalerleri ve göz damlaları listeye girer.
 - Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.
 - Mide koruyucular raporsuz olsa da listeye girer.
 - Aynı ilaç birden çok satırda varsa en son tarihli satır kullanılır.

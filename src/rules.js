@@ -152,6 +152,8 @@
     const atcIs = list => !!a && (list || []).some(p => p && a.startsWith(norm(p)));
     if (/^J07/.test(a)) return 'asi';
     const solid = /(^|[^A-Z])(TABLETI?|TBL?|TAB|FTB|KAPSULU?|KAP|DRAJE)(?![A-Z])/.test(n);
+    // Antiasitler (Rennie gibi) akut mide ilacıdır: 3 aylık hesaplanmaz, 1 kutu
+    if (atcIs(at.mideAkut) || hasKeyword(n, kw.antiasit)) return 'mideAkut';
     if (atcIs(at.mide) || hasKeyword(n, kw.mide)) return hasKeyword(n, kw.mideAkut) ? 'mideAkut' : 'mide';
     if (atcIs(at.grip) || hasKeyword(n, kw.grip) || (etken && hasKeyword(norm(etken), kw.grip))) return 'grip';
     if (atcIs(at.akut) || hasKeyword(n, kw.akut)) return 'akut';
@@ -547,7 +549,7 @@
 
   const api = {
     norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
-    workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, evaluate,
+    workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, tedaviAnahtari, evaluate,
     formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
     fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa,
     kutuHesapla, elleIlac, elleDoz, ilacAra

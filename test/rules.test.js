@@ -436,3 +436,21 @@ test('aynı ilacın farklı kutu boyutu tek ilaç sayılır (TRIBEKSOL 30 / 50)'
   assert.equal(R.dedupe([{ ad: 'TRIBEKSOL 30 FTB', verilebilecek: d('10.12.2026') }, { ad: 'TRIBEKSOL 50 FTB', verilebilecek: d('04.02.2027') }]).length, 1);
   assert.equal(R.dedupe([{ ad: 'CORASPIN 100 MG', verilebilecek: d('10.12.2026') }, { ad: 'CORASPIN 300 MG', verilebilecek: d('04.02.2027') }]).length, 2);
 });
+
+test('antiasit (Rennie) akut mide ilacıdır: listeye girmez, elle eklenirse 1 kutu', () => {
+  assert.equal(R.classify('RENNIE 680/80 MG 48 CIGNEME TB', 'A02AD01', S, 'kalsiyum karbonat'), 'mideAkut');
+  assert.equal(R.classify('RENNIE 680 80 MG 48 CIGNEME TB.', '', S), 'mideAkut');
+  assert.equal(R.classify('RENNIE DUO 100 ML SUSP', 'A02BX13', S), 'mideAkut');
+  assert.equal(R.classify('TALCID 500 MG 40 CIGNEME TB', 'A02AD04', S), 'mideAkut');
+  assert.equal(R.classify('PANTPAS 40 MG 28 TABLET', 'A02BC02', S), 'mide');
+  const res = R.evaluate([{ ad: 'RENNIE 680 80 MG 48 CIGNEME TB.', atc: 'A02AD01', dozText: '3 x 1', periyotText: 'Günde', raporlu: false, verilebilecek: d('10.12.2026'), satirlar: [] }],
+    { settings: S, mode: 'tum', today: d('15.12.2026') });
+  assert.equal(res.included.length, 0);
+  assert.equal(res.excluded[0].kutu, 1);
+  assert.equal(R.elleIlac({ ad: 'RENNIE 680 80 MG 48 CIGNEME TB.', atc: 'A02AD01' }, { settings: S }).kutu, 1);
+  // Kayıtlı eski ayarlar güncellenince antiasit listesi gelir
+  const eski = R.mergeSettings(D, { listeSurum: 6, anahtarlar: { mideAkut: ['BIZMOPEN', 'CIGNEME'] } });
+  R.listeleriGuncelle(eski, { listeSurum: 6 }, D);
+  assert.ok(eski.anahtarlar.antiasit.includes('RENNIE'));
+  assert.ok(eski.atc.mideAkut.includes('A02A'));
+});

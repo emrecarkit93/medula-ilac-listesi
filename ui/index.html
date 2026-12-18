@@ -31,6 +31,7 @@
     <nav class="sekmeler">
       <button class="sekme aktif" data-sekme="liste">İlaç listesi</button>
       <button class="sekme" data-sekme="ayarlar">Ayarlar</button>
+      <button id="medulaYenile" class="medula-yenile" title="Medula sayfasını kapatıp yeniden açar. Giriş sayfası temiz gelir.">Medula'yı yenile</button>
       <button id="medulaAcKapat" class="medula-ac-kapat" title="Soldaki Medula sayfasını kapatır. Yeniden açınca giriş sayfası gelir.">Medula'yı kapat</button>
     </nav>
 
@@ -118,7 +119,7 @@
         <label>Şifre
           <span class="satir sifre-satir"><input type="password" data-ayar="sifre" autocomplete="off"><button type="button" id="sifreGoster">Göster</button></span>
         </label>
-        <label class="onay"><input type="checkbox" data-ayar="elleSecim"> İlaçları listeye kendim seçeyim: Medula tablosunda günü gelen ilaçlar yeşil, gelmeyenler kırmızı görünür, soldaki radyo butonu ilacı listeye ekler (işaret kaldırılırsa program listeyi kendisi yapar)</label>
+        <label class="onay"><input type="checkbox" data-ayar="kendimSecerim"> Program liste yapmasın, ilaçları Medula tablosundaki radyo butonları ile kendim seçeyim (işaretsizken program günü gelen ilaçları listeler ve radyo butonlarını işaretler)</label>
         <label class="onay"><input type="checkbox" data-ayar="girisSutunu"> Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekle</label>
         <label class="onay"><input type="checkbox" data-ayar="gunlukListe"> Girişten sonra menüde alttaki "Reçete Listesi" bağlantısına bas, "Sorgula" butonuna bas ve listeden rastgele bir reçeteyi aç <button type="button" id="gunlukDene">Şimdi dene</button></label>
       </div>
@@ -178,7 +179,8 @@
         <label>Ağrı kesici <textarea data-liste="agri" rows="4"></textarea></label>
         <label>Kas gevşetici <textarea data-liste="kas" rows="3"></textarea></label>
         <label>Mide koruyucu (raporsuz da listeye girer) <textarea data-liste="mide" rows="4"></textarea></label>
-        <label>Akut mide ilacı (listeye girmez) <textarea data-liste="mideAkut" rows="2"></textarea></label>
+        <label>Akut mide ilacı (listeye girmez, 1 kutu) <textarea data-liste="mideAkut" rows="2"></textarea></label>
+        <label>Antiasit, ör. Rennie (akut mide ilacı: listeye girmez, 1 kutu) <textarea data-liste="antiasit" rows="2"></textarea></label>
         <label>Grip / soğuk algınlığı (listeye girmez, etken maddede de aranır) <textarea data-liste="grip" rows="3"></textarea></label>
         <label>Akut ilaç, ör. balgam söktürücü, bulantı ve kusma ilacı (listeye girmez) <textarea data-liste="akut" rows="3"></textarea></label>
         <label>Akut form, ör. krem (adında tablet/kapsül yoksa) <textarea data-liste="akutForm" rows="2"></textarea></label>
