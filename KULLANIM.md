@@ -6,6 +6,9 @@ Bu program, hastanın yazılma günü gelen ilaçlarını Medula'dan okur ve lis
 
 1. Programı şu bağlantıdan indirin: https://github.com/emrecarkit93/medula-ilac-listesi/releases/latest/download/MedulaIlacListesi.exe
 2. Dosyayı çift tıklayın. Kurulum gerekmez.
+
+Her sürümün dosya adında sürüm numarası vardır, ör. `MedulaIlacListesiv37.exe`. Tüm sürümler şu sayfadadır: https://github.com/emrecarkit93/medula-ilac-listesi/releases . Yukarıdaki bağlantı her zaman en son sürümü indirir. Programın sürüm numarası pencerenin başlığında da yazar, ör. "Medula İlaç Listesi v37".
+
 3. Windows "Bilinmeyen yayımcı" uyarısı gösterebilir. "Ek bilgi" ve sonra "Yine de çalıştır" seçin. Program imzalı olmadığı için bu uyarı çıkar.
 
 Programın simgesi kırmızı beyaz bir ilaç kapsülüdür. Yeni sürümü eski dosyanın üzerine kaydederseniz Windows eski simgeyi göstermeye devam edebilir. Windows simgeleri bir önbellekte saklar. Simgeyi yenilemek için:

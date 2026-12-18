@@ -243,16 +243,21 @@ function popupIzle(wc) {
   });
 }
 
+// Sürüm numarası derlemede package.json'a yazılır (ör. 37). Pencere başlığında görünür.
+const SURUM = (() => { try { return String(require('./package.json').surum || ''); } catch { return ''; } })();
+const PENCERE_BASLIGI = 'Medula İlaç Listesi' + (SURUM ? ' v' + SURUM : '');
+
 function pencereAc() {
   const ayarlar = ayarlariOku();
   win = new BrowserWindow({
     width: 1500, height: 950, minWidth: 1000, minHeight: 600,
-    title: 'Medula İlaç Listesi',
+    title: PENCERE_BASLIGI,
     icon: path.join(__dirname, 'ui', 'simge.png'),
     autoHideMenuBar: true,
     backgroundColor: '#f4f6f8',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
+  win.on('page-title-updated', e => e.preventDefault());  // başlık sayfanın <title> değeri ile değişmesin
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
 
   medula = new WebContentsView({

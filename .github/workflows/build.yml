@@ -18,7 +18,11 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm test
-      - run: npx electron-builder --win portable --x64 --publish never
+      - name: Sürüm numarasını yaz
+        run: npm pkg set surum=${{ github.run_number }}
+      - run: npx electron-builder --win portable --x64 --publish never "-c.portable.artifactName=MedulaIlacListesiv${{ github.run_number }}.exe"
+      - name: Sabit adlı kopya (eski indirme bağlantısı için)
+        run: Copy-Item "dist/MedulaIlacListesiv${{ github.run_number }}.exe" "dist/MedulaIlacListesi.exe"
       - name: İndirme sayfasına koy
         uses: softprops/action-gh-release@v2
         with:
@@ -26,5 +30,6 @@ jobs:
           name: Medula İlaç Listesi (sürüm ${{ github.run_number }})
           make_latest: true
           files: |
+            dist/MedulaIlacListesiv${{ github.run_number }}.exe
             dist/MedulaIlacListesi.exe
             KULLANIM.md
