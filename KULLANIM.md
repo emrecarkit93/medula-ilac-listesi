@@ -137,7 +137,9 @@ Veritabanında ilaçların SGK etken madde kodları da var (ör. `SGKF98` = klop
 - SGK EK-4/A listesindeki eşdeğer ilaç grupları (aynı gruptaki yeni barkodlar aynı kodu alır)
 - Etken madde adı ve ilaç formu (tablet, şurup, enjeksiyon gibi)
 
-SGK listesindeki 8148 ilacın 6123'ünün kodu var. 2010'dan sonra çıkan bazı etken maddelerin (ör. empagliflozin, rivaroksaban, dapagliflozin, apiksaban) kodu yok. Bu ilaçlarda Rapor Kontrol etken madde adı ile yapılır.
+- Eczanede bulunup programa eklenen kodlar (2010'dan sonra çıkan ilaçlar, ör. empagliflozin `SGKGB1`, apiksaban `SGKG0H`, dapagliflozin `SGKG37`)
+
+SGK listesindeki 7475 aktif ilacın 7315'inin kodu var. Kodu olmayan ilaçlarda Rapor Kontrol etken madde adı ile yapılır. Program bu ilaçların kodunu rapordan öğrenir veya siz kodu elle yazabilirsiniz.
 
 İlacın kodu listede, ilacın adının altında "SGK kodu: SGKF98" gibi yazar.
 
@@ -354,6 +356,12 @@ Komut `data/ilaclar.json` dosyasını yeniden yazar. Sonra SGK etken madde kodla
 
 ```bash
 node scripts/etken_kodlari.js etkin-madde-kodlari.txt EK4A.xlsx "29.12.2010"
+```
+
+Sonra eczanede bulunan kodları (`data/ek-kodlar.json`, barkod ve kod) ekleyin:
+
+```bash
+node scripts/kod_ekle.js
 ```
 
 ```bash
