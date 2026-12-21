@@ -251,7 +251,7 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(300);
   console.log('KOD KAYDI:', await win.textContent(ezSatir + ' .kod-satir'));
   if (process.env.EKRAN12) await (await win.$(ezSatir)).screenshot({ path: process.env.EKRAN12 });
-  await win.click(ezSatir + ' .kod-satir .kod-btn');
+  await win.click(ezSatir + ' .kod-satir .kod-duzenle');
   console.log('DÜZENLE DEĞERİ:', await win.inputValue(ezSatir + ' .kod-girdi'));
   await win.click('[data-sekme=ayarlar]');
   console.log('AYARLARDA KOD:', JSON.stringify(await win.$$eval('#elleEtkenListe li', ls => ls.filter(l => /SGK kodu/.test(l.innerText)).map(l => l.innerText.replace(/\s+/g, ' ')))));

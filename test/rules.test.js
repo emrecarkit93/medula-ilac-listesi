@@ -182,6 +182,34 @@ test('ağrı kesici ve kas gevşetici her zaman 2 kutu (az dozda ve doz okunamaz
   assert.equal(R.evaluate(R.rowsToDrugs(T, S3.basliklar).drugs, { settings: S3, mode: 'tum', today: d('15.12.2026') }).included[1].kutu, 3);
 });
 
+test('tiyokolşikosid içeren ilaç: raporsuz ve akut form olsa da 1 kutu ile listeye girer', () => {
+  const drugs = [
+    // Tek etkenli, raporlu: kas (2 olurdu) yerine 1 kutu
+    { ad: 'MUSCORIL 4 MG 20 KAPSUL', barkod: '1', etken: 'tiyokolşikosid', atc: 'M03BX05', verilebilecek: d('10.12.2026'), dozText: 'Günde 2 x 1', periyotText: '', kutuBoyuText: '20', raporlu: true },
+    // Kombinasyon, raporsuz: eskiden "Raporsuz ağrı kesici" diye listeye girmezdi
+    { ad: 'DEXCORIL 25/4 MG 20 EFERVESAN TABLET', barkod: '2', etken: 'deksketoprofen trometamol/tiyokolşikosid', atc: 'M01AE', verilebilecek: d('10.12.2026'), dozText: 'Günde 2 x 1', periyotText: '', kutuBoyuText: '20', raporlu: false },
+    // Topikal jel, raporsuz: eskiden "Akut ilaç" diye listeye girmezdi
+    { ad: 'MAJEZIK DUO %5 + %0.25 TOPIKAL JEL, 30 G', barkod: '3', etken: 'flurbiprofen/tiyokolşikosid', atc: 'M02AA19', verilebilecek: d('10.12.2026'), dozText: 'Günde 2 x 1', periyotText: '', kutuBoyuText: '', raporlu: false },
+    // Tiyokolşikosid içermeyen kas gevşetici: 2 kutu kalır
+    { ad: 'SIRDALUD 6 MG 30 KAPSUL', barkod: '4', etken: 'tizanidin', atc: 'M03BX02', verilebilecek: d('10.12.2026'), dozText: 'Günde 1 x 1', periyotText: '', kutuBoyuText: '30', raporlu: true }
+  ];
+  const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
+  const bul = ad => res.included.concat(res.excluded).find(x => x.ad.startsWith(ad));
+  for (const ad of ['MUSCORIL', 'DEXCORIL', 'MAJEZIK DUO']) {
+    const it = bul(ad);
+    assert.equal(it.tiyo, true, ad + ' tiyo');
+    assert.equal(it.kutu, 1, ad + ' kutu');
+    assert.equal(it.neden, null, ad + ' listeye girer');
+    assert.ok(it.uyarilar.some(u => /Tiyokol/.test(u)), ad + ' uyarı');
+  }
+  const sir = bul('SIRDALUD');
+  assert.equal(sir.tiyo, false);
+  assert.equal(sir.kutu, 2);
+  // Ayarlardan akut kutu değişince tiyokolşikosid de ondan etkilenir
+  const S2 = R.mergeSettings(D, { akutKutu: 2 });
+  assert.equal(R.evaluate(drugs, { settings: S2, mode: 'tum', today: d('15.12.2026') }).included.find(x => x.ad.startsWith('MUSCORIL')).kutu, 2);
+});
+
 test('kutudaki adet okunamazsa en son alımdaki adet yazılır', () => {
   const T = {
     headers: ['İlaç Adı', 'İlaç Alım Tar.', 'Verilebileceği Tarih', 'Adet', 'İlaç Kullanımı', 'Rap. Teşhisi/ Rap. Tak. No'],

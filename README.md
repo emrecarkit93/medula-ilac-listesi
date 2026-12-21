@@ -142,7 +142,7 @@ Veritabanında ilaçların SGK etken madde kodları da var (ör. `SGKF98` = klop
 
 SGK listesindeki 7475 aktif ilacın 7315'inin kodu var. Kodu olmayan ilaçlarda Rapor Kontrol etken madde adı ile yapılır. Program bu ilaçların kodunu rapordan öğrenir veya siz kodu elle yazabilirsiniz.
 
-İlacın kodu listede, ilacın adının altında "SGK kodu: SGKF98" gibi yazar.
+İlacın kodu listede, ilacın adının altında "SGK kodu: SGKF98" gibi yazar. Kodun yanında ince çerçeveli bir kalem ikonu vardır. Bu ikona basarak kodu elle düzeltebilirsiniz. İkon her ilaçta çıkar, veritabanından gelen kodlar dahil. Yanlış bir kodu böyle düzeltirsiniz.
 
 ### Kodu rapordan öğrenme
 
@@ -150,7 +150,7 @@ SGK listesindeki 7475 aktif ilacın 7315'inin kodu var. Kodu olmayan ilaçlarda 
 
 - Program yalnız tek bir kod bulursa öğrenir. Birden çok farklı kod bulursa öğrenmez.
 - Satırdaki etken madde sayısı ilacınki ile aynı olmalı. Örneğin tek etkenli timolol, "LATANOPROST+TIMOLOL" satırının kodunu almaz.
-- Öğrenilen kodun yanında "(rapordan öğrenildi)" yazar. Kodu "Düzenle" ile değiştirebilir veya silebilirsiniz.
+- Öğrenilen kodun yanında "(rapordan öğrenildi)" yazar. Kodu kalem ikonu ile değiştirebilir veya silebilirsiniz.
 
 ### SGK kodunu elle kaydetme
 
@@ -161,7 +161,7 @@ Program ilacın kodunu bulamazsa ilacın hemen altında "SGK kodu bulunamadı:" 
 
 Kod "SGK" ile başlar ve 6 karakterdir. Yanlış yazarsanız alanın altında uyarı çıkar. Program kodu kaydeder. Bu ilaç sonraki listelerde de bu kod ile kontrol edilir ve kodun yanında "(elle yazıldı)" yazar.
 
-Kodu değiştirmek için kodun yanındaki "Düzenle" butonuna basın. "Sil" butonu kaydı siler. Kayıtlı kodları Ayarlar > İlaç bilgileri bölümünde de görebilir ve silebilirsiniz. Rapor Kontrol yapıldıysa sonuç yeni koda göre hemen güncellenir.
+Kodu değiştirmek için kodun yanındaki kalem ikonuna basın. Açılan alanda yeni kodu yazın ve "Kaydet" butonuna basın. "Sil" butonu yalnız elle veya rapordan kayıtlı kod varsa çıkar ve o kaydı siler. Silince ilaç veritabanındaki koduna geri döner. Kayıtlı kodları Ayarlar > İlaç bilgileri bölümünde de görebilir ve silebilirsiniz. Rapor Kontrol yapıldıysa sonuç yeni koda göre hemen güncellenir.
 
 Program ilacın grubunu (antibiyotik, ağrı kesici, kas gevşetici, mide koruyucu) önce ATC koduna göre bulur. ATC kodu yoksa ilacın adına bakar.
 
@@ -227,7 +227,7 @@ Hasta listede olmayan bir ilaç isterse siyah listenin üstündeki "İlaç ekle"
 - Hastanın Medula kayıtlarında olan ama listeye girmeyen ilaçlar sonuçlarda önce gelir ("Hastanın kayıtlarında"). Bunlar Medula'daki doz ve tarihleri ile eklenir. Dozu yanındaki alanlardan değiştirebilirsiniz.
 - Listede zaten olan ilaç "Listede var" olarak gösterilir ve tekrar eklenmez.
 - "pasif" ve "SGK listesinde yok" etiketleri dikkat içindir.
-- Ağrı kesici (ateş düşürücüler hariç), kas gevşetici ve antibiyotik eklerseniz program bir uyarı yazar. Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin) 1 kutu, öteki ağrı kesici ve kas gevşeticilere 2 kutu yazılır.
+- Ağrı kesici (ateş düşürücüler hariç), kas gevşetici ve antibiyotik eklerseniz program bir uyarı yazar. Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin) 1 kutu, öteki ağrı kesici ve kas gevşeticilere 2 kutu yazılır. Tiyokolşikosid içeren ilaçlara (ör. Muscoril, Muscoflex Duo) 1 kutu yazılır ve uyarı çıkmaz.
 - Arama şeker ölçüm çubuklarını ve insülin iğne uçlarını da bulur.
 - Yeni hasta listelendiğinde elle eklenen ilaçlar silinir.
 
@@ -283,14 +283,15 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 - Kutu = (günlük doz × gün) ÷ kutudaki adet. Sonuç her zaman yukarı yuvarlanır.
 - Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin; ATC N02B), grip ve soğuk algınlığı ilaçlarına, akut ilaçlara (ör. Dramamine, Metpamid gibi bulantı ve kusma ilaçları, Rennie gibi antiasitler) ve antibiyotiklere her zaman 1 kutu yazılır. Program bu ilaçlarda dozu, kutudaki adedi ve 30/90 günü hesaba katmaz. Listede bu ilaçların yanında "Sabit · 1 kutu" yazar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
 - Öteki ağrı kesici ve kas gevşeticilere (ör. Arveles, Majezik, Muskazon) her zaman 2 kutu yazılır. Program bu ilaçlarda dozu ve kutudaki adedi hesaba katmaz. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
-- Program ilacın grubunu ATC koduna göre bulur. Bu nedenle baklofen ve tizanidin gibi kas gevşeticiler de 2 kutu yazılır.
+- Tiyokolşikosid içeren ilaçlara (ör. Muscoril, Muscoflex Duo, Dexcoril, Majezik Duo, Tiyokas) her zaman 1 kutu yazılır. Program bunu etken maddeden bulur. Bu ilaçlar raporsuz olsa da listeye girer. Jel ve sprey biçimleri de listeye girer. Listede yanlarında "Tiyokolşikosid içerir (kas gevşetici), 1 kutu eklendi" notu çıkar. Kutu sayısı Ayarlar'daki akut ilaç kutu sayısına bağlıdır.
+- Program ilacın grubunu ATC koduna göre bulur. Bu nedenle baklofen ve tizanidin gibi kas gevşeticiler de 2 kutu yazılır. Bu ilaçlar tiyokolşikosid içermez.
 - Program bir ilacı tanımazsa onu normal ilaç sayar. Bu durumda ilacın adını Ayarlar > İlaç grupları bölümünde doğru listeye ekleyin.
 - Kutudaki adet ilaç adından okunur (ör. "30 FILM TABLET"). Okunamazsa program Medula tablosundaki "Adet" sütununa bakar ve ilacın en son alımındaki kutu sayısını yazar. Bu durumda ilacın altında "Kutudaki adet okunamadı, son alımdaki adet yazıldı (2 kutu)" notu çıkar. Kutu sayısını kontrol edin, gerekirse değiştirin.
 - Son alımdaki adet de yoksa kutu alanı sarı görünür ve "Kutudaki adet okunamadı, kutuyu elle girin" yazar. Kutuyu elle girin.
 
 **Listeye girmeyenler**
 
-- Raporsuz antibiyotik, ağrı kesici ve kas gevşetici. Ateş düşürücüler (ör. Vermidon, Parol, Novalgin) bu kurala girmez: raporsuz da listeye girer ve 1 kutu yazılır.
+- Raporsuz antibiyotik, ağrı kesici ve kas gevşetici. Ateş düşürücüler (ör. Vermidon, Parol, Novalgin) ve tiyokolşikosid içeren ilaçlar (ör. Muscoril, Muscoflex Duo) bu kurala girmez: raporsuz da listeye girer ve 1 kutu yazılır.
 - Grip ve soğuk algınlığı ilaçları (ör. Tylol Hot, Gripin, Theraflu, Brufen Cold&Flu, Sudafed, öksürük kesiciler). Bu ilaçlar raporlu olsa da listeye girmez. Program bu ilaçları ATC kodundan (R05X, R05D, R05F, R01B), adından ve etken maddeden (ör. psödoefedrin) bulur. Listeyi Ayarlar > İlaç grupları > "Grip / soğuk algınlığı" bölümünde değiştirebilirsiniz.
 - Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, bulantı ve kusma ilaçları (ör. Dramamine, Metpamid, Zofran, Motilium), Bizmopen gibi çiğneme tabletleri, Rennie, Talcid, Maalox ve Gaviscon gibi antiasit ve reflü ilaçları (ATC A02A). Astım inhalerleri ve göz damlaları listeye girer.
 - Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.

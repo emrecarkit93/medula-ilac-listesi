@@ -170,6 +170,12 @@
     mideAkut: 'akut mide ilacı', grip: 'grip / soğuk algınlığı ilacı', akut: 'akut ilaç', malzeme: 'tıbbi malzeme', asi: 'aşı', diger: ''
   };
 
+  // Tiyokolşikosid (kas gevşetici) içeren ilaç. Etken maddeden bakılır (ör. MUSCOFLEX DUO, DEXCORIL, MAJEZIK DUO).
+  const TIYO_RE = /TIYOKOLSIKO[SZ]ID|THIOCOLCHICOSID/;
+  function tiyoIcerir(d) {
+    return TIYO_RE.test(norm(d.etken || '')) || TIYO_RE.test(norm(d.ad || ''));
+  }
+
   // ---------- Medula tablosu -> ilaç kayıtları ----------
   function mapColumns(headers, aliases) {
     const H = headers.map(norm);
@@ -288,7 +294,7 @@
     const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText) || (d.malzeme === 'seker' ? 50 : null);
     const out = {
       ad: d.ad, barkod: d.barkod || '', etken: d.etken || '', etkenKod: d.etkenKod || [], kodDb: d.kodDb || d.etkenKod || [], kodElle: !!d.kodElle, etkenElle: !!d.etkenElle, atc: d.atc || '', malzeme: d.malzeme || null, raporTakip: (String(d.raporText || '').match(/\d{6,}/) || [''])[0], raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
-      surekli: false, gun: null, doz, kutuBoyu, kutu: null, sonAdet: d.sonAdet || null, uyarilar: [], neden: null
+      surekli: false, gun: null, doz, kutuBoyu, kutu: null, sonAdet: d.sonAdet || null, tiyo: tiyoIcerir(d), uyarilar: [], neden: null
     };
     if (d.raporlu == null) out.uyarilar.push('Rapor sütunu okunamadı, raporsuz kabul edildi');
 
@@ -301,11 +307,13 @@
     kutuHesapla(out, s);
 
     if (kategori === 'akut' && raporlu) out.uyarilar.push('Akut ilaç olabilir (sprey, gargara, krem vb.) ama raporlu, kontrol edin');
+    if (out.tiyo) out.uyarilar.push('Tiyokolşikosid içerir (kas gevşetici), 1 kutu eklendi');
     if (ctx.mode === 'raporlu' && !raporlu) out.neden = 'Raporsuz ("İlaçlara bak" yalnız raporluları gösterir)';
-    else if (kategori === 'grip') out.neden = 'Grip / soğuk algınlığı ilacı';
-    else if (kategori === 'mideAkut' || (kategori === 'akut' && !raporlu)) out.neden = 'Akut ilaç (gargara, sprey, krem, balgam söktürücü vb.)';
+    // Tiyokolşikosid içeren ilaçlar kategoriye bakılmadan listeye girer (raporsuz ve akut form dahil)
+    else if (!out.tiyo && kategori === 'grip') out.neden = 'Grip / soğuk algınlığı ilacı';
+    else if (!out.tiyo && (kategori === 'mideAkut' || (kategori === 'akut' && !raporlu))) out.neden = 'Akut ilaç (gargara, sprey, krem, balgam söktürücü vb.)';
     // Ateş düşürücü (ates) raporsuz da listeye girer (1 kutu)
-    else if (!raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
+    else if (!out.tiyo && !raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
     else if (!d.verilebilecek) out.neden = 'Verilebileceği tarih okunamadı' + (d.verilebilecekText ? ` ("${d.verilebilecekText}")` : '');
     else if (out.efektif > ctx.limit) out.neden = `Zamanı gelmedi (${fmt(out.efektif)} ${gunAdi(out.efektif)})`;
     // Aynı ilacın başka kutusu: listede tek satır kalır, en son alınan kutunun tarihi esas alınır
@@ -326,7 +334,8 @@
     out.uyarilar = out.uyarilar.filter(u => !/okunamadı, kutuyu|okunamadı, son alımdaki|en fazla \d+ kutu|^Dozu yazın|^Doz okunamadı$/.test(u));
     // Sabit kutu: doz, kutudaki adet ve 30/90 gün ne olursa olsun.
     // Ağrı kesici ve kas gevşetici 2 kutu; ateş düşürücü, grip, akut ilaç ve antibiyotik 1 kutu (Ayarlar'dan değişir).
-    const sabit = (kategori === 'agri' || kategori === 'kas') ? (Number(s.agriKasMaxKutu) || 2)
+    const sabit = out.tiyo ? (Number(s.akutKutu) || 1)
+      : (kategori === 'agri' || kategori === 'kas') ? (Number(s.agriKasMaxKutu) || 2)
       : SABIT_KUTU_GRUPLARI.includes(kategori) ? (Number(s.akutKutu) || 1) : 0;
     out.sabitKutu = !!sabit;
     if (sabit) {
@@ -365,7 +374,8 @@
     out.gun = s.ilkAlimGun;
     out.uyarilar = [];
     kutuHesapla(out, s);
-    if (['antibiyotik', 'agri', 'kas', 'akut', 'mideAkut', 'grip'].includes(out.kategori)) out.uyarilar.push(`Bu ilaç ${KATEGORI_ADI[out.kategori]}. Kurallara göre listeye girmez, elle eklendi`);
+    if (!out.tiyo && ['antibiyotik', 'agri', 'kas', 'akut', 'mideAkut', 'grip'].includes(out.kategori)) out.uyarilar.push(`Bu ilaç ${KATEGORI_ADI[out.kategori]}. Kurallara göre listeye girmez, elle eklendi`);
+    if (out.tiyo && !out.uyarilar.some(u => /Tiyokol/.test(u))) out.uyarilar.push('Tiyokolşikosid içerir (kas gevşetici), 1 kutu eklendi');
     if (d.pasif) out.uyarilar.push('Ruhsatı pasif (piyasada olmayabilir)');
     if (d.sgk === false && !d.malzeme) out.uyarilar.push('SGK ödeme listesinde (EK-4/A) yok');
     return out;

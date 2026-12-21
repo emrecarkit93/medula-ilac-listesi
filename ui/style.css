@@ -185,6 +185,11 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .kod-satir { font-size: 12px; color: var(--soluk); margin-top: 2px; }
 .kod-satir .kod-btn { margin-left: 4px; padding: 0 6px; }
 .kod-satir b { color: var(--yazi); font-weight: 600; }
+.kod-duzenle { margin-left: 5px; padding: 1px; width: 19px; height: 19px; border: 1px solid var(--cerceve, #c5c9d0);
+  border-radius: 4px; background: #fff; color: var(--soluk); cursor: pointer; vertical-align: middle;
+  display: inline-flex; align-items: center; justify-content: center; line-height: 0; }
+.kod-duzenle:hover { color: var(--vurgu); border-color: var(--vurgu); background: #eef7f3; }
+.kod-duzenle svg { display: block; }
 .kod-gir { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-top: 4px; padding: 3px 6px; font-size: 12px;
   background: #fffaf0; border: 1px solid var(--cerceve); border-radius: 5px; width: fit-content; max-width: 100%; }
 .kod-etiket { color: #8a5a00; white-space: nowrap; }

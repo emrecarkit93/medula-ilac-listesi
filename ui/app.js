@@ -747,13 +747,15 @@
     if (!kodlar.length) return kodFormu(it);
     const kap = el('div', 'kod-satir');
     kap.append(el('span', null, 'SGK kodu: '), el('b', null, kodlar.join(' / ')));
-    if (it.kodElle) {
-      kap.append(el('span', 'soluk', it.kodKaynak === 'rapor' ? ' (rapordan öğrenildi)' : ' (elle yazıldı)'));
-      const b = el('button', 'kod-btn', 'Düzenle');
-      b.type = 'button';
-      b.onclick = () => { const f = kodFormu(it, true); kap.replaceWith(f); f.querySelector('input').focus(); };
-      kap.append(b);
-    }
+    if (it.kodElle) kap.append(el('span', 'soluk', it.kodKaynak === 'rapor' ? ' (rapordan öğrenildi)' : ' (elle yazıldı)'));
+    // Kalem ikonu: her ilaçta (veritabanı kodu dahil) kodu elle düzeltmek için
+    const b = el('button', 'kod-duzenle');
+    b.type = 'button';
+    b.title = 'SGK kodunu düzelt';
+    b.setAttribute('aria-label', 'SGK kodunu düzelt');
+    b.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a1.5 1.5 0 0 1 2.1 2.1l-9 9-3 .9.9-3z"/></svg>';
+    b.onclick = () => { const f = kodFormu(it, true); kap.replaceWith(f); f.querySelector('input').focus(); };
+    kap.append(b);
     return kap;
   }
   function kodFormu(it, duzenle) {
@@ -792,13 +794,18 @@
     inp.addEventListener('input', () => { hata.textContent = ''; });
     kap.append(inp, b);
     if (duzenle) {
-      const sil = el('button', 'kod-btn', 'Sil');
-      sil.type = 'button';
-      sil.onclick = async () => { st.elleKod = await api.kodSil(it.ad); yenile(); };
+      // Sil yalnız elle/rapordan kayıtlı kod varsa: veritabanı koduna geri döndürür
+      if (it.kodElle) {
+        const sil = el('button', 'kod-btn', 'Sil');
+        sil.type = 'button';
+        sil.title = 'Elle yazılan kodu sil, veritabanı koduna dön';
+        sil.onclick = async () => { st.elleKod = await api.kodSil(it.ad); yenile(); };
+        kap.append(sil);
+      }
       const vaz = el('button', 'kod-btn', 'Vazgeç');
       vaz.type = 'button';
       vaz.onclick = () => ciz();
-      kap.append(sil, vaz);
+      kap.append(vaz);
     }
     kap.append(hata);
     return kap;
