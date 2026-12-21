@@ -648,6 +648,22 @@ ipcMain.handle('nav', (_e, cmd, url) => {
     if (!medulaAcik || /^about:/.test(wc.getURL())) return { ok: false, hata: 'Medula sayfası kapalı.' };
     return new Promise(res => wc.print({ silent: false, printBackground: true }, (ok, hata) => res({ ok, hata: ok ? '' : hata })));
   }
+  // Medula'da açık ekranın görüntüsünü alır: panoya kopyalar ve dosyaya kaydeder.
+  else if (cmd === 'ekran') {
+    if (!medulaAcik || /^about:/.test(wc.getURL())) return { ok: false, hata: 'Medula sayfası kapalı.' };
+    return wc.capturePage().then(img => {
+      let pano = false;
+      try { clipboard.writeImage(img); pano = true; } catch {}
+      const klasor = path.join(app.getPath('documents'), 'Medula Ekran Görüntüleri');
+      fs.mkdirSync(klasor, { recursive: true });
+      const z = new Date();
+      const ik = n => String(n).padStart(2, '0');
+      const ad = `Medula ${z.getFullYear()}-${ik(z.getMonth() + 1)}-${ik(z.getDate())} ${ik(z.getHours())}.${ik(z.getMinutes())}.${ik(z.getSeconds())}.png`;
+      const dosya = path.join(klasor, ad);
+      fs.writeFileSync(dosya, img.toPNG());
+      return { ok: true, dosya, pano };
+    }).catch(e => ({ ok: false, hata: String((e && e.message) || e) }));
+  }
   else if (cmd === 'git' && url) wc.loadURL(/^https?:\/\//i.test(url) ? url : 'https://' + url).catch(() => {});
 });
 

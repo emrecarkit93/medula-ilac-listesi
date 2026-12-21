@@ -359,6 +359,13 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(3500);
   console.log('YENİDEN GİRİŞ SONRASI ÖLÇEK:', await win.textContent('#yakinlikYuzde'), '| adres:', JSON.stringify(await medulaJs('location.pathname.split("/").pop()')));
 
+  // 4f2) Ekran görüntüsü butonu: Medula açıkken ekranı alır, panoya kopyalar ve dosyaya kaydeder
+  await win.click('#medulaEkran');
+  await win.waitForTimeout(700);
+  const ekYol = await win.getAttribute('#durum', 'data-ekran');
+  console.log('EKRAN GÖRÜNTÜSÜ:', await win.textContent('#durum'), '| dosya var:', !!(ekYol && fs.existsSync(ekYol)), '| tiklanir:', ((await win.getAttribute('#durum', 'class')) || '').includes('tiklanir'));
+  if (process.env.EKRANBAR) await win.locator('.bar').screenshot({ path: process.env.EKRANBAR });
+
   // 4f) Medula'yı yenile: kapatıp açar, giriş sayfası gelir
   await win.fill('#tc', '10000000146');
   await win.click('#medulaYenile');

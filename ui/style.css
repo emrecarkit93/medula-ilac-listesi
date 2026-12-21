@@ -41,6 +41,9 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
   background: #fff; border-bottom: 1px solid var(--cerceve);
 }
 .bar button { padding: 4px 10px; }
+.bar .ekran-btn { display: inline-flex; align-items: center; justify-content: center; padding: 4px 8px; line-height: 0; color: var(--yazi); }
+.bar .ekran-btn svg { display: block; }
+.bar .ekran-btn:hover { color: var(--vurgu); }
 .bar #adres { flex: 1; min-width: 120px; color: var(--soluk); }
 .nav-hata { color: var(--hata); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
 
@@ -77,6 +80,7 @@ kbd { border: 1px solid var(--cizgi); border-bottom-width: 2px; border-radius: 4
 .durum.hata { color: var(--hata); }
 .durum.uyari { color: var(--uyari); }
 .durum.tamam { color: var(--vurgu-koyu); }
+.durum.tiklanir { cursor: pointer; text-decoration: underline; }
 .sinir { color: var(--soluk); margin: 0 0 10px; }
 
 h3 { font-size: 14px; margin: 14px 0 6px; }

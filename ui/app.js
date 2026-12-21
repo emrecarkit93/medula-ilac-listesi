@@ -42,7 +42,7 @@
   }
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  function durum(msg, tur) { const el = $('durum'); el.textContent = msg || ''; el.className = 'durum ' + (tur || ''); }
+  function durum(msg, tur) { const el = $('durum'); el.textContent = msg || ''; el.className = 'durum ' + (tur || ''); el.dataset.ekran = ''; }
   const mod = () => document.querySelector('input[name=mod]:checked').value;
   function modSec(m) { const r = document.querySelector(`input[name=mod][value="${m}"]`); if (r) r.checked = true; }
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
@@ -57,6 +57,19 @@
     // Kullanıcı yazdırma penceresini kapatırsa (cancelled) uyarı gösterilmez.
     if (r && !r.ok && r.hata && !/cancel/i.test(r.hata)) durum(/printer/i.test(r.hata) ? 'Yazdırılamadı: bilgisayarda yazıcı bulunamadı.' : 'Yazdırılamadı: ' + r.hata, 'hata');
   };
+  $('medulaEkran').onclick = async () => {
+    const r = await api.nav('ekran');
+    if (r && r.ok) {
+      const bas = r.pano ? 'Ekran görüntüsü panoya kopyalandı ve kaydedildi' : 'Ekran görüntüsü kaydedildi';
+      durum(bas + ' (Belgeler > Medula Ekran Görüntüleri). Açmak için tıklayın.', 'tamam');
+      $('durum').dataset.ekran = r.dosya;
+      $('durum').classList.add('tiklanir');
+    } else if (r && r.hata) {
+      durum(r.hata === 'Medula sayfası kapalı.' ? 'Önce "Medula\'yı aç" butonuna basın.' : 'Ekran görüntüsü alınamadı: ' + r.hata, 'hata');
+    }
+  };
+  // Durum satırındaki ekran görüntüsü bildirimine tıklayınca dosya klasörde açılır.
+  $('durum').addEventListener('click', () => { const p = $('durum').dataset.ekran; if (p) api.dosyaGoster(p); });
   $('adres').addEventListener('keydown', e => { if (e.key === 'Enter') api.nav('git', $('adres').value.trim()); });
   $('kucult').onclick = () => api.yakinlik('eksi');
   $('buyut').onclick = () => api.yakinlik('arti');
