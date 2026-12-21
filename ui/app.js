@@ -628,13 +628,14 @@
     $('raporSonuc').classList.remove('gizli');
     $('raporListe').textContent = '';
     $('raporOzet').textContent = '';
+    yzTemizle();
     if (!tc) { raporDurumu('Önce hastanın T.C. numarası ile listeyi yapın.', 'hata'); return; }
     if (!medulaAcik) { raporDurumu('Medula sayfası kapalı. Önce "Medula\'yı aç" butonuna basın.', 'hata'); return; }
     if (!st.girenler || !st.girenler.length) { raporDurumu('Listede ilaç yok.', 'uyari'); return; }
     $('raporKontrol').disabled = true;
     raporDurumu('Rapor kontrolü başladı...');
     try {
-      const r = await api.raporKontrol({ tc, ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, etkenKod: x.etkenKod || [], raporlu: x.raporlu, malzeme: x.malzeme, kategori: x.kategori })) });
+      const r = await api.raporKontrol({ tc, gizle: [$('hasta').value], ilaclar: st.girenler.map(x => ({ ad: x.ad, etken: x.etken, etkenKod: x.etkenKod || [], raporlu: x.raporlu, malzeme: x.malzeme, kategori: x.kategori })) });
       if (!r.ok) { raporDurumu(r.hata, 'hata'); return; }
       const acilan = r.raporlar.filter(x => !x.atlandi && !x.ayni);
       const atlanan = [];
@@ -683,6 +684,7 @@
       $('raporListe').append(li);
     });
     const ad = x => (x.takip || x.no || 'Rapor') + (x.bitis ? ' (bitiş ' + x.bitis + ')' : '');
+    yzKutuGoster(sonuc);
     if (m.raporYok) { $('raporOzet').textContent = 'Medula rapor ekranında rapor bulunamadı.'; return; }
     $('raporOzet').textContent = `${m.acilan.length - okunamayan} rapor okundu` +
       (okunamayan ? `, ${okunamayan} rapor açılamadı` : '') +
@@ -690,6 +692,82 @@
       m.acilan.filter(x => !x.okunamadi).map(ad).join(', ') +
       (m.atlanan.length ? `. Gerek olmadığı için açılmayan raporlar: ${m.atlanan.map(ad).join(', ')}.` : '');
   }
+
+  // ---------- Yapay zeka ile ödeme şartı kontrolü ----------
+  // Rapor kontrolünde raporu bulunan ilaçlar, raporlarına göre gruplanır. Her rapor için bir istek gönderilir.
+  function yzGruplari(sonuc) {
+    const m = st.raporMeta;
+    if (!m || m.raporYok) return [];
+    const gruplar = new Map();
+    sonuc.forEach((x, i) => {
+      const it = st.girenler[i];
+      if (!it || it.malzeme || !x.raporlar || !x.raporlar.length) return;
+      const no = x.esasRapor || x.raporlar[0].no; // notta yazan (en geç biten) rapor
+      const rapor = m.acilan.find(r => !r.okunamadi && (r.takip || r.no || '') === no);
+      if (!rapor || !rapor.ozet) return;
+      if (!gruplar.has(no)) gruplar.set(no, { no, rapor, ilaclar: [] });
+      gruplar.get(no).ilaclar.push(it);
+    });
+    return [...gruplar.values()];
+  }
+  function yzTemizle() {
+    $('yzKutu').classList.add('gizli');
+    $('yzSonuc').textContent = '';
+    $('yzDurum').textContent = '';
+  }
+  function yzKutuGoster(sonuc) {
+    const g = st.ayarlar.yzAcik ? yzGruplari(sonuc) : [];
+    $('yzKutu').classList.toggle('gizli', !g.length);
+  }
+  const yzDurumu = (m, c) => { $('yzDurum').textContent = m; $('yzDurum').className = 'durum ' + (c || ''); };
+  const YZ_SONUC = { uygun: ['Uygun', 'tamam'], uygun_degil: ['Uygun değil', 'uyari'], belirsiz: ['Belirsiz', 'belirsiz'] };
+  function yzSonucCiz(grup, r) {
+    const kap = el('div', 'yz-rapor');
+    kap.append(el('div', 'yz-baslik', `Rapor ${grup.no}` + (grup.rapor.bitis ? ` (bitiş ${grup.rapor.bitis})` : '')));
+    if (!r.ok) { kap.append(el('div', 'durum hata', r.hata)); $('yzSonuc').append(kap); return; }
+    const ul = el('ul', 'rapor-liste');
+    for (const x of r.sonuc.ilaclar) {
+      const [etiket, sinif] = YZ_SONUC[x.sonuc] || YZ_SONUC.belirsiz;
+      const li = el('li', sinif);
+      li.append(el('b', null, x.ilac), el('span', 'yz-rozet ' + sinif, etiket));
+      if (x.sut_maddesi) li.append(el('span', 'soluk', ' SUT ' + x.sut_maddesi));
+      li.append(el('div', null, x.gerekce));
+      if (x.eksikler && x.eksikler.length) {
+        const e = el('ul', 'yz-eksik');
+        for (const k of x.eksikler) e.append(el('li', null, k));
+        li.append(e);
+      }
+      ul.append(li);
+    }
+    kap.append(ul);
+    if (r.sonuc.genel_not) kap.append(el('p', 'ipucu', r.sonuc.genel_not));
+    const k = r.kullanim || {};
+    kap.append(el('p', 'ipucu', `Model: ${r.model}. Kaynak: ${r.kaynak ? r.kaynak.ad + ' (' + r.kaynak.tarih + ')' : 'SUT'}. ` +
+      `Kullanım: ${k.girdi || 0} girdi, ${k.onbellek || 0} önbellek, ${k.cikti || 0} çıktı jetonu.`));
+    $('yzSonuc').append(kap);
+  }
+  $('yzKontrol').onclick = async () => {
+    const gruplar = yzGruplari(st.rapor || []);
+    if (!gruplar.length) { yzDurumu('Raporu bulunan ilaç yok.', 'uyari'); return; }
+    $('yzKontrol').disabled = true;
+    $('yzSonuc').textContent = '';
+    try {
+      for (let n = 0; n < gruplar.length; n++) {
+        const g = gruplar[n];
+        yzDurumu(`Rapor ${n + 1}/${gruplar.length} kontrol ediliyor (${g.no})...`);
+        const r = await api.yzKontrol({
+          rapor: { ozet: g.rapor.ozet, baslangic: g.rapor.baslangic, bitis: g.rapor.bitis },
+          ilaclar: g.ilaclar.map(it => ({ ad: it.ad, etken: it.etken, kodlar: R.ilacKodlari(it), atc: it.atc,
+            doz: it.doz ? it.doz.etiket : '', kutu: it.kutu })),
+        });
+        yzSonucCiz(g, r);
+      }
+      yzDurumu('Yapay zeka kontrolü bitti.', 'tamam');
+    } finally {
+      $('yzKontrol').disabled = false;
+    }
+  };
+  api.onYzDurum(m => { if (!$('yzKontrol').disabled) return; yzDurumu(m); });
 
   // Kodu olmayan ilacın kodu raporda bulunduysa kaydedilir. Sonraki kontrollerde kod karşılaştırılır.
   async function kodlariOgren(sonuc) {
@@ -906,6 +984,7 @@
     document.querySelectorAll('[data-liste]').forEach(t => { t.value = (a.anahtarlar[t.dataset.liste] || []).join('\n'); });
     $('basliklar').value = JSON.stringify(a.basliklar, null, 2);
     $('atc').value = JSON.stringify(a.atc, null, 2);
+    yzAnahtarGoster();
   }
 
   $('ayarKaydet').onclick = async () => {
@@ -925,6 +1004,7 @@
     if (a.isGunuSayisi < 1) a.isGunuSayisi = 1;
     st.ayarlar = await api.ayarlarYaz(a);
     ayarlariDoldur();
+    if (st.rapor) yzKutuGoster(st.rapor);
     $('ayarDurum').textContent = 'Ayarlar kaydedildi.';
     $('ayarDurum').className = 'durum tamam';
     if (st.sonTablo) hesapla();
@@ -955,6 +1035,29 @@
     const r = await api.gunlukCalistir();
     $('ayarDurum').textContent = r && r.ok ? 'Günlük liste açıldı. Sonuç Liste sekmesindeki durum satırında yazar.' : 'Günlük liste açılamadı. Durum satırındaki uyarıya bakın, sonra "Tanı bilgisini kopyala" butonuna basın.';
     $('ayarDurum').className = 'durum ' + (r && r.ok ? 'tamam' : 'uyari');
+  };
+
+  // Yapay zeka API anahtarı: kayıtlıysa alan boş gelir, yeni anahtar yazılırsa kaydedilir.
+  function yzAnahtarGoster() {
+    const i = document.querySelector('[data-ayar=yzAnahtar]');
+    i.value = '';
+    i.placeholder = st.ayarlar.yzAnahtarVar ? 'Kayıtlı anahtar var. Değiştirmek için yeni anahtarı yazın.' : 'sk-ant-...';
+  }
+  $('yzDene').onclick = async () => {
+    const anahtar = document.querySelector('[data-ayar=yzAnahtar]').value.trim();
+    const model = document.querySelector('[data-ayar=yzModel]').value;
+    $('yzAnahtarDurum').textContent = 'Anahtar deneniyor...';
+    $('yzAnahtarDurum').className = 'durum';
+    const r = await api.yzDene({ anahtar, model });
+    $('yzAnahtarDurum').textContent = r.ok ? 'Anahtar çalışıyor.' + (anahtar ? ' Kaydetmek için "Kaydet" butonuna basın.' : '') : r.hata;
+    $('yzAnahtarDurum').className = 'durum ' + (r.ok ? 'tamam' : 'hata');
+  };
+  $('yzSil').onclick = async () => {
+    if (!confirm('Kayıtlı API anahtarı silinsin mi?')) return;
+    st.ayarlar = await api.yzAnahtarSil();
+    yzAnahtarGoster();
+    $('yzAnahtarDurum').textContent = 'Anahtar silindi.';
+    $('yzAnahtarDurum').className = 'durum tamam';
   };
 
   $('sifreGoster').onclick = () => {

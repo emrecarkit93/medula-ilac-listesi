@@ -14,6 +14,13 @@ setTimeout(() => {
   let h = '<div style="background:#5a6e8c;color:#fff;padding:4px">Rapor Bilgileri</div><table>' +
     '<tr><td>Rapor Takip No</td><td>:</td><td>' + no + '</td><td>Rapor Tarihi</td><td>:</td><td>' + R.bas + '</td></tr>' +
     '<tr><td>Başlangıç Tarihi</td><td>:</td><td>' + R.bas + '</td><td>Bitiş Tarihi</td><td>:</td><td>' + R.bit + '</td></tr></table>' +
+    '<div style="background:#5a6e8c;color:#fff;padding:4px">Hasta Bilgileri</div><table>' +
+    '<tr><td>T.C. Kimlik No</td><td>:</td><td>' + new URLSearchParams(location.search).get('tc') + '</td><td>Adı Soyadı</td><td>:</td><td>AYŞE DENEME</td></tr>' +
+    '<tr><td>Doğum Tarihi</td><td>:</td><td>15/03/1950</td><td>Cinsiyet</td><td>:</td><td>Kadın</td></tr>' +
+    '<tr><td>Düzenleme Türü</td><td>:</td><td>Uzman Hekim Raporu</td></tr></table>' +
+    '<div style="background:#5a6e8c;color:#fff;padding:4px">Doktor Bilgileri</div><table border="1"><tr><th>Dr. Adı Soyadı</th><th>Branş</th><th>Diploma No</th></tr>' +
+    '<tr><td>MEHMET HEKİMOĞLU</td><td>Kardiyoloji</td><td>98765</td></tr></table>' +
+    '<div style="background:#5a6e8c;color:#fff;padding:4px">Açıklamalar</div><p>LDL 195 mg/dL (10.11.2026), 201 mg/dL (20.11.2026).</p>' +
     '<div style="background:#5a6e8c;color:#fff;padding:4px">Tanı Bilgileri</div><table border="1"><tr><th>Tanı</th></tr><tr><td>' + R.tani + '</td></tr></table>' +
     '<div style="background:#5a6e8c;color:#fff;padding:4px">Etkin Madde Bilgileri</div><table border="1" cellspacing="0"><tr>' +
     (no === '556113617' ? '<th>Etkin Madde</th><th>Açıklama</th>' : '<th>Etkin Madde Kodu</th><th>Etkin Madde Adı</th>') + '<th>Form</th><th>Tedavi Şeması</th></tr>';

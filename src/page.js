@@ -682,7 +682,9 @@
       let h = 0;
       const sig = JSON.stringify([etkenler, bitis, takip, no, txt.length]);
       for (let k = 0; k < sig.length; k++) h = (h * 31 + sig.charCodeAt(k)) | 0;
-      return { var: true, etkenler, bitis, baslangic, takip, no, metin: txt.slice(0, 20000), imza: h, listeVar: !!listeTablosu() };
+      // satirMetin: tablo hücreleri sekme, satırlar satır sonu ile ayrılır. Yapay zeka özeti bundan çıkarılır.
+      const satirMetin = String(document.body ? document.body.innerText : '').slice(0, 40000);
+      return { var: true, etkenler, bitis, baslangic, takip, no, metin: txt.slice(0, 20000), satirMetin, imza: h, listeVar: !!listeTablosu() };
     }
     return null;
   }

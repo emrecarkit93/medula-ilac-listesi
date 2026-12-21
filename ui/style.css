@@ -149,6 +149,16 @@ details > summary { cursor: pointer; font-weight: 600; }
 .rapor-liste li.tamam { border-left-color: var(--vurgu); }
 .rapor-liste li.soluk { color: var(--soluk); }
 .rapor-liste li div { font-size: 12px; margin-top: 2px; }
+.rapor-liste li.belirsiz { border-left-color: var(--uyari); background: #fffaf0; }
+.yz-kutu { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--cizgi); }
+.yz-rapor { margin-top: 8px; }
+.yz-baslik { font-weight: 600; font-size: 12px; margin-top: 6px; }
+.yz-rozet { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 11px; font-weight: 600; color: #fff; background: var(--soluk); }
+.yz-rozet.tamam { background: var(--vurgu); }
+.yz-rozet.uyari { background: var(--hata); }
+.yz-rozet.belirsiz { background: var(--uyari); }
+.yz-eksik { margin: 4px 0 0 16px; padding: 0; font-size: 12px; }
+.yz-eksik li { padding: 0; border: 0; background: none; margin: 0; }
 .liste .rapor-not { font-size: 12px; margin-top: 4px; }
 .liste .rapor-not.uyari { color: var(--hata); font-weight: 600; }
 .liste .rapor-not.tamam { color: var(--vurgu-koyu); }

@@ -99,6 +99,12 @@
           <p id="raporDurum" class="durum"></p>
           <ul id="raporListe" class="rapor-liste"></ul>
           <p id="raporOzet" class="ipucu"></p>
+          <div id="yzKutu" class="yz-kutu gizli">
+            <button type="button" id="yzKontrol" class="ana-buton">Ödeme şartlarını yapay zeka ile kontrol et</button>
+            <p id="yzDurum" class="durum"></p>
+            <div id="yzSonuc"></div>
+            <p class="ipucu">Bu sonuç yapay zeka önerisidir. Son kararı siz verin. Yapay zekaya T.C., hasta adı ve hekim adı gönderilmez.</p>
+          </div>
         </div>
 
         <details>
@@ -122,6 +128,23 @@
         <label class="onay"><input type="checkbox" data-ayar="kendimSecerim"> Program liste yapmasın, ilaçları Medula tablosundaki radyo butonları ile kendim seçeyim (işaretsizken program günü gelen ilaçları listeler ve radyo butonlarını işaretler)</label>
         <label class="onay"><input type="checkbox" data-ayar="girisSutunu"> Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekle</label>
         <label class="onay"><input type="checkbox" data-ayar="gunlukListe"> Girişten sonra menüde alttaki "Reçete Listesi" bağlantısına bas, "Sorgula" butonuna bas ve listeden rastgele bir reçeteyi aç <button type="button" id="gunlukDene">Şimdi dene</button></label>
+      </div>
+
+      <div class="kart form">
+        <h3>Yapay zeka (ödeme şartı kontrolü)</h3>
+        <p class="ipucu">Rapor kontrolünden sonra yapay zeka, ilacın SGK ödeme şartlarını (SUT metni) okur ve raporun bu şartlara uyup uymadığını yazar. Claude API anahtarı gerekir (console.anthropic.com adresinden alınır). Her kontrol ücretlidir.</p>
+        <p class="ipucu">Anahtar yalnız bu bilgisayarda, şifreli saklanır. Yapay zekaya T.C., hasta adı, hekim adı ve hasta notu gönderilmez. Yalnız rapordaki tanı, rapor türü, branş, açıklamalar, yaş, cinsiyet ve ilaç bilgileri gönderilir.</p>
+        <label class="onay"><input type="checkbox" data-ayar="yzAcik"> Yapay zeka kontrolünü aç</label>
+        <label>Claude API anahtarı
+          <span class="satir sifre-satir"><input type="password" data-ayar="yzAnahtar" autocomplete="off" spellcheck="false"><button type="button" id="yzDene">Dene</button><button type="button" id="yzSil">Sil</button></span>
+        </label>
+        <p id="yzAnahtarDurum" class="durum"></p>
+        <label>Model
+          <select data-ayar="yzModel">
+            <option value="claude-opus-5-5">Claude Opus 5.5 (en dikkatli)</option>
+            <option value="claude-sonnet-5-5">Claude Sonnet 5.5 (daha ucuz)</option>
+          </select>
+        </label>
       </div>
 
       <div class="kart form">

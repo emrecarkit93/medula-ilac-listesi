@@ -64,6 +64,10 @@
     gunlukListe: true,
     kendimSecerim: false, // true: program liste yapmaz, ilaçları kullanıcı seçer (Medula tablosundaki radyo butonları)
 
+    // Yapay zeka ile ödeme şartı (SUT) kontrolü. Kapalı gelir. API anahtarı ayrıca şifreli saklanır.
+    yzAcik: false,
+    yzModel: 'claude-opus-5-5',
+
     // İlaç adında aranan kelimeler (kelime başında eşleşir, Türkçe harf farkı yok sayılır).
     anahtarlar: {
       antibiyotik: [

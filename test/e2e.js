@@ -5,9 +5,34 @@ const { _electron: electron } = require('playwright-core');
 
 (async () => {
   const out = process.argv[2] || '/tmp';
+  // Sahte Claude API: gerçek API çağrılmaz. 1. istekte SUT araması, 2. istekte sonuç.
+  const yzIstekler = [];
+  const yzSunucu = require('http').createServer((req, res) => {
+    let g = '';
+    req.on('data', d => { g += d; });
+    req.on('end', () => {
+      const govde = g ? JSON.parse(g) : null;
+      yzIstekler.push({ yol: req.url, govde });
+      const mesaj = (content, stop) => ({ id: 'msg_e2e', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content, stop_reason: stop,
+        usage: { input_tokens: 1200, output_tokens: 300, cache_read_input_tokens: 0, cache_creation_input_tokens: 0 } });
+      let c;
+      if (req.method === 'GET') c = { id: 'claude-opus-5-5', type: 'model', display_name: 'Claude Opus 5.5', created_at: '2026-01-01T00:00:00Z' };
+      else if (govde.messages.length === 1) c = mesaj([{ type: 'tool_use', id: 'tu_1', name: 'sut_ara', input: { kelimeler: 'statin' } }], 'tool_use');
+      else {
+        const ilk = govde.messages[0].content;
+        const adlar = [...ilk.matchAll(/^\d+\. ([^|\n]+?)(?: \||$)/gm)].map(m => m[1]);
+        c = mesaj([{ type: 'tool_use', id: 'tu_2', name: 'sonuc_bildir', input: {
+          ilaclar: adlar.map((a, i) => ({ ilac: a, sonuc: i === 0 ? 'uygun' : 'belirsiz', sut_maddesi: '4.2.28', gerekce: 'Deneme gerekçesi.', eksikler: i === 0 ? [] : ['Tetkik sonucu raporda yok.'] })),
+          genel_not: 'Deneme notu.' } }], 'tool_use');
+      }
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(c));
+    });
+  });
+  await new Promise(r => yzSunucu.listen(0, '127.0.0.1', r));
   const app = await electron.launch({
     args: ['--no-sandbox', path.join(__dirname, '..')],
-    env: { ...process.env, MEDULA_ADRES: 'file://' + path.join(__dirname, 'mock', 'login.html') }
+    env: { ...process.env, MEDULA_ADRES: 'file://' + path.join(__dirname, 'mock', 'login.html'), YZ_ADRES: 'http://127.0.0.1:' + yzSunucu.address().port }
   });
   await app.firstWindow();
   let win = null;
@@ -261,6 +286,20 @@ const { _electron: electron } = require('playwright-core');
   console.log('SİLİNCE FORM:', !!(await win.$(ezSatir + ' .kod-gir')));
   if (process.env.EKRAN13) await (await win.$(ezSatir)).screenshot({ path: process.env.EKRAN13 });
   await win.click(ezSatir + ' button.sil');
+  // 4c2 öncesi: yapay zeka ayarı açılır (rapor kontrolünden sonra buton görünür)
+  console.log('YZ KAPALIYKEN BUTON:', await win.isVisible('#yzKontrol'));
+  await win.click('[data-sekme=ayarlar]');
+  await win.check('[data-ayar=yzAcik]');
+  await win.fill('[data-ayar=yzAnahtar]', 'sk-ant-deneme-anahtar-123');
+  await win.click('#yzDene');
+  await win.waitForFunction(() => !/deneniyor/.test(document.getElementById('yzAnahtarDurum').textContent), null, { timeout: 20000 });
+  console.log('YZ ANAHTAR DENE:', await win.textContent('#yzAnahtarDurum'));
+  await win.click('#ayarKaydet');
+  await win.waitForTimeout(800);
+  const ayarYz = fs.readFileSync(path.join(process.env.HOME, '.config', 'Medula Ilac Listesi', 'ayarlar.json'), 'utf8');
+  console.log('YZ ANAHTAR DÜZ METİN MI:', ayarYz.includes('sk-ant-deneme-anahtar-123'), '| ALAN:', JSON.stringify(await win.inputValue('[data-ayar=yzAnahtar]')),
+    '|', await win.getAttribute('[data-ayar=yzAnahtar]', 'placeholder'));
+  await win.click('[data-sekme=liste]');
   // 4c2) Raporsuz görünen ilaç da raporlarda aranır: raporlu ilaçlar ilk raporda bulunsa da program durmaz
   await win.click('#girenler tr:has-text("PLAVIX") button.sil');
   await win.click('#girenler tr:has-text("ACCU CHEK") button.sil');
@@ -283,6 +322,26 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(500);
   console.log('KOD ÖĞRENME:', JSON.stringify(await win.$$eval('#raporListe li', ls => ls.filter(l => /EZEROS/.test(l.innerText)).map(l => l.innerText.replace(/\n/g, ' | ')))),
     '|', await win.textContent('#girenler tr:has-text("EZEROS") .kod-satir'));
+
+  // 4c3) Yapay zeka ile ödeme şartı kontrolü (sahte Claude API). Ayar 4c2 öncesinde açıldı.
+  console.log('YZ AÇIKKEN BUTON:', await win.isVisible('#yzKontrol'));
+  const hastaAdi = await win.inputValue('#hasta');
+  await win.click('#yzKontrol');
+  await win.waitForTimeout(300);
+  await win.waitForFunction(() => !document.getElementById('yzKontrol').disabled, null, { timeout: 60000 });
+  console.log('YZ DURUM:', await win.textContent('#yzDurum'));
+  console.log('YZ SONUÇ:', JSON.stringify(await win.$$eval('#yzSonuc .yz-rapor', ls => ls.map(l => l.innerText.replace(/\n/g, ' | ')))));
+  const giden = JSON.stringify(yzIstekler.filter(i => i.govde).map(i => i.govde));
+  console.log('YZ İSTEK:', yzIstekler.length, '| T.C. GİTTİ Mİ:', giden.includes('10000000146'), '| HASTA ADI GİTTİ Mİ:', !!hastaAdi && giden.includes('DENEME'),
+    '| HEKİM ADI GİTTİ Mİ:', giden.includes('HEKİMOĞLU'), '| DİPLOMA:', giden.includes('98765'), '| LDL GİTTİ:', giden.includes('LDL 195'), '| YAŞ:', /yaş \d+/.test(giden));
+  const ilkIstek = yzIstekler.find(i => i.govde && i.govde.messages);
+  if (ilkIstek) console.log('YZ RAPOR ÖZETİ:', JSON.stringify((ilkIstek.govde.messages[0].content.match(/<rapor>([\s\S]*?)<\/rapor>/) || [])[1]));
+  if (process.env.EKRAN14) await (await win.$('#raporSonuc')).screenshot({ path: process.env.EKRAN14 });
+  await win.click('[data-sekme=ayarlar]');
+  await win.uncheck('[data-ayar=yzAcik]');
+  await win.click('#ayarKaydet');
+  await win.waitForTimeout(500);
+  await win.click('[data-sekme=liste]');
 
   // 4d) Hastanın hiç raporu yok: her ilaç için "Raporu yok" uyarısı
   for (const [ad, tc] of [['YAZI', '10000000214'], ['BOŞ TABLO', '10000000078']]) {
@@ -375,4 +434,5 @@ const { _electron: electron } = require('playwright-core');
   const png2 = await app.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0].capturePage()).toPNG().toString('base64'));
   fs.writeFileSync(path.join(out, 'panel2.png'), Buffer.from(png2, 'base64'));
   await app.close();
+  yzSunucu.close();
 })().catch(e => { console.error(e); process.exit(1); });
