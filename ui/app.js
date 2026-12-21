@@ -59,7 +59,7 @@
   };
   $('medulaEkran').onclick = async () => {
     const r = await api.nav('ekran');
-    if (r && r.ok) durum('Ekran görüntüsü panoya kopyalandı. İstediğiniz yere yapıştırabilirsiniz.', 'tamam');
+    if (r && r.ok) durum(r.tam ? 'Tüm sayfanın görüntüsü panoya kopyalandı. İstediğiniz yere yapıştırabilirsiniz.' : 'Sayfanın tamamı alınamadı. Yalnız görünen kısım panoya kopyalandı.', r.tam ? 'tamam' : 'uyari');
     else if (r && r.hata) durum(r.hata === 'Medula sayfası kapalı.' ? 'Önce "Medula\'yı aç" butonuna basın.' : 'Ekran görüntüsü alınamadı: ' + r.hata, 'hata');
   };
   $('adres').addEventListener('keydown', e => { if (e.key === 'Enter') api.nav('git', $('adres').value.trim()); });

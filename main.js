@@ -633,6 +633,45 @@ ipcMain.handle('medula:goster', async (_e, ac) => {
 });
 
 ipcMain.handle('nav:adres', () => (medula ? medula.webContents.getURL() : ''));
+// Sayfanın tamamı (ekranda görünmeyen kısım dahil). Sayfa kısa süre tam boya açılır, çekimden sonra eski haline döner.
+// Tam çekim yapılamazsa yalnız görünen kısım alınır (tam: false).
+let ekranMesgul = false;
+async function tumSayfaGoruntusu(wc) {
+  if (ekranMesgul) throw new Error('önceki görüntü hazırlanıyor, biraz bekleyin.');
+  ekranMesgul = true;
+  const oncekiMesgul = sigdirMesgul;
+  sigdirMesgul = true; // çekim sırasında otomatik sığdırma ölçüm yapmasın
+  const dbg = wc.debugger;
+  let bagli = false;
+  try {
+    dbg.attach('1.3'); bagli = true;
+    const z = wc.getZoomFactor();
+    const g = medula.getBounds();
+    let en = g.width, boy = g.height, enCok = 16000;
+    for (let tur = 0; tur < 6; tur++) {
+      const o = await wc.mainFrame.executeJavaScript(`(${P.pageTamBoy.toString()})()`);
+      const yeniEn = Math.max(en, Math.ceil(o.en * z)), yeniBoy = Math.min(enCok, Math.max(boy, Math.ceil(o.boy * z)) + Math.ceil(o.eksik * z));
+      if (tur && yeniEn <= en + 1 && yeniBoy <= boy + 1) break;
+      en = yeniEn; boy = yeniBoy;
+      await dbg.sendCommand('Emulation.setDeviceMetricsOverride', { width: en, height: boy, deviceScaleFactor: 0, mobile: false });
+      await bekle(150);
+    }
+    const r = await dbg.sendCommand('Page.captureScreenshot', { format: 'png' });
+    return { png: Buffer.from(r.data, 'base64'), tam: true };
+  } catch (e) {
+    console.error('Tüm sayfa görüntüsü alınamadı:', e && e.message);
+    return { png: (await wc.capturePage()).toPNG(), tam: false };
+  } finally {
+    if (bagli) {
+      await dbg.sendCommand('Emulation.clearDeviceMetricsOverride').catch(() => {});
+      await wc.mainFrame.executeJavaScript(`(${P.pageTamBoyGeri.toString()})()`).catch(() => {});
+      try { dbg.detach(); } catch {}
+    }
+    sigdirMesgul = oncekiMesgul;
+    ekranMesgul = false;
+  }
+}
+
 ipcMain.handle('nav', (_e, cmd, url) => {
   if (!medula) return;
   const wc = medula.webContents;
@@ -648,14 +687,14 @@ ipcMain.handle('nav', (_e, cmd, url) => {
     if (!medulaAcik || /^about:/.test(wc.getURL())) return { ok: false, hata: 'Medula sayfası kapalı.' };
     return new Promise(res => wc.print({ silent: false, printBackground: true }, (ok, hata) => res({ ok, hata: ok ? '' : hata })));
   }
-  // Medula'da açık ekranın görüntüsünü alır ve panoya kopyalar.
+  // Medula'da açık sayfanın tamamının görüntüsünü alır ve panoya kopyalar.
   else if (cmd === 'ekran') {
     if (!medulaAcik || /^about:/.test(wc.getURL())) return { ok: false, hata: 'Medula sayfası kapalı.' };
-    return wc.capturePage().then(async img => {
-      if (img.isEmpty()) return { ok: false, hata: 'görüntü boş geldi, yeniden deneyin.' };
+    return tumSayfaGoruntusu(wc).then(async ({ png, tam }) => {
+      if (!png.length) return { ok: false, hata: 'görüntü boş geldi, yeniden deneyin.' };
       // Electron 45 panosu: write() ClipboardItem dizisi ister ve Promise döndürür. Beklenmezse hata görünmez.
-      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]);
-      return { ok: true };
+      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+      return { ok: true, tam };
     }).catch(e => ({ ok: false, hata: String((e && e.message) || e) }));
   }
   else if (cmd === 'git' && url) wc.loadURL(/^https?:\/\//i.test(url) ? url : 'https://' + url).catch(() => {});

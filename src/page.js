@@ -687,7 +687,79 @@
     return null;
   }
 
-  const api = { pageFill, pageRead, pageEkSutun, pageSecim, pageGiris, pageButon, pageRapor, pageYenidenGiris, pageGunluk };
+  // Tüm sayfanın ekran görüntüsü için: çerçeveleri ve kaydırılan kutuları içeriklerinin tam boyuna açar.
+  // { en, boy, eksik } döner. eksik: <frameset> çerçevelerinin sığması için gereken ek boy (stil ile açılamazlar).
+  // Eski haline pageTamBoyGeri döndürür.
+  function pageTamBoy() {
+    const kayit = window.__tamBoy || (window.__tamBoy = { stil: new Map(), kaydirma: [] });
+    let eksik = 0;
+    const olc = doc => {
+      const d = doc.documentElement, b = doc.body;
+      return [Math.max(d.scrollWidth, b ? b.scrollWidth : 0), Math.max(d.scrollHeight, b ? b.scrollHeight : 0)];
+    };
+    const stilVer = (e, s) => {
+      if (!kayit.stil.has(e)) kayit.stil.set(e, e.getAttribute('style'));
+      for (const k in s) e.style.setProperty(k, s[k], 'important');
+    };
+    const ac = (e, en, boy) => {
+      const cs = e.ownerDocument.defaultView.getComputedStyle(e);
+      const kutu = cs.boxSizing === 'border-box';
+      const ek = (a, b2) => kutu ? 0 : -(parseFloat(cs[a]) || 0) - (parseFloat(cs[b2]) || 0);
+      if (boy > e.clientHeight + 1) stilVer(e, { 'max-height': 'none', height: (kutu ? boy + e.offsetHeight - e.clientHeight : boy + ek('paddingTop', 'paddingBottom')) + 'px' });
+      if (en > e.clientWidth + 1) stilVer(e, { 'max-width': 'none', width: (kutu ? en + e.offsetWidth - e.clientWidth : en + ek('paddingLeft', 'paddingRight')) + 'px' });
+    };
+    const gez = doc => {
+      const w = doc.defaultView;
+      if (!w || !doc.documentElement) return;
+      if (!kayit.kaydirma.some(k => k[0] === w)) kayit.kaydirma.push([w, w.scrollX, w.scrollY]);
+      w.scrollTo(0, 0);
+      // Tersten: içteki kutular dıştakilerden önce açılır
+      for (const e of [...doc.querySelectorAll('body *')].reverse()) {
+        const ad = e.tagName;
+        if (ad === 'IFRAME' || ad === 'FRAME') {
+          let ic = null;
+          try { ic = e.contentDocument; } catch {}
+          if (!ic || !ic.documentElement || e.clientHeight < 40 || e.clientWidth < 40) continue;
+          gez(ic);
+          const [en, boy] = olc(ic);
+          if (ad === 'FRAME') { eksik = Math.max(eksik, boy - e.clientHeight); continue; }
+          ac(e, en, boy);
+          // Çerçeveyi saran sabit boylu kutular içeriği kesmesin
+          for (let u = e.parentElement; u && u !== doc.body; u = u.parentElement) {
+            if (!/^(TABLE|TBODY|TR|TD|TH)$/.test(u.tagName) && u.scrollHeight > u.clientHeight + 1 && w.getComputedStyle(u).display !== 'inline') ac(u, 0, u.scrollHeight);
+          }
+          continue;
+        }
+        if (e.clientHeight < 40 || /^(TEXTAREA|SELECT|INPUT)$/.test(ad)) continue;
+        const tasanBoy = e.scrollHeight > e.clientHeight + 1, tasanEn = e.scrollWidth > e.clientWidth + 1;
+        if (!tasanBoy && !tasanEn) continue;
+        const cs = w.getComputedStyle(e), kayar = v => v === 'auto' || v === 'scroll';
+        const bY = tasanBoy && kayar(cs.overflowY), bX = tasanEn && kayar(cs.overflowX);
+        if (!bY && !bX) continue;
+        if (!kayit.kaydirma.some(k => k[0] === e)) kayit.kaydirma.push([e, e.scrollLeft, e.scrollTop]);
+        ac(e, bX ? e.scrollWidth : 0, bY ? e.scrollHeight : 0);
+      }
+      // <frameset> sayfasında body yerine frameset vardır
+      if (doc.body && doc.body.tagName === 'FRAMESET') {
+        for (const f of doc.querySelectorAll('frame')) {
+          try { gez(f.contentDocument); eksik = Math.max(eksik, olc(f.contentDocument)[1] - f.clientHeight); } catch {}
+        }
+      }
+    };
+    gez(document);
+    const [en, boy] = olc(document);
+    return { en, boy, eksik: Math.max(0, eksik) };
+  }
+  function pageTamBoyGeri() {
+    const kayit = window.__tamBoy;
+    if (!kayit) return false;
+    delete window.__tamBoy;
+    for (const [e, s] of kayit.stil) { try { if (s == null) e.removeAttribute('style'); else e.setAttribute('style', s); } catch {} }
+    for (const [h, x, y] of kayit.kaydirma) { try { h.scrollTo(x, y); } catch {} }
+    return true;
+  }
+
+  const api = { pageFill, pageRead, pageEkSutun, pageSecim, pageGiris, pageButon, pageRapor, pageYenidenGiris, pageGunluk, pageTamBoy, pageTamBoyGeri };
   root.MedulaPage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

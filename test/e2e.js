@@ -367,7 +367,8 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(3500);
   console.log('YENİDEN GİRİŞ SONRASI ÖLÇEK:', await win.textContent('#yakinlikYuzde'), '| adres:', JSON.stringify(await medulaJs('location.pathname.split("/").pop()')));
 
-  // 4f2) Ekran görüntüsü butonu: Medula açıkken ekranın görüntüsünü alıp panoya kopyalar.
+  // 4f2) Ekran görüntüsü butonu: sayfanın tamamını (iç çerçevede görünmeyen kısım dahil) panoya kopyalar.
+  await medulaJs(`(() => { if (window.name !== 'icerik') return null; const u = document.createElement('div'); u.id = 'uzunDeneme'; u.style.cssText = 'height:3000px;background:#ffd'; document.body.append(u); return 1; })()`);
   // Pano önce metinle doldurulur, sonra panodaki resim geri okunur ve boyutu denetlenir.
   await app.evaluate(({ clipboard }) => clipboard.writeText('eski pano'));
   await win.click('#medulaEkran');
@@ -380,7 +381,10 @@ const { _electron: electron } = require('playwright-core');
     return { boyut: nativeImage.createFromBuffer(png).getSize(), sayfa: (await wc.capturePage()).getSize(), png: png.toString('base64') };
   });
   console.log('EKRAN GÖRÜNTÜSÜ:', await win.textContent('#durum'), '| panodaki resim:', JSON.stringify(pano && pano.boyut), '| sayfa:', JSON.stringify(pano && pano.sayfa));
-  if (!pano || !pano.boyut.width || pano.boyut.width !== pano.sayfa.width || pano.boyut.height !== pano.sayfa.height) throw new Error('Ekran görüntüsü panoya kopyalanmadı');
+  if (!pano || !pano.boyut.width || pano.boyut.width < pano.sayfa.width || pano.boyut.height < 3000) throw new Error('Tüm sayfanın görüntüsü panoya kopyalanmadı');
+  const kalan = await medulaJs(`(() => { const u = document.getElementById('uzunDeneme'); if (u) u.remove(); return [!!window.__tamBoy, innerHeight]; })()`);
+  console.log('GÖRÜNTÜ SONRASI SAYFA (açık kalan, boy):', JSON.stringify(kalan));
+  if (kalan.some(k => k[0] || k[1] > 1500)) throw new Error('Görüntüden sonra sayfa eski haline dönmedi');
   if (process.env.EKRANPANO) fs.writeFileSync(process.env.EKRANPANO, Buffer.from(pano.png, 'base64'));
   if (process.env.EKRANBAR) await win.locator('.bar').screenshot({ path: process.env.EKRANBAR });
 
