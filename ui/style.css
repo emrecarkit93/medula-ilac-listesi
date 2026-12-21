@@ -80,7 +80,6 @@ kbd { border: 1px solid var(--cizgi); border-bottom-width: 2px; border-radius: 4
 .durum.hata { color: var(--hata); }
 .durum.uyari { color: var(--uyari); }
 .durum.tamam { color: var(--vurgu-koyu); }
-.durum.tiklanir { cursor: pointer; text-decoration: underline; }
 .sinir { color: var(--soluk); margin: 0 0 10px; }
 
 h3 { font-size: 14px; margin: 14px 0 6px; }

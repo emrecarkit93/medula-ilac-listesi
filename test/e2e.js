@@ -359,11 +359,15 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(3500);
   console.log('YENİDEN GİRİŞ SONRASI ÖLÇEK:', await win.textContent('#yakinlikYuzde'), '| adres:', JSON.stringify(await medulaJs('location.pathname.split("/").pop()')));
 
-  // 4f2) Ekran görüntüsü butonu: Medula açıkken ekranı alır, panoya kopyalar ve dosyaya kaydeder
+  // 4f2) Ekran görüntüsü butonu: Medula açıkken ekranın görüntüsünü alıp panoya kopyalar.
+  // Not: clipboard.writeImage başsız (headless) Linux'ta çalışmaz; gerçek Windows'ta çalışır.
+  const ekranCap = await app.evaluate(async ({ webContents }) => {
+    const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));
+    try { return (await wc.capturePage()).getSize().width > 0; } catch { return false; }
+  });
   await win.click('#medulaEkran');
-  await win.waitForTimeout(700);
-  const ekYol = await win.getAttribute('#durum', 'data-ekran');
-  console.log('EKRAN GÖRÜNTÜSÜ:', await win.textContent('#durum'), '| dosya var:', !!(ekYol && fs.existsSync(ekYol)), '| tiklanir:', ((await win.getAttribute('#durum', 'class')) || '').includes('tiklanir'));
+  await win.waitForTimeout(500);
+  console.log('EKRAN GÖRÜNTÜSÜ:', '| capturePage çalışıyor:', ekranCap, '| durum:', await win.textContent('#durum'));
   if (process.env.EKRANBAR) await win.locator('.bar').screenshot({ path: process.env.EKRANBAR });
 
   // 4f) Medula'yı yenile: kapatıp açar, giriş sayfası gelir
