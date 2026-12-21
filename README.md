@@ -318,6 +318,8 @@ Yazılma tarihi bugünden sonra olan ilaçlarda satırın sonuna o tarih eklenir
 
 ## Ayarlar
 
+Ayarlar sekmesindeki bölümler (Medula girişi, İlaç bilgileri, Hasta rehberi, Kurallar, Resmi tatiller, İlaç grupları, İleri düzey) kapalı gelir. Bir bölümü açmak için başlığına tıklayın. Kapatmak için başlığa yeniden tıklayın. Başlığın solundaki üçgen bölümün açık mı kapalı mı olduğunu gösterir.
+
 Ayarlar sekmesinde şunları değiştirebilirsiniz:
 
 - Gün sayıları (4 iş günü, 15 gün, 3 ay, 30/90 gün, sabit kutu sayıları).

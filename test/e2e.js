@@ -23,9 +23,13 @@ const { _electron: electron } = require('playwright-core');
     return r.filter(x => x != null);
   }, code);
   await win.waitForTimeout(2000);
+  // Ayarlar bölümleri kapalı gelir: başlığına tıklayarak açılır (açıksa dokunulmaz)
+  const bolumAc = async id => { if ((await win.getAttribute('#' + id, 'open')) === null) await win.click('#' + id + ' > summary'); };
 
   // 1) Giriş bilgilerini Ayarlar'a kaydet
   await win.click('[data-sekme=ayarlar]');
+  console.log('AYAR BÖLÜMLERİ:', JSON.stringify(await win.$$eval('#sek-ayarlar details', ds => ds.map(d => d.id + (d.open ? ' AÇIK' : ' kapalı')))), '| şifre alanı görünür:', await win.isVisible('[data-ayar=sifre]'));
+  await bolumAc('katlaGiris');
   await win.fill('[data-ayar=kullaniciAdi]', 'deneme_kullanici');
   await win.fill('[data-ayar=sifre]', 'deneme_sifre');
   await win.click('#ayarKaydet');
@@ -136,6 +140,7 @@ const { _electron: electron } = require('playwright-core');
 
   // 2b) Hasta rehberi: otomatik kayıt, adla arama, içe aktarma
   await win.click('[data-sekme=ayarlar]');
+  await bolumAc('katlaRehber');
   console.log('REHBER:', await win.textContent('#rehberSayi'));
   await win.fill('#rehberMetin', 'T.C. Kimlik No\tAdı\tSoyadı\n10000000078\tMehmet\tYılmaz\n10000000214\tAyşe\tEminoğlu\n');
   await win.click('#rehberAktar');
@@ -165,6 +170,7 @@ const { _electron: electron } = require('playwright-core');
   // 2b2) Excel (.xlsx) dosyasından içe aktarma ve hasta notu
   await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, path.join(__dirname, 'mock', 'rehber-deneme.xlsx'));
   await win.click('[data-sekme=ayarlar]');
+  await bolumAc('katlaRehber');
   await win.click('#rehberDosya');
   await win.waitForFunction(() => document.getElementById('rehberDurum').textContent.length > 0, null, { timeout: 10000 });
   console.log('EXCEL İÇE AKTARMA:', await win.textContent('#rehberDurum'), '|', await win.textContent('#rehberSayi'));
@@ -233,13 +239,13 @@ const { _electron: electron } = require('playwright-core');
   await win.click('[data-sekme=ayarlar]');
   console.log('AYARLARDA KAYIT:', JSON.stringify(await win.$$eval('#elleEtkenListe li', ls => ls.map(l => l.innerText.replace(/\s+/g, ' ')))));
   // İlaç bilgileri başlığı katlanabilir: varsayılan kapalı, başlığa tıklayınca açılır
-  console.log('İLAÇ BİLGİLERİ KATLANIR:', '| başta kapalı:', (await win.getAttribute('.ic-katla', 'open')) === null, '| liste görünür (kapalı):', await win.isVisible('#elleEtkenListe'));
-  if (process.env.EKRANKATLA1) await win.locator('.ic-katla').screenshot({ path: process.env.EKRANKATLA1 });
-  await win.click('.ic-katla > summary');
+  console.log('İLAÇ BİLGİLERİ KATLANIR:', '| başta kapalı:', (await win.getAttribute('#katlaIlac', 'open')) === null, '| liste görünür (kapalı):', await win.isVisible('#elleEtkenListe'));
+  if (process.env.EKRANKATLA1) await win.locator('#katlaIlac').screenshot({ path: process.env.EKRANKATLA1 });
+  await win.click('#katlaIlac > summary');
   await win.waitForTimeout(200);
-  console.log('  açınca liste görünür:', await win.isVisible('#elleEtkenListe'), '| open:', (await win.getAttribute('.ic-katla', 'open')) !== null);
-  if (process.env.EKRANKATLA2) await win.locator('.ic-katla').screenshot({ path: process.env.EKRANKATLA2 });
-  await win.click('.ic-katla > summary');
+  console.log('  açınca liste görünür:', await win.isVisible('#elleEtkenListe'), '| open:', (await win.getAttribute('#katlaIlac', 'open')) !== null);
+  if (process.env.EKRANKATLA2) await win.locator('#katlaIlac').screenshot({ path: process.env.EKRANKATLA2 });
+  await win.click('#katlaIlac > summary');
   await win.click('[data-sekme=liste]');
   // 4c) SGK kodu bulunamayan ilaç: ilacın altında kod alanı, elle kaydet, düzenle, sil
   console.log('SGK KODLARI:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.map(t => t.querySelector('.ad').textContent.slice(0, 14) + ' = ' + ((t.querySelector('.kod-satir b') || {}).textContent || (t.querySelector('.kod-gir') ? 'FORM' : '-'))))));
@@ -307,6 +313,7 @@ const { _electron: electron } = require('playwright-core');
 
   // 4d) Seçim modu: Medula tablosunda yeşil/kırmızı satırlar ve radyo butonları, liste kullanıcı seçer
   await win.click('[data-sekme=ayarlar]');
+  await bolumAc('katlaGiris');
   await win.check('[data-ayar=kendimSecerim]');
   await win.click('#ayarKaydet');
   await win.waitForTimeout(800);

@@ -115,19 +115,21 @@
 
     <section id="sek-ayarlar" class="sekme-icerik gizli">
       <div class="kart form">
-        <h3>Medula girişi</h3>
-        <p class="ipucu">Program giriş sayfasında bu bilgileri kendisi yazar. Bilgiler yalnız bu bilgisayarda, şifreli saklanır.</p>
-        <label>Kullanıcı adı <input data-ayar="kullaniciAdi" autocomplete="off"></label>
-        <label>Şifre
-          <span class="satir sifre-satir"><input type="password" data-ayar="sifre" autocomplete="off"><button type="button" id="sifreGoster">Göster</button></span>
-        </label>
-        <label class="onay"><input type="checkbox" data-ayar="kendimSecerim"> Program liste yapmasın, ilaçları Medula tablosundaki radyo butonları ile kendim seçeyim (işaretsizken program günü gelen ilaçları listeler ve radyo butonlarını işaretler)</label>
-        <label class="onay"><input type="checkbox" data-ayar="girisSutunu"> Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekle</label>
-        <label class="onay"><input type="checkbox" data-ayar="gunlukListe"> Girişten sonra menüde alttaki "Reçete Listesi" bağlantısına bas, "Sorgula" butonuna bas ve listeden rastgele bir reçeteyi aç <button type="button" id="gunlukDene">Şimdi dene</button></label>
+        <details class="ic-katla" id="katlaGiris">
+          <summary><h3>Medula girişi</h3></summary>
+          <p class="ipucu">Program giriş sayfasında bu bilgileri kendisi yazar. Bilgiler yalnız bu bilgisayarda, şifreli saklanır.</p>
+          <label>Kullanıcı adı <input data-ayar="kullaniciAdi" autocomplete="off"></label>
+          <label>Şifre
+            <span class="satir sifre-satir"><input type="password" data-ayar="sifre" autocomplete="off"><button type="button" id="sifreGoster">Göster</button></span>
+          </label>
+          <label class="onay"><input type="checkbox" data-ayar="kendimSecerim"> Program liste yapmasın, ilaçları Medula tablosundaki radyo butonları ile kendim seçeyim (işaretsizken program günü gelen ilaçları listeler ve radyo butonlarını işaretler)</label>
+          <label class="onay"><input type="checkbox" data-ayar="girisSutunu"> Medula ilaç tablosuna "Raporlu Reçete Giriş Tarihi" sütununu ekle</label>
+          <label class="onay"><input type="checkbox" data-ayar="gunlukListe"> Girişten sonra menüde alttaki "Reçete Listesi" bağlantısına bas, "Sorgula" butonuna bas ve listeden rastgele bir reçeteyi aç <button type="button" id="gunlukDene">Şimdi dene</button></label>
+        </details>
       </div>
 
       <div class="kart form">
-        <details class="ic-katla">
+        <details class="ic-katla" id="katlaIlac">
           <summary><h3>İlaç bilgileri</h3></summary>
           <p class="ipucu">Etken madde ve ATC kodu, ilacın barkodundan bulunur. Kaynak:</p>
           <p id="ilacKaynak" class="ipucu"></p>
@@ -137,69 +139,79 @@
       </div>
 
       <div class="kart form">
-        <h3>Hasta rehberi</h3>
-        <p class="ipucu">Rehber, hastayı adıyla bulmanızı sağlar. Yalnız bu bilgisayarda, şifreli saklanır. TEBEOS veritabanına dokunulmaz. Excel dosyasında T.C. ve ad soyad sütunları olmalı (ör. hasta_ad, hasta_soyad, hasta_tc). "Not" veya "Açıklama" sütunu varsa hasta notu olarak alınır. Telefon sütunları alınmaz.</p>
-        <p id="rehberSayi" class="rehber-sayi"></p>
-        <label class="onay"><input type="checkbox" data-ayar="rehberKaydet"> Listelenen her hastanın adını ve T.C. numarasını rehbere kaydet</label>
-        <label>Hasta listesi yapıştır (Excel'den satırları kopyalayın: T.C. ve ad soyad sütunları)
-          <textarea id="rehberMetin" rows="4" spellcheck="false" placeholder="T.C. Kimlik No&#9;Adı&#9;Soyadı"></textarea>
-        </label>
-        <div class="satir">
-          <button type="button" id="rehberAktar">İçe aktar</button>
-          <button type="button" id="rehberDosya">Excel dosyasından içe aktar (.xlsx veya CSV)</button>
-          <button type="button" id="rehberSil">Rehberi sil</button>
-        </div>
-        <p id="rehberDurum" class="durum"></p>
+        <details class="ic-katla" id="katlaRehber">
+          <summary><h3>Hasta rehberi</h3></summary>
+          <p class="ipucu">Rehber, hastayı adıyla bulmanızı sağlar. Yalnız bu bilgisayarda, şifreli saklanır. TEBEOS veritabanına dokunulmaz. Excel dosyasında T.C. ve ad soyad sütunları olmalı (ör. hasta_ad, hasta_soyad, hasta_tc). "Not" veya "Açıklama" sütunu varsa hasta notu olarak alınır. Telefon sütunları alınmaz.</p>
+          <p id="rehberSayi" class="rehber-sayi"></p>
+          <label class="onay"><input type="checkbox" data-ayar="rehberKaydet"> Listelenen her hastanın adını ve T.C. numarasını rehbere kaydet</label>
+          <label>Hasta listesi yapıştır (Excel'den satırları kopyalayın: T.C. ve ad soyad sütunları)
+            <textarea id="rehberMetin" rows="4" spellcheck="false" placeholder="T.C. Kimlik No&#9;Adı&#9;Soyadı"></textarea>
+          </label>
+          <div class="satir">
+            <button type="button" id="rehberAktar">İçe aktar</button>
+            <button type="button" id="rehberDosya">Excel dosyasından içe aktar (.xlsx veya CSV)</button>
+            <button type="button" id="rehberSil">Rehberi sil</button>
+          </div>
+          <p id="rehberDurum" class="durum"></p>
+        </details>
       </div>
 
       <div class="kart form">
-        <h3>Kurallar</h3>
-        <label>Kaç iş günü içinde yazılabilecekler (bugün dahil) <input type="number" min="1" data-ayar="isGunuSayisi"></label>
-        <label>Raporlu ilaçta kaç gün önce yazılır <input type="number" min="0" data-ayar="raporluGunOnce"></label>
-        <label>Sürekli sayılmak için son kaç ay <input type="number" min="1" data-ayar="surekliAy"></label>
-        <label>İlk alımda kaç günlük <input type="number" min="1" data-ayar="ilkAlimGun"></label>
-        <label>Sürekli kullanımda kaç günlük <input type="number" min="1" data-ayar="surekliGun"></label>
-        <label>Ağrı kesici / kas gevşetici kutu sayısı (her zaman bu kadar yazılır) <input type="number" min="1" data-ayar="agriKasMaxKutu"></label>
-        <label>Ateş düşürücü, grip / soğuk algınlığı, akut ilaç ve antibiyotik kutu sayısı (her zaman bu kadar yazılır) <input type="number" min="1" data-ayar="akutKutu"></label>
-        <label>Listede ilaç tarihini yaz
-          <select data-ayar="tarihGoster">
-            <option value="gelecek">Yalnız bugünden sonraki tarihleri</option>
-            <option value="her-zaman">Her ilaçta</option>
-            <option value="hic">Hiç</option>
-          </select>
-        </label>
+        <details class="ic-katla" id="katlaKurallar">
+          <summary><h3>Kurallar</h3></summary>
+          <label>Kaç iş günü içinde yazılabilecekler (bugün dahil) <input type="number" min="1" data-ayar="isGunuSayisi"></label>
+          <label>Raporlu ilaçta kaç gün önce yazılır <input type="number" min="0" data-ayar="raporluGunOnce"></label>
+          <label>Sürekli sayılmak için son kaç ay <input type="number" min="1" data-ayar="surekliAy"></label>
+          <label>İlk alımda kaç günlük <input type="number" min="1" data-ayar="ilkAlimGun"></label>
+          <label>Sürekli kullanımda kaç günlük <input type="number" min="1" data-ayar="surekliGun"></label>
+          <label>Ağrı kesici / kas gevşetici kutu sayısı (her zaman bu kadar yazılır) <input type="number" min="1" data-ayar="agriKasMaxKutu"></label>
+          <label>Ateş düşürücü, grip / soğuk algınlığı, akut ilaç ve antibiyotik kutu sayısı (her zaman bu kadar yazılır) <input type="number" min="1" data-ayar="akutKutu"></label>
+          <label>Listede ilaç tarihini yaz
+            <select data-ayar="tarihGoster">
+              <option value="gelecek">Yalnız bugünden sonraki tarihleri</option>
+              <option value="her-zaman">Her ilaçta</option>
+              <option value="hic">Hiç</option>
+            </select>
+          </label>
+        </details>
       </div>
 
       <div class="kart form">
-        <h3>Resmi tatiller</h3>
-        <p class="ipucu">Her satıra bir tarih (gg.aa.yyyy) veya "başlangıç - bitiş". Hafta sonu zaten sayılmaz.</p>
-        <textarea data-ayar="tatiller" rows="10"></textarea>
+        <details class="ic-katla" id="katlaTatil">
+          <summary><h3>Resmi tatiller</h3></summary>
+          <p class="ipucu">Her satıra bir tarih (gg.aa.yyyy) veya "başlangıç - bitiş". Hafta sonu zaten sayılmaz.</p>
+          <textarea data-ayar="tatiller" rows="10"></textarea>
+        </details>
       </div>
 
       <div class="kart form">
-        <h3>İlaç grupları (ilaç adında aranan kelimeler, her satıra bir tane)</h3>
-        <label>Antibiyotik <textarea data-liste="antibiyotik" rows="4"></textarea></label>
-        <label>Ağrı kesici / ateş düşürücü, ör. Vermidon (raporsuz da listeye girer, 1 kutu) <textarea data-liste="ates" rows="3"></textarea></label>
-        <label>Ağrı kesici <textarea data-liste="agri" rows="4"></textarea></label>
-        <label>Kas gevşetici <textarea data-liste="kas" rows="3"></textarea></label>
-        <label>Mide koruyucu (raporsuz da listeye girer) <textarea data-liste="mide" rows="4"></textarea></label>
-        <label>Akut mide ilacı (listeye girmez, 1 kutu) <textarea data-liste="mideAkut" rows="2"></textarea></label>
-        <label>Antiasit, ör. Rennie (akut mide ilacı: listeye girmez, 1 kutu) <textarea data-liste="antiasit" rows="2"></textarea></label>
-        <label>Grip / soğuk algınlığı (listeye girmez, etken maddede de aranır) <textarea data-liste="grip" rows="3"></textarea></label>
-        <label>Akut ilaç, ör. balgam söktürücü, bulantı ve kusma ilacı (listeye girmez) <textarea data-liste="akut" rows="3"></textarea></label>
-        <label>Akut form, ör. krem (adında tablet/kapsül yoksa) <textarea data-liste="akutForm" rows="2"></textarea></label>
+        <details class="ic-katla" id="katlaGrup">
+          <summary><h3>İlaç grupları (ilaç adında aranan kelimeler, her satıra bir tane)</h3></summary>
+          <label>Antibiyotik <textarea data-liste="antibiyotik" rows="4"></textarea></label>
+          <label>Ağrı kesici / ateş düşürücü, ör. Vermidon (raporsuz da listeye girer, 1 kutu) <textarea data-liste="ates" rows="3"></textarea></label>
+          <label>Ağrı kesici <textarea data-liste="agri" rows="4"></textarea></label>
+          <label>Kas gevşetici <textarea data-liste="kas" rows="3"></textarea></label>
+          <label>Mide koruyucu (raporsuz da listeye girer) <textarea data-liste="mide" rows="4"></textarea></label>
+          <label>Akut mide ilacı (listeye girmez, 1 kutu) <textarea data-liste="mideAkut" rows="2"></textarea></label>
+          <label>Antiasit, ör. Rennie (akut mide ilacı: listeye girmez, 1 kutu) <textarea data-liste="antiasit" rows="2"></textarea></label>
+          <label>Grip / soğuk algınlığı (listeye girmez, etken maddede de aranır) <textarea data-liste="grip" rows="3"></textarea></label>
+          <label>Akut ilaç, ör. balgam söktürücü, bulantı ve kusma ilacı (listeye girmez) <textarea data-liste="akut" rows="3"></textarea></label>
+          <label>Akut form, ör. krem (adında tablet/kapsül yoksa) <textarea data-liste="akutForm" rows="2"></textarea></label>
+        </details>
       </div>
 
-      <details class="kart form">
-        <summary>İleri düzey</summary>
-        <label>Medula adresi <input data-ayar="medulaAdres"></label>
-        <label>T.C. alanı CSS seçicisi (boş = otomatik) <input data-ayar="tcSecici"></label>
-        <label>İlaç butonu CSS seçicisi (boş = otomatik) <input data-ayar="ilacSecici"></label>
-        <label>Sütun başlıkları (JSON) <textarea id="basliklar" rows="8" spellcheck="false"></textarea></label>
-        <label>ATC kodları (JSON) <textarea id="atc" rows="5" spellcheck="false"></textarea></label>
-        <button id="tani">Tanı bilgisini kopyala</button>
-        <p class="ipucu">Program tabloyu okuyamazsa bu bilgiyi kopyalayıp geliştiriciye gönderin. T.C. numaraları gizlenir.</p>
-      </details>
+      <div class="kart form">
+        <details class="ic-katla" id="katlaIleri">
+          <summary><h3>İleri düzey</h3></summary>
+          <label>Medula adresi <input data-ayar="medulaAdres"></label>
+          <label>T.C. alanı CSS seçicisi (boş = otomatik) <input data-ayar="tcSecici"></label>
+          <label>İlaç butonu CSS seçicisi (boş = otomatik) <input data-ayar="ilacSecici"></label>
+          <label>Sütun başlıkları (JSON) <textarea id="basliklar" rows="8" spellcheck="false"></textarea></label>
+          <label>ATC kodları (JSON) <textarea id="atc" rows="5" spellcheck="false"></textarea></label>
+          <button id="tani">Tanı bilgisini kopyala</button>
+          <p class="ipucu">Program tabloyu okuyamazsa bu bilgiyi kopyalayıp geliştiriciye gönderin. T.C. numaraları gizlenir.</p>
+        </details>
+      </div>
 
       <div class="satir">
         <button id="ayarKaydet" class="ana-buton">Kaydet</button>
