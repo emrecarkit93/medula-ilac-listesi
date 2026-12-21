@@ -108,7 +108,18 @@ for (const [b, r] of Object.entries(db.ilaclar)) {
       const kel = R.raporKelimeleri({ etkenler: [ek1[k].ad] });
       return p.some(pp => pp.some(x => kel.some(y => x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x))))));
     };
-    const uyan = kodlar.filter(k => ek1[k] && uyar(k));
+    // "INSULIN" gibi ortak kelime her insülin koduyla uyuşur. Bu yüzden en çok kelimesi uyuşan kodlar kalır
+    // (ör. insülin glarjin: INSULIN GLARJIN kalır, INSULIN ASPART ve INSULIN LISPRO atılır).
+    const puan = k => {
+      const kel = R.raporKelimeleri({ etkenler: [ek1[k].ad] });
+      return p.flat().filter(x => kel.some(y => x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x))))).length;
+    };
+    // Kodun adında ilaçta olmayan bir kelime yoksa (ör. "SALMETEROL" kodu, salmeterol ksinafoat ilacı) kod da kalır.
+    const benzer = (x, y) => x === y || (Math.min(x.length, y.length) >= 5 && (x.startsWith(y) || y.startsWith(x)));
+    const fazlaYok = k => R.raporKelimeleri({ etkenler: [ek1[k].ad] }).every(y => p.flat().some(x => benzer(x, y)));
+    let uyan = kodlar.filter(k => ek1[k] && uyar(k));
+    const enCok = Math.max(0, ...uyan.map(puan));
+    uyan = uyan.filter(k => puan(k) === enCok || fazlaYok(k));
     if (uyan.length) {
       const kalan = kodlar.filter(k => !ek1[k] || uyan.includes(k));
       if (kalan.length < kodlar.length) say.temizlenen = (say.temizlenen || 0) + kodlar.length - kalan.length;
