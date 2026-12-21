@@ -307,13 +307,13 @@
     kutuHesapla(out, s);
 
     if (kategori === 'akut' && raporlu) out.uyarilar.push('Akut ilaç olabilir (sprey, gargara, krem vb.) ama raporlu, kontrol edin');
-    if (out.tiyo) out.uyarilar.push('Tiyokolşikosid içerir (kas gevşetici), 1 kutu eklendi');
     if (ctx.mode === 'raporlu' && !raporlu) out.neden = 'Raporsuz ("İlaçlara bak" yalnız raporluları gösterir)';
-    // Tiyokolşikosid içeren ilaçlar kategoriye bakılmadan listeye girer (raporsuz ve akut form dahil)
-    else if (!out.tiyo && kategori === 'grip') out.neden = 'Grip / soğuk algınlığı ilacı';
-    else if (!out.tiyo && (kategori === 'mideAkut' || (kategori === 'akut' && !raporlu))) out.neden = 'Akut ilaç (gargara, sprey, krem, balgam söktürücü vb.)';
+    // Tiyokolşikosid içeren ilaçlar listeye girmez; "Listeye girmeyenler" bölümünden elle eklenir (1 kutu)
+    else if (out.tiyo) out.neden = 'Tiyokolşikosid (kas gevşetici), gerekirse elle ekleyin';
+    else if (kategori === 'grip') out.neden = 'Grip / soğuk algınlığı ilacı';
+    else if (kategori === 'mideAkut' || (kategori === 'akut' && !raporlu)) out.neden = 'Akut ilaç (gargara, sprey, krem, balgam söktürücü vb.)';
     // Ateş düşürücü (ates) raporsuz da listeye girer (1 kutu)
-    else if (!out.tiyo && !raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
+    else if (!raporlu && ['antibiyotik', 'agri', 'kas'].includes(kategori)) out.neden = 'Raporsuz ' + KATEGORI_ADI[kategori];
     else if (!d.verilebilecek) out.neden = 'Verilebileceği tarih okunamadı' + (d.verilebilecekText ? ` ("${d.verilebilecekText}")` : '');
     else if (out.efektif > ctx.limit) out.neden = `Zamanı gelmedi (${fmt(out.efektif)} ${gunAdi(out.efektif)})`;
     // Aynı ilacın başka kutusu: listede tek satır kalır, en son alınan kutunun tarihi esas alınır

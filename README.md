@@ -283,7 +283,7 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 - Kutu = (günlük doz × gün) ÷ kutudaki adet. Sonuç her zaman yukarı yuvarlanır.
 - Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin; ATC N02B), grip ve soğuk algınlığı ilaçlarına, akut ilaçlara (ör. Dramamine, Metpamid gibi bulantı ve kusma ilaçları, Rennie gibi antiasitler) ve antibiyotiklere her zaman 1 kutu yazılır. Program bu ilaçlarda dozu, kutudaki adedi ve 30/90 günü hesaba katmaz. Listede bu ilaçların yanında "Sabit · 1 kutu" yazar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
 - Öteki ağrı kesici ve kas gevşeticilere (ör. Arveles, Majezik, Muskazon) her zaman 2 kutu yazılır. Program bu ilaçlarda dozu ve kutudaki adedi hesaba katmaz. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
-- Tiyokolşikosid içeren ilaçlara (ör. Muscoril, Muscoflex Duo, Dexcoril, Majezik Duo, Tiyokas) her zaman 1 kutu yazılır. Program bunu etken maddeden bulur. Bu ilaçlar raporsuz olsa da listeye girer. Jel ve sprey biçimleri de listeye girer. Listede yanlarında "Tiyokolşikosid içerir (kas gevşetici), 1 kutu eklendi" notu çıkar. Kutu sayısı Ayarlar'daki akut ilaç kutu sayısına bağlıdır.
+- Tiyokolşikosid içeren ilaçlar (ör. Muscoril, Muscoflex Duo, Dexcoril, Majezik Duo, Tiyokas) listeye kendiliğinden girmez. Program bunu etken maddeden bulur. Bu ilaçlar "Listeye girmeyenler" bölümünde "Tiyokolşikosid (kas gevşetici), gerekirse elle ekleyin" notu ile çıkar. Gerekirse "Ekle" butonu ile listeye ekleyin. Eklenen ilaca 1 kutu yazılır. Kutu sayısı Ayarlar'daki akut ilaç kutu sayısına bağlıdır.
 - Program ilacın grubunu ATC koduna göre bulur. Bu nedenle baklofen ve tizanidin gibi kas gevşeticiler de 2 kutu yazılır. Bu ilaçlar tiyokolşikosid içermez.
 - Program bir ilacı tanımazsa onu normal ilaç sayar. Bu durumda ilacın adını Ayarlar > İlaç grupları bölümünde doğru listeye ekleyin.
 - Kutudaki adet ilaç adından okunur (ör. "30 FILM TABLET"). Okunamazsa program Medula tablosundaki "Adet" sütununa bakar ve ilacın en son alımındaki kutu sayısını yazar. Bu durumda ilacın altında "Kutudaki adet okunamadı, son alımdaki adet yazıldı (2 kutu)" notu çıkar. Kutu sayısını kontrol edin, gerekirse değiştirin.
@@ -291,7 +291,8 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 **Listeye girmeyenler**
 
-- Raporsuz antibiyotik, ağrı kesici ve kas gevşetici. Ateş düşürücüler (ör. Vermidon, Parol, Novalgin) ve tiyokolşikosid içeren ilaçlar (ör. Muscoril, Muscoflex Duo) bu kurala girmez: raporsuz da listeye girer ve 1 kutu yazılır.
+- Raporsuz antibiyotik, ağrı kesici ve kas gevşetici. Ateş düşürücüler (ör. Vermidon, Parol, Novalgin) bu kurala girmez: raporsuz da listeye girer ve 1 kutu yazılır.
+- Tiyokolşikosid içeren ilaçlar (ör. Muscoril, Muscoflex Duo, Dexcoril). Raporlu olsalar da listeye girmez. Gerekirse "Ekle" ile elle ekleyin, 1 kutu yazılır.
 - Grip ve soğuk algınlığı ilaçları (ör. Tylol Hot, Gripin, Theraflu, Brufen Cold&Flu, Sudafed, öksürük kesiciler). Bu ilaçlar raporlu olsa da listeye girmez. Program bu ilaçları ATC kodundan (R05X, R05D, R05F, R01B), adından ve etken maddeden (ör. psödoefedrin) bulur. Listeyi Ayarlar > İlaç grupları > "Grip / soğuk algınlığı" bölümünde değiştirebilirsiniz.
 - Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, bulantı ve kusma ilaçları (ör. Dramamine, Metpamid, Zofran, Motilium), Bizmopen gibi çiğneme tabletleri, Rennie, Talcid, Maalox ve Gaviscon gibi antiasit ve reflü ilaçları (ATC A02A). Astım inhalerleri ve göz damlaları listeye girer.
 - Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.

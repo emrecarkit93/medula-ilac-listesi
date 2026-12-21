@@ -182,32 +182,40 @@ test('ağrı kesici ve kas gevşetici her zaman 2 kutu (az dozda ve doz okunamaz
   assert.equal(R.evaluate(R.rowsToDrugs(T, S3.basliklar).drugs, { settings: S3, mode: 'tum', today: d('15.12.2026') }).included[1].kutu, 3);
 });
 
-test('tiyokolşikosid içeren ilaç: raporsuz ve akut form olsa da 1 kutu ile listeye girer', () => {
+test('tiyokolşikosid içeren ilaç listeye girmez; elle eklenince 1 kutu olur', () => {
   const drugs = [
-    // Tek etkenli, raporlu: kas (2 olurdu) yerine 1 kutu
+    // Tek etkenli, raporlu
     { ad: 'MUSCORIL 4 MG 20 KAPSUL', barkod: '1', etken: 'tiyokolşikosid', atc: 'M03BX05', verilebilecek: d('10.12.2026'), dozText: 'Günde 2 x 1', periyotText: '', kutuBoyuText: '20', raporlu: true },
-    // Kombinasyon, raporsuz: eskiden "Raporsuz ağrı kesici" diye listeye girmezdi
+    // Kombinasyon, raporsuz
     { ad: 'DEXCORIL 25/4 MG 20 EFERVESAN TABLET', barkod: '2', etken: 'deksketoprofen trometamol/tiyokolşikosid', atc: 'M01AE', verilebilecek: d('10.12.2026'), dozText: 'Günde 2 x 1', periyotText: '', kutuBoyuText: '20', raporlu: false },
-    // Topikal jel, raporsuz: eskiden "Akut ilaç" diye listeye girmezdi
+    // Topikal jel, raporsuz
     { ad: 'MAJEZIK DUO %5 + %0.25 TOPIKAL JEL, 30 G', barkod: '3', etken: 'flurbiprofen/tiyokolşikosid', atc: 'M02AA19', verilebilecek: d('10.12.2026'), dozText: 'Günde 2 x 1', periyotText: '', kutuBoyuText: '', raporlu: false },
-    // Tiyokolşikosid içermeyen kas gevşetici: 2 kutu kalır
+    // Tiyokolşikosid içermeyen kas gevşetici: listeye girer, 2 kutu
     { ad: 'SIRDALUD 6 MG 30 KAPSUL', barkod: '4', etken: 'tizanidin', atc: 'M03BX02', verilebilecek: d('10.12.2026'), dozText: 'Günde 1 x 1', periyotText: '', kutuBoyuText: '30', raporlu: true }
   ];
   const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
-  const bul = ad => res.included.concat(res.excluded).find(x => x.ad.startsWith(ad));
+  // Tiyokolşikosid içerenler "Listeye girmeyenler" (excluded) bölümüne gider
   for (const ad of ['MUSCORIL', 'DEXCORIL', 'MAJEZIK DUO']) {
-    const it = bul(ad);
+    const it = res.excluded.find(x => x.ad.startsWith(ad));
+    assert.ok(it, ad + ' girmeyenlerde');
     assert.equal(it.tiyo, true, ad + ' tiyo');
-    assert.equal(it.kutu, 1, ad + ' kutu');
-    assert.equal(it.neden, null, ad + ' listeye girer');
-    assert.ok(it.uyarilar.some(u => /Tiyokol/.test(u)), ad + ' uyarı');
+    assert.ok(/Tiyokol/.test(it.neden), ad + ' neden: ' + it.neden);
+    assert.ok(!res.included.some(x => x.ad.startsWith(ad)), ad + ' listeye girmez');
   }
-  const sir = bul('SIRDALUD');
+  // SIRDALUD (tiyokolşikosid değil) listeye girer, 2 kutu
+  const sir = res.included.find(x => x.ad.startsWith('SIRDALUD'));
+  assert.ok(sir);
   assert.equal(sir.tiyo, false);
   assert.equal(sir.kutu, 2);
-  // Ayarlardan akut kutu değişince tiyokolşikosid de ondan etkilenir
+  // Elle eklenince (arama veya "Listeye girmeyenler" > Ekle) tiyokolşikosid 1 kutu olur
+  const elle = R.elleIlac({ ad: 'MUSCORIL 4 MG 20 KAPSUL', barkod: '1', etken: 'tiyokolşikosid', atc: 'M03BX05', dozText: '2x1' }, { settings: S });
+  assert.equal(elle.tiyo, true);
+  assert.equal(elle.kutu, 1);
+  assert.ok(!elle.uyarilar.some(u => /listeye girmez/.test(u)), 'tiyo elle eklenince girmez uyarısı olmaz');
+  assert.ok(elle.uyarilar.some(u => /Tiyokol/.test(u)));
+  // Ayarlardan akut kutu değişince elle eklenen tiyokolşikosid de ondan etkilenir
   const S2 = R.mergeSettings(D, { akutKutu: 2 });
-  assert.equal(R.evaluate(drugs, { settings: S2, mode: 'tum', today: d('15.12.2026') }).included.find(x => x.ad.startsWith('MUSCORIL')).kutu, 2);
+  assert.equal(R.elleIlac({ ad: 'MUSCORIL 4 MG 20 KAPSUL', etken: 'tiyokolşikosid', dozText: '2x1' }, { settings: S2 }).kutu, 2);
 });
 
 test('kutudaki adet okunamazsa en son alımdaki adet yazılır', () => {
