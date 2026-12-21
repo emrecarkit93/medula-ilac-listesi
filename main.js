@@ -643,6 +643,11 @@ ipcMain.handle('nav', (_e, cmd, url) => {
   else if (cmd === 'ileri' && wc.navigationHistory.canGoForward()) wc.navigationHistory.goForward();
   else if (cmd === 'yenile') wc.reload();
   else if (cmd === 'ana') wc.loadURL(ayarlariOku().medulaAdres).catch(() => {});
+  // Medula'da açık sayfayı yazdırır: yazıcı seçme penceresi açılır.
+  else if (cmd === 'yazdir') {
+    if (!medulaAcik || /^about:/.test(wc.getURL())) return { ok: false, hata: 'Medula sayfası kapalı.' };
+    return new Promise(res => wc.print({ silent: false, printBackground: true }, (ok, hata) => res({ ok, hata: ok ? '' : hata })));
+  }
   else if (cmd === 'git' && url) wc.loadURL(/^https?:\/\//i.test(url) ? url : 'https://' + url).catch(() => {});
 });
 

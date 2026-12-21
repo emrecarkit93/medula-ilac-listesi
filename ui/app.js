@@ -52,6 +52,11 @@
   $('ileri').onclick = () => api.nav('ileri');
   $('yenile').onclick = () => api.nav('yenile');
   $('ana').onclick = () => api.nav('ana');
+  $('medulaYazdir').onclick = async () => {
+    const r = await api.nav('yazdir');
+    // Kullanıcı yazdırma penceresini kapatırsa (cancelled) uyarı gösterilmez.
+    if (r && !r.ok && r.hata && !/cancel/i.test(r.hata)) durum(/printer/i.test(r.hata) ? 'Yazdırılamadı: bilgisayarda yazıcı bulunamadı.' : 'Yazdırılamadı: ' + r.hata, 'hata');
+  };
   $('adres').addEventListener('keydown', e => { if (e.key === 'Enter') api.nav('git', $('adres').value.trim()); });
   $('kucult').onclick = () => api.yakinlik('eksi');
   $('buyut').onclick = () => api.yakinlik('arti');
