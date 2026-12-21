@@ -652,7 +652,8 @@ ipcMain.handle('nav', (_e, cmd, url) => {
   else if (cmd === 'ekran') {
     if (!medulaAcik || /^about:/.test(wc.getURL())) return { ok: false, hata: 'Medula sayfası kapalı.' };
     return wc.capturePage().then(img => {
-      clipboard.writeImage(img);
+      // Electron 45'te clipboard.writeImage yok; clipboard.write({ image }) kullanılır.
+      clipboard.write({ image: img });
       return { ok: true };
     }).catch(e => ({ ok: false, hata: String((e && e.message) || e) }));
   }
