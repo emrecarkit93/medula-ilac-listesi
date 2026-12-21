@@ -285,7 +285,8 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 - Öteki ağrı kesici ve kas gevşeticilere (ör. Arveles, Majezik, Muskazon) her zaman 2 kutu yazılır. Program bu ilaçlarda dozu ve kutudaki adedi hesaba katmaz. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
 - Program ilacın grubunu ATC koduna göre bulur. Bu nedenle baklofen ve tizanidin gibi kas gevşeticiler de 2 kutu yazılır.
 - Program bir ilacı tanımazsa onu normal ilaç sayar. Bu durumda ilacın adını Ayarlar > İlaç grupları bölümünde doğru listeye ekleyin.
-- Kutudaki adet ilaç adından okunur (ör. "30 FILM TABLET"). Okunamazsa kutu alanı sarı görünür. Kutuyu elle girin.
+- Kutudaki adet ilaç adından okunur (ör. "30 FILM TABLET"). Okunamazsa program Medula tablosundaki "Adet" sütununa bakar ve ilacın en son alımındaki kutu sayısını yazar. Bu durumda ilacın altında "Kutudaki adet okunamadı, son alımdaki adet yazıldı (2 kutu)" notu çıkar. Kutu sayısını kontrol edin, gerekirse değiştirin.
+- Son alımdaki adet de yoksa kutu alanı sarı görünür ve "Kutudaki adet okunamadı, kutuyu elle girin" yazar. Kutuyu elle girin.
 
 **Listeye girmeyenler**
 

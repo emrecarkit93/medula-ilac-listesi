@@ -182,6 +182,29 @@ test('ağrı kesici ve kas gevşetici her zaman 2 kutu (az dozda ve doz okunamaz
   assert.equal(R.evaluate(R.rowsToDrugs(T, S3.basliklar).drugs, { settings: S3, mode: 'tum', today: d('15.12.2026') }).included[1].kutu, 3);
 });
 
+test('kutudaki adet okunamazsa en son alımdaki adet yazılır', () => {
+  const T = {
+    headers: ['İlaç Adı', 'İlaç Alım Tar.', 'Verilebileceği Tarih', 'Adet', 'İlaç Kullanımı', 'Rap. Teşhisi/ Rap. Tak. No'],
+    rows: [
+      ['DEPAKIN 200 MG/ML ORAL COZELTI (8699000000011)', '01/09/2026', '10/12/2026', '3', 'Günde 2 x 1.0', '05.01 - 123456'],
+      ['DEPAKIN 200 MG/ML ORAL COZELTI (8699000000011)', '01/06/2026', '10/09/2026', '2', 'Günde 2 x 1.0', '05.01 - 123456'],
+      ['CONCOR 5 MG 30 FILM TABLET (8699228090041)', '01/09/2026', '10/12/2026', '1', 'Günde 1 x 1.0', '04.02 - 123456']
+    ]
+  };
+  const res = R.evaluate(R.rowsToDrugs(T, S.basliklar).drugs, { settings: S, mode: 'tum', today: d('15.12.2026') });
+  const dep = res.included.find(x => /DEPAKIN/.test(x.ad));
+  assert.equal(dep.kutu, 3);
+  assert.ok(dep.uyarilar.includes('Kutudaki adet okunamadı, son alımdaki adet yazıldı (3 kutu)'));
+  assert.ok(!dep.uyarilar.some(u => /kutuyu elle/.test(u)));
+  // Kutudaki adet biliniyorsa eski hesap: son alımdaki adet kullanılmaz
+  assert.equal(res.included.find(x => /CONCOR/.test(x.ad)).kutu, 3);
+  // Adet sütunu yoksa eski uyarı kalır
+  const T2 = { headers: T.headers.filter(h => h !== 'Adet'), rows: T.rows.map(r => r.filter((_, i) => i !== 3)) };
+  const dep2 = R.evaluate(R.rowsToDrugs(T2, S.basliklar).drugs, { settings: S, mode: 'tum', today: d('15.12.2026') }).included.find(x => /DEPAKIN/.test(x.ad));
+  assert.equal(dep2.kutu, null);
+  assert.ok(dep2.uyarilar.includes('Kutudaki adet okunamadı, kutuyu elle girin'));
+});
+
 test('eski kayıtlı ayarlara yeni ilaç adları eklenir, kullanıcının eklediği kalır', () => {
   const kayitli = { listeSurum: 1, anahtarlar: { kas: ['MUSCORIL', 'BENIM ILACIM'] }, basliklar: { rapor: ['RAPOR'] } };
   const a = R.mergeSettings(D, kayitli);

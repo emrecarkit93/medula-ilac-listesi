@@ -156,7 +156,9 @@
       rapor: ['RAP. TESHISI/ RAP. TAK. NO', 'RAP. TESHISI', 'RAP. TAK. NO', 'RAPOR', 'RAPOR NO', 'RAPOR KODU', 'RAPOR TAKIP NO', 'RAPOR BILGISI'],
       barkod: ['BARKOD', 'BARKODU'],
       atc: ['ATC', 'ATC KODU'],
-      kutuBoyu: ['AMBALAJ MIKTARI', 'KUTUDAKI ADET']
+      kutuBoyu: ['AMBALAJ MIKTARI', 'KUTUDAKI ADET'],
+      // Reçetede verilen kutu sayısı. Kutudaki adet bilinmezse son alımdaki bu sayı yazılır.
+      adet: ['ADET', 'KUTU ADEDI', 'KUTU SAYISI', 'VERILEN ADET', 'ALINAN ADET']
     },
 
     // Otomatik bulma çalışmazsa CSS seçici girilebilir (boş = otomatik).

@@ -173,7 +173,7 @@
   // ---------- Medula tablosu -> ilaç kayıtları ----------
   function mapColumns(headers, aliases) {
     const H = headers.map(norm);
-    const order = ['verilebilecek', 'alim', 'periyotBirim', 'periyot', 'rapor', 'barkod', 'atc', 'kutuBoyu', 'doz', 'ad'];
+    const order = ['verilebilecek', 'alim', 'periyotBirim', 'periyot', 'rapor', 'barkod', 'atc', 'kutuBoyu', 'adet', 'doz', 'ad'];
     const map = {}, used = new Set();
     for (const pass of ['exact', 'contains']) {
       for (const f of order) {
@@ -217,7 +217,8 @@
         raporlu: map.rapor != null ? isRaporlu(get(row, 'rapor')) : null,
         barkod,
         atc: get(row, 'atc'),
-        kutuBoyuText: get(row, 'kutuBoyu')
+        kutuBoyuText: get(row, 'kutuBoyu'),
+        adetText: get(row, 'adet')
       });
     }
     return { drugs, map };
@@ -245,13 +246,19 @@
   function dedupe(drugs) {
     const sonra = (d, p) => d.verilebilecek && (!p.verilebilecek || d.verilebilecek > p.verilebilecek);
     const birles = (a, b) => [...new Set([...(a || []), ...(b || [])])];
-    const m = new Map(), anah = new Map();
+    // Son alım: alım tarihi en geç olan satır (tarih yoksa verilebileceği tarih). Adedi kutu sayısı için saklanır.
+    const alimT = d => parseDate(d.alim) || d.verilebilecek || null;
+    const adetSay = d => { const n = parseInt(String(d.adetText || '').replace(/\D/g, ''), 10); return n > 0 && n < 100 ? n : null; };
+    const sonAlim = (a, b) => !a ? b : !b ? a : ((alimT(b) || 0) > (alimT(a) || 0) ? b : a);
+    const m = new Map(), anah = new Map(), son = new Map();
     for (const d of drugs) {
       const k = d.barkod ? 'B' + norm(d.barkod) : 'N' + norm(d.ad);
       const p = m.get(k);
       anah.set(k, birles(anah.get(k), d.satirlar));
+      if (adetSay(d)) son.set(k, sonAlim(son.get(k), d));
       if (!p || sonra(d, p)) m.set(k, d);
     }
+    for (const [k, d] of m) { const s0 = son.get(k); if (s0) m.set(k, { ...d, sonAdet: adetSay(s0), sonAlimT: alimT(s0) }); }
     const g = new Map(), tek = [];
     for (const [k0, d0] of m) {
       const d = { ...d0, ayniIlac: [], satirlar: anah.get(k0) };
@@ -260,6 +267,8 @@
       const p = g.get(k);
       if (!p) { g.set(k, d); continue; }
       const [kalan, giden] = sonra(d, p) ? [d, p] : [p, d];
+      // Aynı ilacın diğer kutusu daha sonra alındıysa onun adedi esas alınır
+      if (giden.sonAdet && (!kalan.sonAdet || (giden.sonAlimT || 0) > (kalan.sonAlimT || 0))) { kalan.sonAdet = giden.sonAdet; kalan.sonAlimT = giden.sonAlimT; }
       kalan.ayniIlac = [...kalan.ayniIlac, giden.ad, ...giden.ayniIlac].filter((x, i, a) => norm(x) !== norm(kalan.ad) && a.indexOf(x) === i);
       kalan.satirlar = birles(kalan.satirlar, giden.satirlar);
       g.set(k, kalan);
@@ -279,7 +288,7 @@
     const kutuBoyu = parseBoxSize(d.ad, d.kutuBoyuText) || (d.malzeme === 'seker' ? 50 : null);
     const out = {
       ad: d.ad, barkod: d.barkod || '', etken: d.etken || '', etkenKod: d.etkenKod || [], kodDb: d.kodDb || d.etkenKod || [], kodElle: !!d.kodElle, etkenElle: !!d.etkenElle, atc: d.atc || '', malzeme: d.malzeme || null, raporTakip: (String(d.raporText || '').match(/\d{6,}/) || [''])[0], raporlu, kategori, verilebilecek: d.verilebilecek, efektif: null,
-      surekli: false, gun: null, doz, kutuBoyu, kutu: null, uyarilar: [], neden: null
+      surekli: false, gun: null, doz, kutuBoyu, kutu: null, sonAdet: d.sonAdet || null, uyarilar: [], neden: null
     };
     if (d.raporlu == null) out.uyarilar.push('Rapor sütunu okunamadı, raporsuz kabul edildi');
 
@@ -314,7 +323,7 @@
   function kutuHesapla(out, s) {
     const { doz, kutuBoyu, kategori } = out;
     out.kutu = null;
-    out.uyarilar = out.uyarilar.filter(u => !/okunamadı, kutuyu|en fazla \d+ kutu|^Dozu yazın|^Doz okunamadı$/.test(u));
+    out.uyarilar = out.uyarilar.filter(u => !/okunamadı, kutuyu|okunamadı, son alımdaki|en fazla \d+ kutu|^Dozu yazın|^Doz okunamadı$/.test(u));
     // Sabit kutu: doz, kutudaki adet ve 30/90 gün ne olursa olsun.
     // Ağrı kesici ve kas gevşetici 2 kutu; ateş düşürücü, grip, akut ilaç ve antibiyotik 1 kutu (Ayarlar'dan değişir).
     const sabit = (kategori === 'agri' || kategori === 'kas') ? (Number(s.agriKasMaxKutu) || 2)
@@ -327,6 +336,10 @@
     }
     if (doz && kutuBoyu && out.gun) {
       out.kutu = Math.max(1, Math.ceil(doz.gunluk * out.gun / kutuBoyu - 1e-9));
+    } else if (!kutuBoyu && out.sonAdet > 0) {
+      // Kutudaki adet bilinmiyor: en son alımdaki kutu sayısı yazılır
+      out.kutu = out.sonAdet;
+      out.uyarilar.push(`Kutudaki adet okunamadı, son alımdaki adet yazıldı (${out.sonAdet} kutu)`);
     } else {
       if (!doz) out.uyarilar.push(out.elle ? 'Dozu yazın (ör. 1x1)' : 'Doz okunamadı, kutuyu elle girin');
       if (!kutuBoyu) out.uyarilar.push('Kutudaki adet okunamadı, kutuyu elle girin');
