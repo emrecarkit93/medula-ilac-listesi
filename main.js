@@ -1,6 +1,6 @@
 // Medula İlaç Listesi: ana süreç.
 // Solda Medula sayfası (gömülü tarayıcı), sağda ilaç listesi paneli.
-const { app, BrowserWindow, WebContentsView, ipcMain, clipboard, globalShortcut, shell, Menu, safeStorage, dialog } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, clipboard, ClipboardItem, globalShortcut, shell, Menu, safeStorage, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const DEFAULTS = require('./src/defaults');
@@ -648,12 +648,13 @@ ipcMain.handle('nav', (_e, cmd, url) => {
     if (!medulaAcik || /^about:/.test(wc.getURL())) return { ok: false, hata: 'Medula sayfası kapalı.' };
     return new Promise(res => wc.print({ silent: false, printBackground: true }, (ok, hata) => res({ ok, hata: ok ? '' : hata })));
   }
-  // Medula'da açık ekranın görüntüsünü alır: panoya kopyalar ve dosyaya kaydeder.
+  // Medula'da açık ekranın görüntüsünü alır ve panoya kopyalar.
   else if (cmd === 'ekran') {
     if (!medulaAcik || /^about:/.test(wc.getURL())) return { ok: false, hata: 'Medula sayfası kapalı.' };
-    return wc.capturePage().then(img => {
-      // Electron 45'te clipboard.writeImage yok; clipboard.write({ image }) kullanılır.
-      clipboard.write({ image: img });
+    return wc.capturePage().then(async img => {
+      if (img.isEmpty()) return { ok: false, hata: 'görüntü boş geldi, yeniden deneyin.' };
+      // Electron 45 panosu: write() ClipboardItem dizisi ister ve Promise döndürür. Beklenmezse hata görünmez.
+      await clipboard.write([new ClipboardItem({ 'image/png': new Blob([img.toPNG()], { type: 'image/png' }) })]);
       return { ok: true };
     }).catch(e => ({ ok: false, hata: String((e && e.message) || e) }));
   }

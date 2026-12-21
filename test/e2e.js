@@ -368,14 +368,20 @@ const { _electron: electron } = require('playwright-core');
   console.log('YENİDEN GİRİŞ SONRASI ÖLÇEK:', await win.textContent('#yakinlikYuzde'), '| adres:', JSON.stringify(await medulaJs('location.pathname.split("/").pop()')));
 
   // 4f2) Ekran görüntüsü butonu: Medula açıkken ekranın görüntüsünü alıp panoya kopyalar.
-  // Not: clipboard.writeImage başsız (headless) Linux'ta çalışmaz; gerçek Windows'ta çalışır.
-  const ekranCap = await app.evaluate(async ({ webContents }) => {
-    const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));
-    try { return (await wc.capturePage()).getSize().width > 0; } catch { return false; }
-  });
+  // Pano önce metinle doldurulur, sonra panodaki resim geri okunur ve boyutu denetlenir.
+  await app.evaluate(({ clipboard }) => clipboard.writeText('eski pano'));
   await win.click('#medulaEkran');
-  await win.waitForTimeout(500);
-  console.log('EKRAN GÖRÜNTÜSÜ:', '| capturePage çalışıyor:', ekranCap, '| durum:', await win.textContent('#durum'));
+  await win.waitForTimeout(1000);
+  const pano = await app.evaluate(async ({ clipboard, nativeImage, webContents }) => {
+    const oge = (await clipboard.read()).find(x => x.types.includes('image/png'));
+    if (!oge) return null;
+    const png = Buffer.from(await (await oge.getType('image/png')).arrayBuffer());
+    const wc = webContents.getAllWebContents().find(w => w.getURL().includes('/mock/'));
+    return { boyut: nativeImage.createFromBuffer(png).getSize(), sayfa: (await wc.capturePage()).getSize(), png: png.toString('base64') };
+  });
+  console.log('EKRAN GÖRÜNTÜSÜ:', await win.textContent('#durum'), '| panodaki resim:', JSON.stringify(pano && pano.boyut), '| sayfa:', JSON.stringify(pano && pano.sayfa));
+  if (!pano || !pano.boyut.width || pano.boyut.width !== pano.sayfa.width || pano.boyut.height !== pano.sayfa.height) throw new Error('Ekran görüntüsü panoya kopyalanmadı');
+  if (process.env.EKRANPANO) fs.writeFileSync(process.env.EKRANPANO, Buffer.from(pano.png, 'base64'));
   if (process.env.EKRANBAR) await win.locator('.bar').screenshot({ path: process.env.EKRANBAR });
 
   // 4f) Medula'yı yenile: kapatıp açar, giriş sayfası gelir
