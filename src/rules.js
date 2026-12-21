@@ -562,7 +562,6 @@
       // En geç biten rapor esas alınır
       const tarihli = es.filter(r => r.bitisT).sort((a, b) => b.bitisT - a.bitisT);
       const r = tarihli[0] || es[0];
-      out.esasRapor = r.takip || r.no || '';
       if (out.eslesme === 'kod') out.kod = kodlar.filter(k => es.some(x => x.kod.has(k))).join(' / ');
       const kimlik = [r.takip || r.no ? 'rapor ' + (r.takip || r.no) : '', out.kod ? 'kod ' + out.kod : ''].filter(Boolean).join(', ');
       const no = kimlik ? ` (${kimlik})` : '';
@@ -608,74 +607,11 @@
     return out;
   }
 
-  // ---------- Yapay zekaya gönderilecek rapor özeti ----------
-  // Medula rapor sayfasının metninden kişisel bilgileri atar: T.C., ad soyad, hekim adı, diploma no, adres, telefon.
-  // Doğum tarihi yerine yaş yazılır. Tanı, branş, rapor türü, etken madde, doz ve açıklamalar kalır.
-  const HASSAS = /^(HASTA(NIN)?\s*)?(ADI?\s*(VE\s*)?SOYADI?|AD\s*SOYAD|ADI|SOYADI|ISIM|ISMI)$|^(HASTA\s*)?(T\.?\s*C\.?|TC)(\s*(KIMLIK)?\s*(NO|NUMARASI)?)?$|KIMLIK|^(DR|DOKTOR|HEKIM)\b|(DOKTOR|HEKIM)\s*(ADI|SOYADI|AD SOYAD|BILGI)|DUZENLEYEN|ONAYLAYAN|IMZA|DIPLOMA|TESCIL|KULLANICI|BABA|ANNE|ADRES|TELEFON|^TEL\b|CEP|E-?POSTA|SICIL|PROVIZYON|SIGORTALI|YAKINLIK|MERNIS/;
-  const BILINEN = /BRANS|UZMANLIK|TESIS|TARIH|TURU|SURE|KODU|ACIKLAMA|TANI|DOZ|SEMA|FORM|ADET|CINSIYET|YAS|PERIYOT|MADDE|^NO$|RAPOR/;
-  function raporOzeti(metin, ops) {
-    ops = ops || {};
-    const bugun = ops.today || today();
-    const gizle = (ops.gizle || []).flatMap(x => norm(x).split(' ')).filter(w => w.length >= 3);
-    const etiket = c => norm(c).replace(/[\s:.]+$/, '');
-    const hassasMi = c => { const n = etiket(c); return n.length > 0 && n.length <= 40 && HASSAS.test(n) && !/BRANS|UZMANLIK/.test(n); };
-    const dogumMu = c => /^DOGUM TARIHI?$|^DOGUM$/.test(etiket(c));
-    const yas = v => {
-      const d = parseDate(v);
-      if (!d) return '';
-      let y = bugun.getUTCFullYear() - d.getUTCFullYear();
-      if (bugun.getUTCMonth() < d.getUTCMonth() || (bugun.getUTCMonth() === d.getUTCMonth() && bugun.getUTCDate() < d.getUTCDate())) y--;
-      return y >= 0 && y < 130 ? `yaş ${y}` : '';
-    };
-    const out = [];
-    let gizliSutun = null, sutunSayisi = 0, yasSutun = -1;
-    for (const satir of String(metin || '').split(/\r?\n/)) {
-      let h = satir.split('\t').map(x => x.replace(/\s+/g, ' ').trim());
-      // Önceki başlık satırındaki gizli sütunlar (ör. Dr. Adı Soyadı | Branş | Diploma No)
-      if (gizliSutun && h.length === sutunSayisi) {
-        h = h.map((c, i) => gizliSutun.includes(i) && c ? '[gizli]' : (i === yasSutun ? (yas(c) || '[gizli]') : c));
-      } else {
-        gizliSutun = null; yasSutun = -1;
-        const hassas = h.map((c, i) => hassasMi(c) ? i : -1).filter(i => i >= 0);
-        const dogum = h.findIndex(dogumMu);
-        // Başlık satırı: hücrelerin hepsi kısa etiket, ":" yok, en az bir hassas sütun.
-        const baslik = h.length >= 2 && (hassas.length || dogum >= 0) && h.every(c => c.length <= 40 && !c.includes(':')) &&
-          h.filter(c => c).every(c => hassasMi(c) || dogumMu(c) || BILINEN.test(etiket(c)));
-        if (baslik) { gizliSutun = hassas; sutunSayisi = h.length; yasSutun = dogum; out.push(h.join(' | ')); continue; }
-        // Etiket : değer biçimi. Etiketten sonraki ilk dolu hücre değerdir.
-        for (let i = 0; i < h.length; i++) {
-          const c = h[i];
-          const ic = c.match(/^([^:]{1,40}):\s*(.+)$/);
-          if (ic && (hassasMi(ic[1]) || dogumMu(ic[1]))) { h[i] = ic[1] + ': ' + (dogumMu(ic[1]) ? (yas(ic[2]) || '[gizli]') : '[gizli]'); continue; }
-          if (!hassasMi(c) && !dogumMu(c)) continue;
-          for (let j = i + 1; j < h.length; j++) {
-            if (!h[j] || h[j] === ':') continue;
-            if (BILINEN.test(etiket(h[j])) && h[j].length <= 30 && !/\d/.test(h[j])) break;
-            h[j] = dogumMu(c) ? (yas(h[j].replace(/^:\s*/, '')) || '[gizli]') : '[gizli]';
-            i = j;
-            break;
-          }
-        }
-      }
-      let t = h.filter(c => c !== '').join(' | ');
-      t = t.replace(/\b\d{11}\b/g, '[gizli]')
-        .replace(/\b(?:\+?90\s?)?0?5\d{2}\s?\d{3}\s?\d{2}\s?\d{2}\b/g, '[gizli]')
-        .replace(/\S+@\S+\.\S+/g, '[gizli]')
-        .replace(/(?:^|(?<=[\s|(]))(?:Prof|Doç|Doc|Uzm|Op|Dr|PROF|DOÇ|UZM|DR)\.\s*(?:(?:Prof|Doç|Doc|Uzm|Op|Dr|PROF|DOÇ|UZM|DR)\.\s*)*(?:[A-ZÇĞİÖŞÜ][a-zçğıöşü]+|[A-ZÇĞİÖŞÜ]{2,})(?:\s+(?:[A-ZÇĞİÖŞÜ][a-zçğıöşü]+|[A-ZÇĞİÖŞÜ]{2,})){0,2}/g, 'Dr. [gizli]');
-      if (gizle.length) {
-        t = t.split(/(\s+|\|)/).map(w => gizle.includes(norm(w).replace(/[^A-Z]/g, '')) ? '[gizli]' : w).join('');
-      }
-      if (t.replace(/[\s|:\-]/g, '')) out.push(t);
-    }
-    const sonuc = out.join('\n');
-    return sonuc.length > (ops.sinir || 12000) ? sonuc.slice(0, ops.sinir || 12000) + '\n[...]' : sonuc;
-  }
-
   const api = {
     norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
     workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, tedaviAnahtari, evaluate,
     formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
-    fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKodlari, ilacKodlari, kodlariBul, raporOzeti, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa,
+    fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKodlari, ilacKodlari, kodlariBul, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa,
     kutuHesapla, elleIlac, elleDoz, ilacAra
   };
   root.MedulaRules = api;

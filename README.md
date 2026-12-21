@@ -213,64 +213,6 @@ Kontrolden sonra Medula rapor ekranında kalır. Yeni bir liste yaptığınızda
 
 Program rapor ekranlarını okuyamazsa butonun altında hata yazar. Bu durumda rapor ekranını açık bırakın. Sonra Ayarlar > İleri düzey > "Tanı bilgisini kopyala" butonuna basın ve metni geliştiriciye gönderin.
 
-## Yapay zeka ile ödeme şartı kontrolü
-
-Rapor Kontrol, ilacın raporda olup olmadığını ve raporun bitiş tarihini kontrol eder. Yapay zeka kontrolü bir adım daha ileri gider. Yapay zeka ilacın SGK ödeme şartlarını okur ve raporun bu şartlara uyup uymadığını yazar. Örnek şartlar: tanı, uzman hekim raporu veya sağlık kurulu raporu, hekimin branşı, raporda yazması gereken tetkik değerleri (ör. LDL, HbA1c), doz.
-
-Yapay zeka ödeme şartlarını hafızadan yazmaz. Program SGK'nın resmi SUT metnini içinde taşır. Yapay zeka bu metinden ilacın maddesini bulur ve okur. Kaynak: [SGK 12/12/2026 İşlenmiş Güncel 2013 SUT](https://www.sgk.gov.tr/duyuru/detay/12122026-SUT-Degisiklik-Tebligi-Islenmis-Guncel-2013-SUT-2026-12-15-09-25-03) (4. bölüm ilaç kuralları ve EK-4/F listesi).
-
-### Kurulum
-
-1. [console.anthropic.com](https://console.anthropic.com) adresinde hesap açın. Bu hesap claude.ai hesabından ayrıdır. Hesaba ödeme yöntemi ekleyin.
-2. "API Keys" bölümünde yeni bir anahtar oluşturun. Anahtar `sk-ant-` ile başlar.
-3. Programda Ayarlar > Yapay zeka bölümünü açın.
-4. "Yapay zeka kontrolünü aç" kutusunu işaretleyin.
-5. Anahtarı "Claude API anahtarı" alanına yapıştırın. "Dene" butonuna basın. "Anahtar çalışıyor." yazmalı.
-6. Sayfanın altındaki "Kaydet" butonuna basın.
-
-Anahtar yalnız bu bilgisayarda, şifreli saklanır. Kayıttan sonra alan boş görünür ve "Kayıtlı anahtar var" yazar. Anahtarı değiştirmek için yeni anahtarı yazın ve kaydedin. Silmek için "Sil" butonuna basın.
-
-Model seçimi:
-
-- **Claude Opus 5.5:** en dikkatli model. Varsayılan budur.
-- **Claude Sonnet 5.5:** daha ucuz.
-
-### Kullanım
-
-1. Rapor Kontrol butonuna basın ve sonucu bekleyin.
-2. Sonucun altında "Ödeme şartlarını yapay zeka ile kontrol et" butonu çıkar. Butona basın.
-3. Program her rapor için yapay zekaya bir istek gönderir. Her rapor 30 saniye ile 2 dakika sürebilir.
-4. Her ilaç için sonuç yazar:
-   - **Uygun** (yeşil): rapor ödeme şartlarına uyuyor.
-   - **Uygun değil** (kırmızı): rapor bir şarta açıkça uymuyor.
-   - **Belirsiz** (sarı): şartı doğrulayacak bilgi raporda yok veya okunamadı.
-5. Her sonuçta SUT madde numarası, kısa gerekçe ve eksik bilgiler yazar.
-
-Bu sonuç yapay zeka önerisidir. Son kararı siz verin. Yapay zeka hata yapabilir. Önemli durumda SUT maddesini kendiniz okuyun.
-
-Buton yalnız raporu bulunan ilaçlar için çıkar. Tıbbi malzemeler (ör. iğne ucu, şeker ölçüm çubuğu) yapay zekaya gönderilmez.
-
-### Gizlilik
-
-Yapay zekaya bu bilgiler gönderilmez: T.C. numarası, hasta adı soyadı, hekim adı, diploma numarası, telefon, adres, hasta notları. Program rapor ekranının metnini gönderilmeden önce temizler. Bu bilgilerin yerine "[gizli]" yazar. Doğum tarihi yerine yalnız yaş gönderilir.
-
-Gönderilen bilgiler: rapor tarihleri, tanı kodları ve adları, rapor türü, hekimin branşı, açıklamalar (ör. tetkik değerleri), etken maddeler ve tedavi şeması, yaş, cinsiyet, ilaç adı, etken madde, SGK kodu, ATC kodu, doz ve kutu sayısı.
-
-Bilgiler Anthropic firmasının Claude API hizmetine gider. Yapay zeka kontrolü kapalıyken (varsayılan) program internete hiçbir bilgi göndermez.
-
-### Ücret
-
-Her kontrol, Anthropic hesabınızdan ücret alır. Ücret, okunan SUT metninin uzunluğuna göre değişir. Sonucun altında kullanılan jeton (token) sayısı yazar. Hesabınızdaki kullanımı console.anthropic.com adresinde görebilirsiniz. Ücreti azaltmak için Sonnet 5.5 modelini seçin.
-
-### Hata mesajları
-
-- "API anahtarı geçersiz": anahtarı kontrol edin veya yeni anahtar oluşturun.
-- "Çok sık istek gönderildi veya hesapta kullanım sınırı doldu": biraz bekleyin. Hesapta bakiye olduğunu kontrol edin.
-- "Yapay zeka bu isteği cevaplamadı": raporu kendiniz kontrol edin.
-- "Yapay zeka sunucusuna bağlanılamadı": internet bağlantısını kontrol edin.
-
-Model isteği reddederse sunucu isteği uygun bir yedek modelle kendisi tekrar dener (Anthropic "server-side fallback" özelliği). Bu durumda sonucun altında yedek modelin adı yazar.
-
 ## İlaç ekle (arama kutusu)
 
 Hasta listede olmayan bir ilaç isterse siyah listenin üstündeki "İlaç ekle" kutusunu kullanın.
@@ -377,7 +319,6 @@ Ayarlar sekmesinde şunları değiştirebilirsiniz:
 - Resmi tatiller. 2027 dini bayram tarihlerini Diyanet takviminden kontrol edin.
 - İlaç grupları. Program bir ilacı yanlış gruba koyarsa, ilacın adını doğru listeye ekleyin.
 - Medula girişi: kullanıcı adı ve şifre.
-- Yapay zeka: kontrolü açma, Claude API anahtarı, model.
 - Hasta rehberi: Excel dosyasından içe aktarma, otomatik kaydı kapatma, rehberi silme.
 - İleri düzey: Medula adresi ve tablo sütun başlıkları.
 
@@ -394,8 +335,6 @@ Program, Medula ekranını görmeden yazıldı. Alan, buton ve sütun adlarını
 ## Gizlilik
 
 Program hiçbir veriyi internete göndermez. İlaç bilgileri programın içindedir, program bunları internetten almaz. Yalnız Medula sayfasını açar. Hasta bilgileri yalnız bu bilgisayarda kalır.
-
-Tek istisna yapay zeka kontrolüdür. Bu kontrol kapalı gelir. Açarsanız ve butona basarsanız program temizlenmiş rapor bilgisini Claude API hizmetine gönderir. T.C., ad soyad ve hekim adı gönderilmez. Ayrıntı: "Yapay zeka ile ödeme şartı kontrolü" bölümü.
 
 ## Geliştirici notları
 
@@ -424,27 +363,6 @@ Sonra eczanede bulunan kodları (`data/ek-kodlar.json`, barkod ve kod) ekleyin:
 ```bash
 node scripts/kod_ekle.js
 ```
-
-SUT metnini (yapay zeka kontrolünün kaynağı) yenilemek için:
-
-1. SGK sitesinden "İşlenmiş Güncel 2013 SUT" zip dosyasını indirin ve açın.
-2. SUT docx dosyasını ve EK-4/F doc dosyasını markdown biçimine çevirin (üstü çizili eski metin `~~` ile işaretlenir, betik bu metni atar):
-
-```bash
-pandoc SUT.docx -t markdown --wrap=none -o sut.md
-```
-
-```bash
-soffice --headless --convert-to docx EK-4F.doc && pandoc EK-4F.docx -t markdown --wrap=none -o ek4f.md
-```
-
-3. Betiği çalıştırın. Betik `data/sut.json` dosyasını yazar:
-
-```bash
-node scripts/sut_ayristir.js sut.md ek4f.md "12.12.2026" "SGK duyuru adresi"
-```
-
-Yapay zeka kodu `src/yapayzeka.js` dosyasındadır. Testler gerçek API'yi çağırmaz, yerel sahte sunucu kullanır. Uçtan uca testte `YZ_ADRES` ortam değişkeni API adresini sahte sunucuya yönlendirir.
 
 ```bash
 npm test

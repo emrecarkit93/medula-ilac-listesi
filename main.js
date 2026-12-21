@@ -4,7 +4,6 @@ const { app, BrowserWindow, WebContentsView, ipcMain, clipboard, globalShortcut,
 const path = require('path');
 const fs = require('fs');
 const DEFAULTS = require('./src/defaults');
-const Y = require('./src/yapayzeka');
 const R = require('./src/rules');
 const P = require('./src/page');
 const H = require('./src/rehber');
@@ -43,22 +42,11 @@ function ayarlariOku() {
   if (a.medulaAdres === ESKI_ADRES) a.medulaAdres = DEFAULTS.medulaAdres;
   a.sifre = coz(kayitli.sifreSakli);
   delete a.sifreSakli;
-  // Yapay zeka API anahtarı ekrana gönderilmez, yalnız kayıtlı olup olmadığı bildirilir.
-  a.yzAnahtarVar = !!coz(kayitli.yzAnahtarSakli);
-  delete a.yzAnahtarSakli;
-  delete a.yzAnahtar;
   return a;
 }
-function yzAnahtari() {
-  try { return coz(JSON.parse(fs.readFileSync(ayarDosyasi(), 'utf8')).yzAnahtarSakli); } catch { return ''; }
-}
-function ayarlariYaz(a, yeniAnahtar) {
-  // Anahtar alanı boş kalırsa eski anahtar korunur. Silmek için yeniAnahtar === null.
-  const anahtar = yeniAnahtar === null ? '' : (String(a.yzAnahtar || '').trim() || yzAnahtari());
-  const k = { ...a, sifreSakli: sifrele(a.sifre || ''), yzAnahtarSakli: sifrele(anahtar) };
+function ayarlariYaz(a) {
+  const k = { ...a, sifreSakli: sifrele(a.sifre || '') };
   delete k.sifre;
-  delete k.yzAnahtar;
-  delete k.yzAnahtarVar;
   fs.mkdirSync(path.dirname(ayarDosyasi()), { recursive: true });
   fs.writeFileSync(ayarDosyasi(), JSON.stringify(k, null, 2), 'utf8');
 }
@@ -589,9 +577,7 @@ ipcMain.handle('rapor:kontrol', async (e, istek) => {
       else {
         onceki = d.r.imza;
         rapor = { takip: d.r.takip || s0.takip, no: d.r.no || s0.no, baslangic: d.r.baslangic || s0.baslangic,
-          bitis: d.r.bitis || s0.bitis, etkenler: d.r.etkenler, metin: d.r.metin,
-          // Yapay zeka kontrolü için kişisel bilgileri silinmiş özet
-          ozet: R.raporOzeti(d.r.satirMetin, { gizle: istek.gizle || [], today: bugun }) };
+          bitis: d.r.bitis || s0.bitis, etkenler: d.r.etkenler, metin: d.r.metin };
         // Kodu olan ilaç, kodu raporda bulununca bulunmuş sayılır (yalnız adla eşleşirse diğer raporlara da bakılır).
         for (const x of aranan) {
           if (x.bulundu) continue;
@@ -663,34 +649,6 @@ ipcMain.handle('nav', (_e, cmd, url) => {
 // ---------- Ayarlar, pano, dosya ----------
 ipcMain.handle('ayarlar:oku', () => ayarlariOku());
 ipcMain.handle('ayarlar:yaz', (_e, a) => { ayarlariYaz(a); hazirIslemler.forEach(f => f()); return ayarlariOku(); });
-// ---------- Yapay zeka ile ödeme şartı kontrolü ----------
-ipcMain.handle('yz:anahtarSil', () => { ayarlariYaz(ayarlariOku(), null); return ayarlariOku(); });
-ipcMain.handle('yz:dene', async (_e, { anahtar, model } = {}) => {
-  const k = String(anahtar || '').trim() || yzAnahtari();
-  if (!k) return { ok: false, hata: 'API anahtarı yazılmadı.' };
-  return Y.anahtarDene({ anahtar: k, model, adres: process.env.YZ_ADRES });
-});
-let yzMesgul = false;
-ipcMain.handle('yz:kontrol', async (e, { rapor, ilaclar } = {}) => {
-  const a = ayarlariOku();
-  if (!a.yzAcik) return { ok: false, hata: 'Yapay zeka kapalı. Ayarlar > Yapay zeka bölümünden açın.' };
-  const anahtar = yzAnahtari();
-  if (!anahtar) return { ok: false, hata: 'API anahtarı yok. Ayarlar > Yapay zeka bölümüne anahtarı yazın.' };
-  if (yzMesgul) return { ok: false, hata: 'Yapay zeka kontrolü zaten çalışıyor.' };
-  if (!rapor || !Array.isArray(ilaclar) || !ilaclar.length) return { ok: false, hata: 'Kontrol edilecek ilaç yok.' };
-  yzMesgul = true;
-  try {
-    // Yalnız gerekli alanlar gönderilir. T.C., hasta adı ve hasta notu gönderilmez.
-    const temiz = ilaclar.slice(0, 20).map(d => ({ ad: String(d.ad || ''), etken: String(d.etken || ''), kodlar: (d.kodlar || []).map(String),
-      atc: String(d.atc || ''), doz: String(d.doz || ''), kutu: d.kutu || '' }));
-    const r = { ozet: String(rapor.ozet || ''), baslangic: String(rapor.baslangic || ''), bitis: String(rapor.bitis || '') };
-    return await Y.kontrolEt({ anahtar, model: a.yzModel, adres: process.env.YZ_ADRES, rapor: r, ilaclar: temiz,
-      durum: m => { try { e.sender.send('yz:durum', m); } catch {} } });
-  } finally {
-    yzMesgul = false;
-  }
-});
-
 ipcMain.handle('ayarlar:varsayilan', () => { try { fs.unlinkSync(ayarDosyasi()); } catch {} return ayarlariOku(); });
 ipcMain.handle('pano:oku', () => clipboard.readText());
 ipcMain.handle('pano:yaz', (_e, t) => clipboard.writeText(String(t)));
