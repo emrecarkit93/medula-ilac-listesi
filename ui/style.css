@@ -65,6 +65,10 @@ input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px s
 .form label input, .form label select, .form label textarea { margin-top: 4px; font-weight: 400; }
 .form h3 { margin: 0 0 10px; }
 .form summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
+.form details.ic-katla { border: 0; padding: 0; background: none; margin: 0; }
+.form details.ic-katla > summary { margin-bottom: 0; }
+.form details.ic-katla[open] > summary { margin-bottom: 8px; }
+.form details.ic-katla > summary h3 { display: inline; margin: 0; vertical-align: middle; }
 .satir { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .satir input { flex: 1; }
 /* T.C. kutusunun yanındaki butonlar: Listele üstte, Yapıştır ve listele altta */

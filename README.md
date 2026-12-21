@@ -162,7 +162,7 @@ Program ilacın kodunu bulamazsa ilacın hemen altında "SGK kodu bulunamadı:" 
 
 Kod "SGK" ile başlar ve 6 karakterdir. Yanlış yazarsanız alanın altında uyarı çıkar. Program kodu kaydeder. Bu ilaç sonraki listelerde de bu kod ile kontrol edilir ve kodun yanında "(elle yazıldı)" yazar.
 
-Kodu değiştirmek için kodun yanındaki kalem ikonuna basın. Açılan alanda yeni kodu yazın ve "Kaydet" butonuna basın. "Sil" butonu yalnız elle veya rapordan kayıtlı kod varsa çıkar ve o kaydı siler. Silince ilaç veritabanındaki koduna geri döner. Kayıtlı kodları Ayarlar > İlaç bilgileri bölümünde de görebilir ve silebilirsiniz. Rapor Kontrol yapıldıysa sonuç yeni koda göre hemen güncellenir.
+Kodu değiştirmek için kodun yanındaki kalem ikonuna basın. Açılan alanda yeni kodu yazın ve "Kaydet" butonuna basın. "Sil" butonu yalnız elle veya rapordan kayıtlı kod varsa çıkar ve o kaydı siler. Silince ilaç veritabanındaki koduna geri döner. Kayıtlı kodları Ayarlar > İlaç bilgileri bölümünde de görebilir ve silebilirsiniz. Bu bölüm kapalı gelir. "İlaç bilgileri" başlığına tıklayınca açılır. Rapor Kontrol yapıldıysa sonuç yeni koda göre hemen güncellenir.
 
 Program ilacın grubunu (antibiyotik, ağrı kesici, kas gevşetici, mide koruyucu) önce ATC koduna göre bulur. ATC kodu yoksa ilacın adına bakar.
 

@@ -232,6 +232,14 @@ const { _electron: electron } = require('playwright-core');
   console.log('YENİ LİSTEDE SANELOC ETKEN:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => /SANELOC/.test(t.innerText)).map(t => (t.querySelector('.etken') || {}).textContent))));
   await win.click('[data-sekme=ayarlar]');
   console.log('AYARLARDA KAYIT:', JSON.stringify(await win.$$eval('#elleEtkenListe li', ls => ls.map(l => l.innerText.replace(/\s+/g, ' ')))));
+  // İlaç bilgileri başlığı katlanabilir: varsayılan kapalı, başlığa tıklayınca açılır
+  console.log('İLAÇ BİLGİLERİ KATLANIR:', '| başta kapalı:', (await win.getAttribute('.ic-katla', 'open')) === null, '| liste görünür (kapalı):', await win.isVisible('#elleEtkenListe'));
+  if (process.env.EKRANKATLA1) await win.locator('.ic-katla').screenshot({ path: process.env.EKRANKATLA1 });
+  await win.click('.ic-katla > summary');
+  await win.waitForTimeout(200);
+  console.log('  açınca liste görünür:', await win.isVisible('#elleEtkenListe'), '| open:', (await win.getAttribute('.ic-katla', 'open')) !== null);
+  if (process.env.EKRANKATLA2) await win.locator('.ic-katla').screenshot({ path: process.env.EKRANKATLA2 });
+  await win.click('.ic-katla > summary');
   await win.click('[data-sekme=liste]');
   // 4c) SGK kodu bulunamayan ilaç: ilacın altında kod alanı, elle kaydet, düzenle, sil
   console.log('SGK KODLARI:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.map(t => t.querySelector('.ad').textContent.slice(0, 14) + ' = ' + ((t.querySelector('.kod-satir b') || {}).textContent || (t.querySelector('.kod-gir') ? 'FORM' : '-'))))));
