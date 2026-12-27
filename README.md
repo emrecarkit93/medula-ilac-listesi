@@ -116,18 +116,29 @@ Not, arama önerilerinde hastanın adının altında küçük yazıyla görünü
 
 ### Rehberi başka bilgisayara taşıma
 
-Program dosyasını (`.exe`) kopyalarsanız hasta bilgileri yeni bilgisayara gelmez. Rehber, Windows kullanıcı klasöründe (`%APPDATA%\Medula Ilac Listesi`) durur. Bu klasörü kopyalamak da yetmez, çünkü Windows rehberi o bilgisayardaki kullanıcıya özel şifreler.
+Hastalar, programın (`.exe`) yanındaki `hasta-rehberi.json` dosyasında durur. Program bu dosyayı kendisi oluşturur ve günceller.
 
-Eski bilgisayarda:
+**Dikkat:** Bu dosya şifresizdir. Dosyayı açan herkes hasta adlarını, T.C. numaralarını ve notları okuyabilir. Dosyayı e-posta veya WhatsApp ile göndermeyin. Programı başka birine verirken yalnız `.exe` dosyasını verin.
 
-1. Ayarlar > Hasta rehberi bölümünü açın.
-2. "Yedek parolası" kutusuna en az 8 karakterli bir parola yazın.
-3. "Yedek al" butonuna basın ve dosyayı bir USB belleğe kaydedin.
+1. Eski bilgisayarda programı bir kez açın. Ayarlar > Hasta rehberi bölümünde hasta dosyasının yeri yazar.
+2. Programı kapatın.
+3. `.exe` dosyasını ve `hasta-rehberi.json` dosyasını birlikte kopyalayın.
+4. Yeni bilgisayarda iki dosyayı aynı klasöre koyun ve programı açın.
+5. Taşıma bitince dosyayı USB bellekten silin.
 
-Yeni bilgisayarda:
+- Program ayrıca Windows kullanıcı klasöründe şifreli bir kopya tutar. Programı başka bir klasöre koyarsanız hastalar kaybolmaz, program dosyayı yeni klasörde yeniden oluşturur. Eski klasördeki dosyayı elle silin.
+- Yeni bilgisayarda zaten hasta varsa iki rehber birleşir. Hiçbir hasta silinmez.
+- "Rehberi sil" butonu programın yanındaki dosyayı da siler.
+- Program klasöre yazamazsa Ayarlar > Hasta rehberi bölümünde kırmızı bir uyarı çıkar. Programı yazma izni olan bir klasöre taşıyın, ör. Belgeler.
+- Medula şifresi, ayarlar ve elle yazılan etken madde bilgileri bu dosyada yoktur.
 
-1. Aynı bölümü açın ve aynı parolayı yazın.
-2. "Yedekten yükle" butonuna basın ve dosyayı seçin.
+### Parolalı yedek
+
+Hastaları parola ile korunan bir dosya ile taşımak isterseniz:
+
+1. Ayarlar > Hasta rehberi bölümünde "Yedek parolası" kutusuna en az 8 karakterli bir parola yazın.
+2. "Yedek al" butonuna basın ve dosyayı kaydedin.
+3. Öteki bilgisayarda aynı parolayı yazın, "Yedekten yükle" butonuna basın ve dosyayı seçin.
 
 - Yedek; hasta adlarını, T.C. numaralarını, notları ve son listelenme tarihlerini içerir. Ayarları, Medula şifresini ve elle yazılan etken madde bilgilerini içermez.
 - Yeni bilgisayardaki kayıtlar silinmez. Bir hastanın iki tarafta da notu varsa yeni bilgisayardaki not kalır.
@@ -138,7 +149,7 @@ Yeni bilgisayarda:
 
 Kutuya T.C. numarasının en az 3 hanesini yazdığınızda, bu rakamlarla başlayan numaralar listelenir. Rakamla aramada numaranın tamamı görünür. 11 haneyi yazıp Enter tuşuna basarsanız program listeyi hemen yapar.
 
-Rehber yalnız bu bilgisayarda ve şifreli saklanır. Program TEBEOS veritabanını okumaz ve değiştirmez.
+Rehber, programın yanındaki şifresiz `hasta-rehberi.json` dosyasında saklanır. Program TEBEOS veritabanını okumaz ve değiştirmez.
 
 Güvenlik kontrolü: Medula sayfasında T.C. numarasının ilk 8 hanesi görünür. Program bunu yazdığınız numara ile karşılaştırır. Numaralar tutmazsa kırmızı bir uyarı gösterir ve adı rehbere kaydetmez.
 
@@ -361,7 +372,7 @@ Program, Medula ekranını görmeden yazıldı. Alan, buton ve sütun adlarını
 
 ## Gizlilik
 
-Program hiçbir veriyi internete göndermez. İlaç bilgileri programın içindedir, program bunları internetten almaz. Yalnız Medula sayfasını açar. Hasta bilgileri yalnız bu bilgisayarda kalır. Siz "Yedek al" ile dosya kaydederseniz bu dosya parola ile şifrelenir.
+Program hiçbir veriyi internete göndermez. İlaç bilgileri programın içindedir, program bunları internetten almaz. Yalnız Medula sayfasını açar. Hasta rehberi, programın yanındaki `hasta-rehberi.json` dosyasında şifresiz durur. Bu dosyayı kopyalarsanız hasta bilgileri de kopyalanır. "Yedek al" ile kaydettiğiniz dosya parola ile şifrelenir.
 
 ## Geliştirici notları
 

@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('api', {
   dosyaGoster: p => ipcRenderer.invoke('dosya:goster', p),
   rehberAra: q => ipcRenderer.invoke('rehber:ara', q),
   rehberSayi: () => ipcRenderer.invoke('rehber:sayi'),
+  rehberKonum: () => ipcRenderer.invoke('rehber:konum'),
   rehberKaydet: v => ipcRenderer.invoke('rehber:kaydet', v),
   rehberIceAktar: t => ipcRenderer.invoke('rehber:iceAktar', t),
   rehberDosya: () => ipcRenderer.invoke('rehber:dosya'),

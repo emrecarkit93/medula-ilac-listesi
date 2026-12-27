@@ -1,2 +1,5 @@
 node_modules/
 dist/
+# Hasta bilgisi: depo herkese açık, asla eklenmez
+hasta-rehberi*.json*
+*.milyedek

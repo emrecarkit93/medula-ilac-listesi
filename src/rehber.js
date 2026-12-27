@@ -1,5 +1,5 @@
 // Hasta rehberi: T.C. ve ad. Arama ve içe aktarma (Excel'den yapıştırma veya CSV).
-// Veriler yalnız bu bilgisayarda saklanır. TEBEOS veritabanına dokunulmaz.
+// Program verileri internete göndermez. TEBEOS veritabanına dokunulmaz.
 'use strict';
 const R = require('./rules');
 
@@ -105,7 +105,7 @@ function ayristir(girdi) {
   return sonuc;
 }
 
-// Yedekteki rehberi var olan rehbere kat. Bu bilgisayardaki kayıt silinmez, yazılmış not korunur.
+// Yedekteki veya öteki dosyadaki rehberi var olan rehbere kat. Var olan kayıt silinmez, yazılmış not korunur.
 // Ad farklıysa son listelenme tarihi yeni olan ad kalır.
 function birlestir(rehber, gelen) {
   const say = { eklendi: 0, guncellendi: 0, ayni: 0, atlandi: 0 };

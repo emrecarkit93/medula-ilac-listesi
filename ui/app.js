@@ -988,7 +988,13 @@
   }
 
   async function rehberSayiGoster() {
-    $('rehberSayi').textContent = `Rehberde ${await api.rehberSayi()} hasta var.`;
+    const sayi = await api.rehberSayi();
+    const { dosya, hata } = await api.rehberKonum();
+    $('rehberSayi').textContent = `Rehberde ${sayi} hasta var.`;
+    $('rehberKonum').textContent = hata
+      ? `Hasta dosyası güncellenemedi: ${dosya} (${hata}). Rehber yalnız bu bilgisayarda kayıtlı. Programı yazma izni olan bir klasöre taşıyın, ör. Belgeler.`
+      : dosya && sayi ? `Hasta dosyası: ${dosya}` : '';
+    $('rehberKonum').className = hata ? 'durum hata' : 'ipucu';
   }
   function rehberSonuc(r) {
     if (!r) return;
@@ -1017,10 +1023,11 @@
     rehberSonuc(r);
   };
   $('rehberSil').onclick = async () => {
-    if (!confirm('Hasta rehberindeki tüm kayıtlar silinsin mi? (TEBEOS etkilenmez)')) return;
+    if (!confirm('Hasta rehberindeki tüm kayıtlar ve programın yanındaki hasta dosyası silinsin mi? (TEBEOS etkilenmez)')) return;
     await api.rehberSil();
-    $('rehberDurum').textContent = 'Rehber silindi.';
-    $('rehberDurum').className = 'durum tamam';
+    const { dosya, hata } = await api.rehberKonum();
+    $('rehberDurum').textContent = hata ? `Rehber bu bilgisayardan silindi, ama hasta dosyası silinemedi. Dosyayı elle silin: ${dosya}` : 'Rehber silindi.';
+    $('rehberDurum').className = 'durum ' + (hata ? 'hata' : 'tamam');
     rehberSayiGoster();
     kaynakGoster();
   };

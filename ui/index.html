@@ -141,8 +141,9 @@
       <div class="kart form">
         <details class="ic-katla" id="katlaRehber">
           <summary><h3>Hasta rehberi</h3></summary>
-          <p class="ipucu">Rehber, hastayı adıyla bulmanızı sağlar. Yalnız bu bilgisayarda, şifreli saklanır. TEBEOS veritabanına dokunulmaz. Excel dosyasında T.C. ve ad soyad sütunları olmalı (ör. hasta_ad, hasta_soyad, hasta_tc). "Not" veya "Açıklama" sütunu varsa hasta notu olarak alınır. Telefon sütunları alınmaz.</p>
+          <p class="ipucu">Rehber, hastayı adıyla bulmanızı sağlar. Hastalar programın yanındaki <b>hasta-rehberi.json</b> dosyasında durur. Başka bilgisayara geçerken programı ve bu dosyayı birlikte kopyalayın. Dosya şifresizdir: dosyayı açan herkes hasta adlarını, T.C. numaralarını ve notları okuyabilir. TEBEOS veritabanına dokunulmaz. Excel dosyasında T.C. ve ad soyad sütunları olmalı (ör. hasta_ad, hasta_soyad, hasta_tc). "Not" veya "Açıklama" sütunu varsa hasta notu olarak alınır. Telefon sütunları alınmaz.</p>
           <p id="rehberSayi" class="rehber-sayi"></p>
+          <p id="rehberKonum" class="ipucu"></p>
           <label class="onay"><input type="checkbox" data-ayar="rehberKaydet"> Listelenen her hastanın adını ve T.C. numarasını rehbere kaydet</label>
           <label>Hasta listesi yapıştır (Excel'den satırları kopyalayın: T.C. ve ad soyad sütunları)
             <textarea id="rehberMetin" rows="4" spellcheck="false" placeholder="T.C. Kimlik No&#9;Adı&#9;Soyadı"></textarea>
@@ -152,14 +153,14 @@
             <button type="button" id="rehberDosya">Excel dosyasından içe aktar (.xlsx veya CSV)</button>
             <button type="button" id="rehberSil">Rehberi sil</button>
           </div>
-          <label>Başka bilgisayara taşıma: yedek parolası (en az 8 karakter)
+          <label>Parolalı yedek (isteğe bağlı): yedek parolası (en az 8 karakter)
             <input type="password" id="yedekParola" autocomplete="off">
           </label>
           <div class="satir">
             <button type="button" id="rehberYedekAl">Yedek al</button>
             <button type="button" id="rehberYedekYukle">Yedekten yükle</button>
           </div>
-          <p class="ipucu">Programı kopyalamak rehberi taşımaz. Eski bilgisayarda "Yedek al" ile bir dosya kaydedin. Yeni bilgisayarda aynı parolayı yazın, "Yedekten yükle" butonuna basın ve dosyayı seçin. Parolayı unutursanız yedek açılamaz.</p>
+          <p class="ipucu">Hastaları parola ile korunan bir dosya ile taşımak için kullanın. "Yedek al" ile dosyayı kaydedin. Öteki bilgisayarda aynı parolayı yazın, "Yedekten yükle" butonuna basın ve dosyayı seçin. Parolayı unutursanız yedek açılamaz.</p>
           <p id="rehberDurum" class="durum"></p>
         </details>
       </div>

@@ -823,19 +823,61 @@ ipcMain.handle('kod:sil', (_e, ad) => {
   return k;
 });
 
-// ---------- Hasta rehberi (yalnız bu bilgisayarda, şifreli) ----------
+// ---------- Hasta rehberi ----------
+// İki yerde durur:
+//  1) Programın (.exe) yanındaki hasta-rehberi.json: ŞİFRESİZ. Programla birlikte kopyalanınca hastalar taşınır.
+//  2) Windows kullanıcı klasöründeki şifreli kopya: dosya yoksa veya yazılamazsa kayıp olmaz.
 const rehberDosyasi = () => path.join(app.getPath('userData'), 'hasta-rehberi.dat');
+// PORTABLE_EXECUTABLE_DIR: taşınabilir .exe'nin bulunduğu klasör (electron-builder verir)
+const yanDosya = process.env.PORTABLE_EXECUTABLE_DIR ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'hasta-rehberi.json') : '';
+let yanHata = '';
+let yanOkunamadi = false; // dosya var ama okunamadı: üzerine yazılmaz
 let rehberOnbellek = null;
+function yanOku() {
+  if (!yanDosya || !fs.existsSync(yanDosya)) return {};
+  let metin;
+  try { metin = fs.readFileSync(yanDosya, 'utf8'); }
+  catch (e) { yanOkunamadi = true; yanHata = e.message; return {}; }
+  try { return JSON.parse(metin.replace(/^\uFEFF/, '')) || {}; }
+  catch {
+    // Bozuk dosya silinmez, adı değişir
+    try { fs.renameSync(yanDosya, yanDosya.replace(/\.json$/, '.bozuk.json')); }
+    catch (e) { yanOkunamadi = true; yanHata = e.message; }
+    return {};
+  }
+}
+function yanYaz(r) {
+  if (!yanDosya || yanOkunamadi) return;
+  try {
+    if (!Object.keys(r).length) fs.rmSync(yanDosya, { force: true });
+    else {
+      // Önce geçici dosya: USB bellek yazarken çıkarılırsa eski dosya bozulmaz
+      fs.writeFileSync(yanDosya + '.tmp', JSON.stringify(r, null, 1), 'utf8');
+      fs.renameSync(yanDosya + '.tmp', yanDosya);
+    }
+    yanHata = '';
+  } catch (e) { yanHata = e.message; }
+}
 function rehberOku() {
   if (rehberOnbellek) return rehberOnbellek;
-  try { rehberOnbellek = JSON.parse(coz(fs.readFileSync(rehberDosyasi(), 'utf8')) || '{}'); }
-  catch { rehberOnbellek = {}; }
-  return rehberOnbellek;
+  const zaman = d => { try { return fs.statSync(d).mtimeMs; } catch { return 0; } };
+  const yanYeni = !!yanDosya && zaman(yanDosya) >= zaman(rehberDosyasi());
+  const yan = yanOku();
+  let yerel = {};
+  try { yerel = JSON.parse(coz(fs.readFileSync(rehberDosyasi(), 'utf8')) || '{}'); } catch {}
+  // İki kayıt birleşir, hiçbir hasta silinmez. Notlarda son yazılan dosya önceliklidir.
+  const r = {};
+  for (const k of yanYeni ? [yan, yerel] : [yerel, yan]) H.birlestir(r, k);
+  rehberOnbellek = r;
+  const ayni = k => JSON.stringify(Object.entries(k).sort()) === JSON.stringify(Object.entries(r).sort());
+  if (yanDosya && Object.keys(r).length && !(ayni(yan) && ayni(yerel))) rehberYaz(r);
+  return r;
 }
 function rehberYaz(r) {
   rehberOnbellek = r;
   fs.mkdirSync(path.dirname(rehberDosyasi()), { recursive: true });
   fs.writeFileSync(rehberDosyasi(), sifrele(JSON.stringify(r)), 'utf8');
+  yanYaz(r);
 }
 function iceAktar(metin) {
   const r = rehberOku();
@@ -846,6 +888,7 @@ function iceAktar(metin) {
 }
 ipcMain.handle('rehber:ara', (_e, q) => H.ara(rehberOku(), q));
 ipcMain.handle('rehber:sayi', () => Object.keys(rehberOku()).length);
+ipcMain.handle('rehber:konum', () => { rehberOku(); return { dosya: yanDosya, hata: yanHata }; });
 ipcMain.handle('rehber:kaydet', (_e, { tc, ad }) => {
   const r = rehberOku();
   const sonuc = H.ekle(r, tc, ad, new Date().toISOString().slice(0, 10));
