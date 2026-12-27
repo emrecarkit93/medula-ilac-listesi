@@ -114,6 +114,26 @@ Her hastaya kısa bir not yazabilirsiniz (en çok 500 harf).
 
 Not, arama önerilerinde hastanın adının altında küçük yazıyla görünür.
 
+### Rehberi başka bilgisayara taşıma
+
+Program dosyasını (`.exe`) kopyalarsanız hasta bilgileri yeni bilgisayara gelmez. Rehber, Windows kullanıcı klasöründe (`%APPDATA%\Medula Ilac Listesi`) durur. Bu klasörü kopyalamak da yetmez, çünkü Windows rehberi o bilgisayardaki kullanıcıya özel şifreler.
+
+Eski bilgisayarda:
+
+1. Ayarlar > Hasta rehberi bölümünü açın.
+2. "Yedek parolası" kutusuna en az 8 karakterli bir parola yazın.
+3. "Yedek al" butonuna basın ve dosyayı bir USB belleğe kaydedin.
+
+Yeni bilgisayarda:
+
+1. Aynı bölümü açın ve aynı parolayı yazın.
+2. "Yedekten yükle" butonuna basın ve dosyayı seçin.
+
+- Yedek; hasta adlarını, T.C. numaralarını, notları ve son listelenme tarihlerini içerir. Ayarları, Medula şifresini ve elle yazılan etken madde bilgilerini içermez.
+- Yeni bilgisayardaki kayıtlar silinmez. Bir hastanın iki tarafta da notu varsa yeni bilgisayardaki not kalır.
+- Parolayı unutursanız yedek açılamaz.
+- Yükleme bitince yedek dosyasını USB bellekten silin.
+
 ### T.C. numarası ile arama
 
 Kutuya T.C. numarasının en az 3 hanesini yazdığınızda, bu rakamlarla başlayan numaralar listelenir. Rakamla aramada numaranın tamamı görünür. 11 haneyi yazıp Enter tuşuna basarsanız program listeyi hemen yapar.
@@ -326,7 +346,7 @@ Ayarlar sekmesinde şunları değiştirebilirsiniz:
 - Resmi tatiller. 2027 dini bayram tarihlerini Diyanet takviminden kontrol edin.
 - İlaç grupları. Program bir ilacı yanlış gruba koyarsa, ilacın adını doğru listeye ekleyin.
 - Medula girişi: kullanıcı adı ve şifre.
-- Hasta rehberi: Excel dosyasından içe aktarma, otomatik kaydı kapatma, rehberi silme.
+- Hasta rehberi: Excel dosyasından içe aktarma, başka bilgisayara taşımak için yedek alma ve yükleme, otomatik kaydı kapatma, rehberi silme.
 - İleri düzey: Medula adresi ve tablo sütun başlıkları.
 
 ## Program tabloyu okuyamazsa
@@ -341,7 +361,7 @@ Program, Medula ekranını görmeden yazıldı. Alan, buton ve sütun adlarını
 
 ## Gizlilik
 
-Program hiçbir veriyi internete göndermez. İlaç bilgileri programın içindedir, program bunları internetten almaz. Yalnız Medula sayfasını açar. Hasta bilgileri yalnız bu bilgisayarda kalır.
+Program hiçbir veriyi internete göndermez. İlaç bilgileri programın içindedir, program bunları internetten almaz. Yalnız Medula sayfasını açar. Hasta bilgileri yalnız bu bilgisayarda kalır. Siz "Yedek al" ile dosya kaydederseniz bu dosya parola ile şifrelenir.
 
 ## Geliştirici notları
 

@@ -8,6 +8,7 @@ const R = require('./src/rules');
 const P = require('./src/page');
 const H = require('./src/rehber');
 const X = require('./src/xlsx');
+const Y = require('./src/yedek');
 
 // Windows görev çubuğu programı bu kimlikle tanır ve exe simgesini gösterir
 if (process.platform === 'win32') app.setAppUserModelId('tr.eczane.medulailaclistesi');
@@ -884,6 +885,39 @@ ipcMain.handle('rehber:dosya', async () => {
   let metin = new TextDecoder('utf-8').decode(buf);
   if (metin.includes('�')) metin = new TextDecoder('windows-1254').decode(buf);
   return iceAktar(metin.replace(/^﻿/, ''));
+});
+// Rehberi başka bilgisayara taşımak için parolalı yedek
+const YEDEK_FILTRE = [{ name: 'Hasta rehberi yedeği', extensions: ['milyedek'] }];
+ipcMain.handle('rehber:yedekAl', async (_e, parola) => {
+  if (String(parola || '').length < Y.EN_AZ_PAROLA) return { hata: `Yedek için en az ${Y.EN_AZ_PAROLA} karakterli bir parola yazın.` };
+  const r = rehberOku();
+  const adet = Object.keys(r).length;
+  if (!adet) return { hata: 'Rehberde hasta yok. Yedek alınmadı.' };
+  const sec = await dialog.showSaveDialog(win, {
+    title: 'Hasta rehberi yedeğini kaydet',
+    defaultPath: path.join(app.getPath('documents'), `hasta-rehberi-${new Date().toISOString().slice(0, 10)}.milyedek`),
+    filters: YEDEK_FILTRE
+  });
+  if (sec.canceled || !sec.filePath) return null;
+  try { fs.writeFileSync(sec.filePath, Y.paketle(r, parola), 'utf8'); }
+  catch (e) { return { hata: 'Yedek kaydedilemedi: ' + e.message }; }
+  return { adet, dosya: sec.filePath };
+});
+ipcMain.handle('rehber:yedekYukle', async (_e, parola) => {
+  if (!parola) return { hata: 'Yedeği alırken yazdığınız parolayı yazın.' };
+  const sec = await dialog.showOpenDialog(win, {
+    title: 'Hasta rehberi yedeğini seçin',
+    filters: [...YEDEK_FILTRE, { name: 'Tüm dosyalar', extensions: ['*'] }],
+    properties: ['openFile']
+  });
+  if (sec.canceled || !sec.filePaths[0]) return null;
+  try {
+    const gelen = Y.ac(fs.readFileSync(sec.filePaths[0], 'utf8'), parola);
+    const r = rehberOku();
+    const say = H.birlestir(r, gelen);
+    rehberYaz(r);
+    return { ...say, toplam: Object.keys(r).length };
+  } catch (e) { return { hata: e.message }; }
 });
 ipcMain.handle('rehber:sil', () => { rehberYaz({}); return 0; });
 

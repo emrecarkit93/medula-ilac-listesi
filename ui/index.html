@@ -152,6 +152,14 @@
             <button type="button" id="rehberDosya">Excel dosyasından içe aktar (.xlsx veya CSV)</button>
             <button type="button" id="rehberSil">Rehberi sil</button>
           </div>
+          <label>Başka bilgisayara taşıma: yedek parolası (en az 8 karakter)
+            <input type="password" id="yedekParola" autocomplete="off">
+          </label>
+          <div class="satir">
+            <button type="button" id="rehberYedekAl">Yedek al</button>
+            <button type="button" id="rehberYedekYukle">Yedekten yükle</button>
+          </div>
+          <p class="ipucu">Programı kopyalamak rehberi taşımaz. Eski bilgisayarda "Yedek al" ile bir dosya kaydedin. Yeni bilgisayarda aynı parolayı yazın, "Yedekten yükle" butonuna basın ve dosyayı seçin. Parolayı unutursanız yedek açılamaz.</p>
           <p id="rehberDurum" class="durum"></p>
         </details>
       </div>

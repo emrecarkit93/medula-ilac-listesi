@@ -174,6 +174,28 @@ const { _electron: electron } = require('playwright-core');
   await win.click('#rehberDosya');
   await win.waitForFunction(() => document.getElementById('rehberDurum').textContent.length > 0, null, { timeout: 10000 });
   console.log('EXCEL İÇE AKTARMA:', await win.textContent('#rehberDurum'), '|', await win.textContent('#rehberSayi'));
+  // 2b-) Yedek: al, rehberi sil (yeni bilgisayar gibi), yanlış parola, doğru parola
+  const yedek = path.join(out, 'deneme.milyedek');
+  fs.rmSync(yedek, { force: true });
+  await app.evaluate(({ dialog }, f) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath: f }); dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, yedek);
+  const rehberDurumu = async (dugme, parola, beklenen) => {
+    await win.fill('#yedekParola', parola);
+    await win.click(dugme);
+    await win.waitForFunction(b => document.getElementById('rehberDurum').textContent.includes(b), beklenen, { timeout: 10000 });
+    return win.textContent('#rehberDurum');
+  };
+  const oncekiSayi = await win.textContent('#rehberSayi');
+  console.log('YEDEK KISA PAROLA:', await rehberDurumu('#rehberYedekAl', 'kisa', 'en az 8'));
+  console.log('YEDEK AL:', await rehberDurumu('#rehberYedekAl', 'deneme-parola', 'yedeklendi'));
+  if (/10000000146|AYSAL/.test(fs.readFileSync(yedek, 'utf8'))) throw new Error('Yedekte düz metin hasta bilgisi var');
+  await win.evaluate(() => { window.confirm = () => true; });
+  await win.click('#rehberSil');
+  await win.waitForFunction(() => document.getElementById('rehberSayi').textContent.includes(' 0 '));
+  console.log('YEDEK YANLIŞ PAROLA:', await rehberDurumu('#rehberYedekYukle', 'yanlis-parola', 'açılamadı'));
+  console.log('YEDEKTEN YÜKLE:', await rehberDurumu('#rehberYedekYukle', 'deneme-parola', 'eklendi'));
+  await win.waitForTimeout(300);
+  if (await win.textContent('#rehberSayi') !== oncekiSayi) throw new Error('Yedekten yükleyince rehber eski haline dönmedi');
+  if (process.env.EKRANYEDEK) await win.locator('#katlaRehber').screenshot({ path: process.env.EKRANYEDEK });
   await win.click('[data-sekme=liste]');
   await win.fill('#tc', '');
   await win.type('#tc', 'ahmet sın');

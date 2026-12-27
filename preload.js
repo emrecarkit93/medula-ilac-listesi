@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('api', {
   rehberIceAktar: t => ipcRenderer.invoke('rehber:iceAktar', t),
   rehberDosya: () => ipcRenderer.invoke('rehber:dosya'),
   rehberNot: v => ipcRenderer.invoke('rehber:not', v),
+  rehberYedekAl: p => ipcRenderer.invoke('rehber:yedekAl', p),
+  rehberYedekYukle: p => ipcRenderer.invoke('rehber:yedekYukle', p),
   rehberSil: () => ipcRenderer.invoke('rehber:sil'),
   yakinlik: cmd => ipcRenderer.invoke('yakinlik', cmd),
   yazdir: t => ipcRenderer.invoke('yazdir', t),

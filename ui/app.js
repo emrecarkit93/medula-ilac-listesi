@@ -1004,6 +1004,18 @@
     $('rehberMetin').value = '';
   };
   $('rehberDosya').onclick = async () => rehberSonuc(await api.rehberDosya());
+  $('rehberYedekAl').onclick = async () => {
+    const r = await api.rehberYedekAl($('yedekParola').value);
+    if (!r) return;
+    if (!r.hata) $('yedekParola').value = '';
+    $('rehberDurum').textContent = r.hata || `${r.adet} hasta yedeklendi: ${r.dosya}`;
+    $('rehberDurum').className = 'durum ' + (r.hata ? 'hata' : 'tamam');
+  };
+  $('rehberYedekYukle').onclick = async () => {
+    const r = await api.rehberYedekYukle($('yedekParola').value);
+    if (r && !r.hata) $('yedekParola').value = '';
+    rehberSonuc(r);
+  };
   $('rehberSil').onclick = async () => {
     if (!confirm('Hasta rehberindeki tüm kayıtlar silinsin mi? (TEBEOS etkilenmez)')) return;
     await api.rehberSil();

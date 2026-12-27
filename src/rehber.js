@@ -105,4 +105,16 @@ function ayristir(girdi) {
   return sonuc;
 }
 
-module.exports = { ekle, ara, ayristir, temizAd, notYaz };
+// Yedekteki rehberi var olan rehbere kat. Bu bilgisayardaki kayıt silinmez, yazılmış not korunur.
+// Ad farklıysa son listelenme tarihi yeni olan ad kalır.
+function birlestir(rehber, gelen) {
+  const say = { eklendi: 0, guncellendi: 0, ayni: 0, atlandi: 0 };
+  for (const [tc, g] of Object.entries(gelen || {})) {
+    const eski = rehber[tc], son = String((g && g.son) || '');
+    const yeni = !eski || son > (eski.son || '');
+    say[ekle(rehber, tc, yeni ? g && g.ad : eski.ad, yeni ? son : '', (eski && eski.not) || (g && g.not))]++;
+  }
+  return say;
+}
+
+module.exports = { birlestir, ekle, ara, ayristir, temizAd, notYaz };
