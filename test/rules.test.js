@@ -463,7 +463,7 @@ test('liste başlığında T.C. numarası; ilaç adındaki "(0)" silinir', () =>
   const res = R.evaluate(drugs, { settings: S, mode: 'tum', today: d('17.12.2026') });
   const metin = R.formatList('Emin Karataş', d('17.12.2026'), res.included, S, '10000000146');
   assert.equal(metin.split('\n')[0], 'EMİN KARATAŞ (TC: 10000000146) - İLAÇ LİSTESİ (17.12.2026)');
-  assert.equal(metin.split('\n')[1], 'VERMIDON 500/30 MG TABLET 30 TABLET - 1 kutu - Günde 3x1');
+  assert.equal(metin.split('\n')[1], '1. VERMIDON 500/30 MG TABLET 30 TABLET - 1 kutu - Günde 3x1');
   // T.C. yoksa başlık eskisi gibi
   assert.equal(R.formatList('Emin Karataş', d('17.12.2026'), [], S).split('\n')[0], 'EMİN KARATAŞ - İLAÇ LİSTESİ (17.12.2026)');
 });

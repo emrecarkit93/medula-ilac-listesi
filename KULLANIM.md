@@ -331,7 +331,8 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 
 ```
 HASTA ADI (TC: KİMLİK NO) - İLAÇ LİSTESİ (tarih)
-İLAÇ ADI - N kutu - Günde AxB
+1. İLAÇ ADI - N kutu - Günde AxB
+2. İLAÇ ADI - N kutu - Günde AxB
 
 NOT: liste notu
 ```

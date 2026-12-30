@@ -457,7 +457,7 @@
   function formatList(...a) {
     const v = listeVerisi(...a);
     const lines = [`${v.hasta}${v.tc ? ` (TC: ${v.tc})` : ''} - İLAÇ LİSTESİ (${v.tarih})`];
-    for (const x of v.satirlar) lines.push(`${x.ad} - ${x.kutu} kutu - ${x.doz}${x.tarih ? ` - (${x.tarih})` : ''}`);
+    v.satirlar.forEach((x, i) => lines.push(`${i + 1}. ${x.ad} - ${x.kutu} kutu - ${x.doz}${x.tarih ? ` - (${x.tarih})` : ''}`));
     // Liste notu: listenin altına "NOT:" ile eklenir
     if (v.not.length) lines.push('', 'NOT: ' + v.not[0], ...v.not.slice(1));
     return lines.join('\n');

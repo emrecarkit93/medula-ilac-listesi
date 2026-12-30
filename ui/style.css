@@ -106,8 +106,8 @@ table.liste { width: 100%; border-collapse: collapse; background: #fff; border: 
 .nowrap { white-space: nowrap; }
 
 .cikti {
-  background: #2f2823; color: #f6efe6; border-radius: 8px; padding: 12px; margin: 0;
-  font: 13px/1.5 Consolas, "Cascadia Mono", monospace; white-space: pre-wrap; word-break: break-word;
+  background: #fffae3; color: var(--yazi); border: 1px solid #e6d9a8; border-radius: 8px; padding: 12px; margin: 0;
+  font: 15px/1.65 Calibri, Carlito, "Segoe UI", sans-serif; white-space: pre-wrap; word-break: break-word;
   user-select: text;
 }
 details { margin-top: 14px; border: 1px solid var(--cerceve); border-radius: 8px; padding: 8px 10px; background: #fff; }
