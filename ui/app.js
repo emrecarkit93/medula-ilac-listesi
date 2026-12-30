@@ -876,6 +876,7 @@
   $('listeNotu').oninput = cikti;
 
   $('kopyala').onclick = async () => {
+    if (!$('veresiye').checked) { durum('Kopyalamak için önce "Veresiyeye Bakıldı" kutusunu işaretleyin.', 'uyari'); return; }
     await api.panoYaz($('cikti').textContent);
     durum('Liste panoya kopyalandı.', 'tamam');
   };
@@ -885,14 +886,15 @@
     $('kayitYolu').textContent = 'Kaydedildi: ' + yol;
     $('klasor').classList.remove('gizli');
   };
-  // Yazdır, "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Her yeni hastada işaret kalkar.
-  function veresiyeSifirla() { $('veresiye').checked = false; $('yazdir').disabled = true; }
+  // Kopyala ve Yazdır, "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Her yeni hastada işaret kalkar.
+  function veresiyeButonlari() { for (const id of ['kopyala', 'yazdir']) $(id).disabled = !$('veresiye').checked; }
+  function veresiyeSifirla() { $('veresiye').checked = false; veresiyeButonlari(); }
   let veresiyeOnce = false;
   $('veresiye').addEventListener('mousedown', () => { veresiyeOnce = $('veresiye').checked; });
   $('veresiye').addEventListener('click', () => {
     if (veresiyeOnce) $('veresiye').checked = false; // ikinci tıklamada işaret kalkar
     veresiyeOnce = false;
-    $('yazdir').disabled = !$('veresiye').checked;
+    veresiyeButonlari();
   });
   veresiyeSifirla();
   $('yazdir').onclick = async () => {

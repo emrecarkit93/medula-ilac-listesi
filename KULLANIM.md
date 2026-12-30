@@ -286,7 +286,7 @@ Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sü
 5. Listeyi kontrol edin. Gerekirse kutu sayısını değiştirin, × ile ilaç çıkarın veya "Listeye girmeyenler" bölümünden ilaç ekleyin.
    - "Listeye girmeyenler" bölümünden "Ekle" ile eklenen ilaçta doz alanları açılır: [Günde ▼] [1x1]. Alanlarda Medula'daki doz yazar. Dozu değiştirince kutu sayısı yeniden hesaplanır. Medula'da doz yoksa "Günde 1x1" yazar.
 6. "Kopyala" ile listeyi panoya alın, "TXT kaydet" ile dosya yapın veya "Yazdır" ile yazıcıya gönderin.
-   - "Yazdır" butonu, yanındaki "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Önce hastanın veresiye kaydına bakın, sonra işaretleyin. Her yeni hastada işaret kalkar. Yanlışlıkla işaretlerseniz bir daha tıklayın.
+   - "Kopyala" ve "Yazdır" butonları, yanlarındaki "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Önce hastanın veresiye kaydına bakın, sonra işaretleyin. Her yeni hastada işaret kalkar. Yanlışlıkla işaretlerseniz bir daha tıklayın.
    - Yazıcı çıktısında hasta adı, T.C. numarası ve tarih üstte yazar. İlaçlar tablo olarak çıkar: ilaç, kutu, kullanım. Yazılma tarihi bugünden sonra olan ilaç varsa tarih sütunu da çıkar. Liste notu en altta kutu içinde yazar.
 
 **Kısayol** (program arkada açıkken de çalışır): T.C. numarasını kopyalayın, sonra `Ctrl+Shift+L` tuşlarına basın.

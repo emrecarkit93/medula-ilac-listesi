@@ -123,12 +123,18 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(4000);
   console.log('YENİDEN GİRİŞ SONRASI:', JSON.stringify(await medulaJs(`window.name === 'icerik' ? [location.pathname.split('/').pop(), (document.getElementById('form1:tcNo') || {}).value] : null`)), '|', await win.textContent('#durum'));
   // 2d) Yazdır, "Veresiyeye Bakıldı" işaretlenmeden çalışmaz
-  const yazdirDurum = async () => win.evaluate(() => [document.getElementById('veresiye').checked, document.getElementById('yazdir').disabled]);
+  const yazdirDurum = async () => win.evaluate(() => [document.getElementById('veresiye').checked, document.getElementById('yazdir').disabled, document.getElementById('kopyala').disabled]);
+  const veresiyeBekle = async (isaret, ad) => { const d = await yazdirDurum(); if (d[0] !== isaret || d[1] === isaret || d[2] === isaret) throw new Error('Veresiye durumu yanlış (' + ad + '): ' + JSON.stringify(d)); };
   console.log('VERESİYE (önce):', JSON.stringify(await yazdirDurum()));
+  await veresiyeBekle(false, 'önce');
   await win.click('#veresiye');
   console.log('VERESİYE (işaretli):', JSON.stringify(await yazdirDurum()));
+  await veresiyeBekle(true, 'işaretli');
+  await win.click('#kopyala');
+  await win.waitForFunction(() => document.getElementById('durum').textContent.includes('panoya kopyalandı'), null, { timeout: 5000 });
   await win.click('#veresiye');
   console.log('VERESİYE (ikinci tık):', JSON.stringify(await yazdirDurum()));
+  await veresiyeBekle(false, 'ikinci tık');
   await win.click('#veresiye');
   if (process.env.EKRAN2) {
     await win.evaluate(() => document.querySelector('#girenler .doz-hucre').closest('tr').scrollIntoView());
@@ -157,6 +163,7 @@ const { _electron: electron } = require('playwright-core');
   console.log('ENTER SONRASI T.C. ALANI:', await win.inputValue('#tc'));
   await win.waitForFunction(() => !document.getElementById('listele').disabled, null, { timeout: 30000 });
   console.log('DURUM:', await win.textContent('#durum'));
+  await veresiyeBekle(false, 'yeni hasta');
   console.log('ADLA ARAMA BAŞLIĞI:', (await win.textContent('#cikti')).split('\n')[0]);
   await win.fill('#tc', '');
   await win.click('#oku');
