@@ -759,7 +759,144 @@
     return true;
   }
 
-  const api = { pageFill, pageRead, pageEkSutun, pageSecim, pageGiris, pageButon, pageRapor, pageYenidenGiris, pageGunluk, pageTamBoy, pageTamBoyGeri };
+  // İlaç Ara > ilaç adı > İlaç Bilgi ekranları (SGK etken madde kodunu okumak için).
+  // islem: 'durum' (ekranda ne var), 'yaz' (ilaç adını yaz), 'ara' (arama butonu), 'sec' (sonuç satırındaki
+  // ilacı işaretle), 'bilgi' ("İlaç Bilgi" butonu), 'geri' (bilgi ekranından dön), 'tani', 'birak'.
+  // v: { ad, tamAd, barkodlar }. Reçeteyi değiştirebilecek hiçbir butona veya bağlantıya basmaz.
+  function pageIlacKod(islem, v) {
+    v = v || {};
+    const TR = { 'İ': 'I', 'ı': 'I', 'i': 'I', 'Ş': 'S', 'ş': 'S', 'Ğ': 'G', 'ğ': 'G', 'Ü': 'U', 'ü': 'U', 'Ö': 'O', 'ö': 'O', 'Ç': 'C', 'ç': 'C' };
+    const buyuk = s => String(s || '').replace(/[İıiŞşĞğÜüÖöÇç]/g, c => TR[c]).toUpperCase();
+    const harf = s => buyuk(s).replace(/[^A-Z]/g, '');
+    const yalin = s => buyuk(s).replace(/[^A-Z0-9]/g, '');
+    const visible = el => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return r.width > 0 && r.height > 0 && st.visibility !== 'hidden' && st.display !== 'none'; };
+    if (!document.body) return null;
+    // Uyarı kutuları programı durdurmasın: metin saklanır, onay sorusuna "Hayır" denir
+    if (islem === 'birak') {
+      if (window.__milKutu) { window.alert = window.__milKutu.alert; window.confirm = window.__milKutu.confirm; delete window.__milKutu; delete window.__milUyari; }
+      return { ok: true };
+    }
+    if (!window.__milKutu) {
+      window.__milKutu = { alert: window.alert, confirm: window.confirm };
+      window.alert = m => { window.__milUyari = String(m); };
+      window.confirm = m => { window.__milUyari = String(m); return false; };
+    }
+    const TIKLANIR = 'button,input[type=button],input[type=submit],input[type=image],a,[role=button]';
+    const yazi = el => el.value || el.textContent || el.title || el.alt || '';
+    const butonlar = (adlar, kok) => [...(kok || document).querySelectorAll(TIKLANIR)].filter(el => !el.disabled && adlar.includes(harf(yazi(el))) && visible(el));
+    const bas = el => { setTimeout(() => el.click(), 60); return { ok: true, metin: yazi(el).trim() }; };
+    const BILGI = ['ILACBILGI', 'ILACBILGISI', 'ILACBILGILERI'];
+    const ARA = ['ARA', 'BUL', 'SORGULA', 'LISTELE'];
+    const metinAlani = i => i.matches('input:not([type]),input[type=text],input[type=search]') && !i.disabled && !i.readOnly && visible(i);
+    // İlaç adı alanı: yalnız arama ekranında (aynı sayfada "İlaç Bilgi" veya "Ara" butonu olmalı)
+    const alan = () => {
+      const bilgi = butonlar(BILGI).length > 0;
+      if (!bilgi && !butonlar(ARA).length) return null;
+      const inputlar = [...document.querySelectorAll('input')].filter(metinAlani);
+      const ETIKET = /^(ILAC|URUN)(IN)?(ADI|ISMI|AD)$/;
+      for (const lab of document.querySelectorAll('td,th,label,span,b,font,div')) {
+        if (!ETIKET.test(harf(lab.textContent)) || !visible(lab)) continue;
+        if (lab.tagName === 'LABEL' && lab.htmlFor) { const x = document.getElementById(lab.htmlFor); if (x && inputlar.includes(x)) return x; }
+        const tr = lab.closest('tr');
+        const x = inputlar.find(i => (!tr || tr.contains(i)) && (lab.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING));
+        if (x) return x;
+      }
+      const x = inputlar.find(i => /ILAC_?(ADI|ISMI|AD)/.test(buyuk([i.id, i.name, i.placeholder, i.title].join(' '))));
+      return x || (bilgi && inputlar.length === 1 ? inputlar[0] : null);
+    };
+    const barkodlar = t => t.match(/(?<!\d)\d{13}(?!\d)/g) || [];
+    const bizim = b => (v.barkodlar || []).includes(b);
+    const kodlar = t => [...new Set(buyuk(t).match(/\bSGK[A-Z0-9]{3}\b/g) || [])];
+    const ETKEN = /ETKE?I?N ?MADDE/;
+    // Ekrandaki yazılar ve (arama alanı dışındaki) kutuların içindeki değerler
+    const metin = kok => (kok.innerText || '') + ' ' + [...kok.querySelectorAll('input:not([type=hidden]):not([type=password]),textarea')]
+      .filter(i => !i.matches('[type=button],[type=submit],[type=image],[data-mil-ara]') && visible(i)).map(i => i.value).join(' ');
+    // İlaç bilgi ekranı: "etken madde" yazısı var ve ekrandaki ilaç aranan ilaç
+    const bilgiOku = () => {
+      const t = metin(document.body);
+      if (!ETKEN.test(buyuk(t))) return null;
+      const b = barkodlar(t);
+      const ad = yalin(v.tamAd);
+      const dogru = b.some(bizim) ? 'barkod' : !b.length && ad.length >= 8 && yalin(t).includes(ad) ? 'ad' : '';
+      // Kod yalnız "Etken Madde Kodu" etiketinin yanından (veya başlıksa altındaki hücreden) okunur.
+      // Bu etiket var ama kod boşsa sayfadaki başka bir kod (ör. eşdeğer ilacın kodu) alınmaz.
+      let kod = [], etiketVar = false;
+      for (const h of document.querySelectorAll('td,th,label,span,div,b,p')) {
+        const m = buyuk(h.innerText);
+        if (m.length > 80 || !/ETKE?I?N ?MADDE.{0,15}KOD/.test(m) || !visible(h)) continue;
+        etiketVar = true;
+        const kendi = kodlar(m);
+        if (kendi.length) { kod.push(...kendi); continue; }
+        const hucre = h.closest('td,th'), tr = hucre && hucre.closest('tr');
+        if (!tr) { if (h.nextElementSibling) kod.push(...kodlar(metin(h.nextElementSibling) + ' ' + (h.nextElementSibling.value || ''))); continue; }
+        // Aynı satırda etiketten sonraki ilk dolu hücre
+        const yan = [...tr.cells].slice(hucre.cellIndex + 1).map(metin).find(x => yalin(x));
+        const yanKod = kodlar(yan || '');
+        if (yanKod.length) { kod.push(...yanKod); continue; }
+        // Başlık satırı: altındaki satırda aynı sütun (satır başka ilacın değilse)
+        const alt = tr.nextElementSibling;
+        if (alt && alt.cells && alt.cells.length === tr.cells.length && tr.cells.length > 2 && !barkodlar(metin(alt)).some(x => !bizim(x))) kod.push(...kodlar(metin(alt.cells[hucre.cellIndex])));
+      }
+      kod = [...new Set(kod)];
+      if (!etiketVar && !b.some(x => !bizim(x))) {
+        // Etiket yok: sayfada tek bir kod varsa o kod alınır
+        const hepsi = kodlar(t);
+        if (hepsi.length === 1) kod = hepsi;
+      }
+      return { dogru, kod, barkodVar: b.length > 0 };
+    };
+    if (islem === 'durum') {
+      return { alan: !!alan(), bilgiButonu: butonlar(BILGI).length > 0, araButonu: butonlar(ARA).length > 0, bilgi: bilgiOku(), uyari: window.__milUyari || '' };
+    }
+    if (islem === 'yaz') {
+      const i = alan();
+      if (!i) return { ok: false };
+      window.__milUyari = '';
+      i.setAttribute('data-mil-ara', '1');
+      i.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v.ad);
+      for (const o of ['input', 'keyup', 'change']) i.dispatchEvent(new Event(o, { bubbles: true }));
+      return { ok: true };
+    }
+    if (islem === 'ara') {
+      if (!alan()) return { ok: false };
+      const b = butonlar(ARA)[0];
+      return b ? bas(b) : { ok: false };
+    }
+    if (islem === 'sec') {
+      const satirlar = [...document.querySelectorAll('tr')].filter(tr => !tr.querySelector('tr') && visible(tr) && !tr.querySelector('[data-mil-ara]'));
+      const ad = yalin(v.tamAd);
+      const tr = satirlar.find(x => barkodlar(x.innerText).some(bizim)) ||
+        satirlar.find(x => !barkodlar(x.innerText).length && ad.length >= 8 && [...x.cells].some(c => yalin(c.innerText) === ad));
+      if (!tr) return { ok: false };
+      const b = butonlar(BILGI, tr)[0];
+      if (b) return { ...bas(b), bilgi: true };
+      const r = [...tr.querySelectorAll('input[type=radio],input[type=checkbox]')].find(x => !x.disabled);
+      if (!r) return { ok: false, secilemez: true };
+      if (!r.checked) r.click();
+      return { ok: true };
+    }
+    if (islem === 'bilgi') {
+      const b = butonlar(BILGI)[0];
+      return b ? bas(b) : { ok: false };
+    }
+    if (islem === 'geri') {
+      if (alan() || !bilgiOku()) return { ok: false };
+      const b = butonlar(['GERIDON', 'GERI', 'KAPAT'])[0];
+      return b ? bas(b) : { ok: false };
+    }
+    // Tanı: yalnız sayfa yapısı. Kutuların içi ve tablo hücreleri (hasta bilgisi olabilir) alınmaz.
+    const kisa = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 40).replace(/\d{6,}/g, '***');
+    return {
+      sayfa: location.pathname.split('/').pop(),
+      butonlar: [...document.querySelectorAll(TIKLANIR)].filter(visible).filter(el => el.tagName !== 'A').slice(0, 60).map(el => kisa(yazi(el))),
+      alanlar: [...document.querySelectorAll('input,select')].filter(i => !i.matches('[type=hidden],[type=button],[type=submit],[type=image]') && visible(i)).slice(0, 40).map(i => [i.type, i.id, i.name].map(kisa).join('|')),
+      basliklar: [...document.querySelectorAll('th')].filter(visible).slice(0, 40).map(x => kisa(x.innerText)),
+      etkenYazisi: ETKEN.test(buyuk(document.body.innerText)), ilacSayfasi: !!alan(), uyari: kisa(window.__milUyari)
+    };
+  }
+
+  const api = { pageIlacKod, pageFill, pageRead, pageEkSutun, pageSecim, pageGiris, pageButon, pageRapor, pageYenidenGiris, pageGunluk, pageTamBoy, pageTamBoyGeri };
   root.MedulaPage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

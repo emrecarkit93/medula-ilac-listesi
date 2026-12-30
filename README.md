@@ -184,6 +184,25 @@ SGK listesindeki 7475 aktif ilacın 7315'inin kodu var. Kodu olmayan ilaçlarda 
 - Satırdaki etken madde sayısı ilacınki ile aynı olmalı. Örneğin tek etkenli timolol, "LATANOPROST+TIMOLOL" satırının kodunu almaz.
 - Öğrenilen kodun yanında "(rapordan öğrenildi)" yazar. Kodu kalem ikonu ile değiştirebilir veya silebilirsiniz.
 
+### SGK kodlarını Medula'dan alma
+
+SGK listesindeki bazı ilaçların kodu yok, bazılarında birden çok kod yazıyor. Bir ilacın tek bir etken madde kodu olur. Program doğru kodu Medula'dan okuyabilir.
+
+**Uyarı:** Yarım kalan reçeteniz varsa önce onu kaydedin. İş sürerken Medula'ya dokunmayın.
+
+1. Medula'da giriş yapın ve "İlaç Ara" butonu görünen ekranı açın.
+2. Ayarlar > İlaç bilgileri bölümünü açın.
+3. "Kodları Medula'dan al" butonuna basın.
+
+Program her ilaç için "İlaç Ara" butonuna basar, ilacın adını yazar ve "İlaç Bilgi" ekranını açar. O ekrandaki etken madde kodunu kaydeder. "Kaydet", "Ekle" gibi reçeteyi değiştiren butonlara basmaz.
+
+- Program kodu yalnız ekrandaki ilaç aranan ilaçsa kaydeder. Bunu barkoddan, barkod yoksa ilacın tam adından anlar.
+- Ekranda birden çok kod okursa hiçbirini kaydetmez ve ilacı size gösterir.
+- "Durdur" butonu işi durdurur. Kaydedilen kodlar silinmez. Yeniden başlatınca program kodu kaydedilmiş ilaçlara bakmaz.
+- Ekran beklenen gibi değilse program birkaç ilaçtan sonra kendisi durur. O zaman Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.
+- "Alınan kodları kopyala" barkod, ilaç adı ve kodu panoya kopyalar. Listeyi geliştiriciye gönderirseniz kodlar sonraki sürümde programın içinde gelir.
+- Kodun yanında "(Medula'dan alındı)" yazar. Kodlar bu bilgisayarda kayıtlıdır.
+
 ### SGK kodunu elle kaydetme
 
 Program ilacın kodunu bulamazsa ilacın hemen altında "SGK kodu bulunamadı:" alanı açılır.

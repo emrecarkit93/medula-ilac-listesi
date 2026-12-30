@@ -760,7 +760,7 @@
     if (!kodlar.length) return kodFormu(it);
     const kap = el('div', 'kod-satir');
     kap.append(el('span', null, 'SGK kodu: '), el('b', null, kodlar.join(' / ')));
-    if (it.kodElle) kap.append(el('span', 'soluk', it.kodKaynak === 'rapor' ? ' (rapordan öğrenildi)' : ' (elle yazıldı)'));
+    if (it.kodElle) kap.append(el('span', 'soluk', it.kodKaynak === 'rapor' ? ' (rapordan öğrenildi)' : it.kodKaynak === 'medula' ? ' (Medula\'dan alındı)' : ' (elle yazıldı)'));
     // Kalem ikonu: her ilaçta (veritabanı kodu dahil) kodu elle düzeltmek için
     const b = el('button', 'kod-duzenle');
     b.type = 'button';
@@ -852,7 +852,7 @@
       if (gorulenKod.has(k)) continue;
       gorulenKod.add(k);
       const li = el('li');
-      li.append(el('span', null, `${v.ad}: `), el('b', null, v.kod + (v.kaynak === 'rapor' ? ' (SGK kodu, rapordan)' : ' (SGK kodu)')));
+      li.append(el('span', null, `${v.ad}: `), el('b', null, v.kod + (v.kaynak === 'rapor' ? ' (SGK kodu, rapordan)' : v.kaynak === 'medula' ? ' (SGK kodu, Medula\'dan)' : ' (SGK kodu)')));
       const b = el('button', 'sil', '×');
       b.type = 'button'; b.title = 'Sil';
       b.onclick = async () => {
@@ -866,6 +866,46 @@
     }
     if (!gorulen.size && !gorulenKod.size) ul.append(el('li', 'soluk', 'Kayıt yok.'));
   }
+
+  // Ayarlar: SGK kodu olmayan ilaçların kodunu Medula'dan alma
+  async function kodlarSayiGoster() {
+    const n = await api.kodlarSayi();
+    $('kodlarSayi').textContent = n.toplam ? `SGK listesinde kodu olmayan ${n.toplam - n.cok} ilaç ve birden çok kodu olan ${n.cok} ilaç var.` : 'SGK listesindeki her ilacın tek bir kodu var.';
+    $('kodlarAl').disabled = !n.toplam;
+  }
+  function kodlarDurumu(m, tur) { $('kodlarDurum').textContent = m; $('kodlarDurum').className = 'durum ' + (tur || ''); }
+  api.onKodlarDurum(m => kodlarDurumu(m));
+  $('kodlarDur').onclick = () => { $('kodlarDur').disabled = true; api.kodlarDur(); };
+  $('kodlarKopyala').onclick = async () => {
+    const n = await api.kodlarKopyala();
+    kodlarDurumu(n ? `${n} ilacın kodu panoya kopyalandı.` : 'Medula\'dan alınmış kod yok.', n ? 'tamam' : 'uyari');
+  };
+  $('kodlarAl').onclick = async () => {
+    // Kod alınırken Medula'yı kullanan butonlar kapalı kalır
+    const kapat = ['listele', 'yapistir', 'raporKontrol', 'kodlarAl', 'medulaYenile', 'medulaAcKapat'].map($).filter(b => !b.disabled);
+    kapat.forEach(b => { b.disabled = true; });
+    $('kodlarDur').disabled = false;
+    $('kodlarDur').classList.remove('gizli');
+    kodlarDurumu('Başlıyor...');
+    let s;
+    try { s = await api.kodlarAl(); } finally {
+      kapat.forEach(b => { b.disabled = false; });
+      $('kodlarDur').classList.add('gizli');
+    }
+    st.elleKod = await api.kodOku();
+    for (const x of st.girenler.concat(st.girmeyenler)) kodUygula(x);
+    elleEtkenListesi();
+    if (st.sonuc) ciz();
+    await kodlarSayiGoster();
+    if (s.hata) { kodlarDurumu(s.hata, 'hata'); return; }
+    const p = [`${s.toplam} ilaçtan ${s.bakilan} tanesine bakıldı, ${s.bulundu} kod kaydedildi.`];
+    if (s.cokKod.length) p.push(`Medula ekranında birden çok kod okunan, kaydedilmeyen (${s.cokKod.length}): ${s.cokKod.join(', ')}.`);
+    if (s.kodYok.length) p.push(`Medula'da kodu olmayan (${s.kodYok.length}): ${s.kodYok.join(', ')}.`);
+    if (s.bulunamadi.length) p.push(`Bulunamayan (${s.bulunamadi.length}): ${s.bulunamadi.join(', ')}.`);
+    if (s.durdu) p.unshift(s.durdu + ' Program durdu. Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.');
+    else if (s.iptal) p.unshift('Durduruldu.');
+    kodlarDurumu(p.join(' '), s.durdu ? 'hata' : 'tamam');
+  };
 
   $('raporKontrol').onclick = raporKontrol;
   api.onMedulaBilgi(m => durum(m, 'uyari'));
@@ -960,7 +1000,7 @@
 
   $('tani').onclick = async () => {
     const r = await api.oku();
-    const metin = JSON.stringify({ tarih: new Date().toISOString(), sayfalar: r.tani, rapor: r.raporTani, gunlukListe: r.gunluk }, null, 2);
+    const metin = JSON.stringify({ tarih: new Date().toISOString(), sayfalar: r.tani, rapor: r.raporTani, gunlukListe: r.gunluk, ilacKodu: r.ilacKodu }, null, 2);
     await api.panoYaz(metin);
     $('ayarDurum').textContent = 'Tanı bilgisi panoya kopyalandı.';
     $('ayarDurum').className = 'durum tamam';
@@ -1040,6 +1080,7 @@
     st.elleEtken = await api.etkenOku();
     st.elleKod = await api.kodOku();
     elleEtkenListesi();
+    kodlarSayiGoster();
     ayarlariDoldur();
     rehberSayiGoster();
     kaynakGoster();
