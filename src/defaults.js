@@ -55,7 +55,7 @@
 
     // İlaç grupları, ATC kodları ve sütun başlıkları listelerinin sürümü.
     // Artınca yeni kelimeler kullanıcının kayıtlı listelerine eklenir.
-    listeSurum: 8,
+    listeSurum: 9,
 
     // Medula sayfasının yakınlığı ve pencereye otomatik sığdırma.
     medulaYakinlik: 0.85,
@@ -124,6 +124,18 @@
         'METPAMID', 'METOKLOPRAMID', 'ONDANSETRON', 'ZOFRAN', 'DOMPERIDON', 'MOTILIUM', 'GRANISETRON',
         'DRAMAMINE', 'DIMENHIDRINAT', 'MEKLIFEM'
       ],
+      // Pinix, Lomotil ve Diafuryl grubu: listeye kendiliğinden girmez. Elle eklenirse 3 aylık yazılmaz, ilk alım günü (30) kadar yazılır.
+      // Etken maddede de aranır.
+      ucAyYok: [
+        'PINIX', 'DOLOSPAS', 'OTILIKS PLUS', 'SIMEPAZM', 'SIMFLAT', 'SIMLINOX', 'SIMOTRAN', 'SPASMOFLAT', 'SPAZOLIT',
+        'METSIL', 'METIGAST', 'METLINOX', 'SIMEXIL', 'SIMFIX', 'WELLSIMET',
+        'LOMOTIL', 'DIFENOKSILAT', 'LOPERMID', 'LOPERAMID',
+        'DIAFURYL', 'DIARIDEX', 'ERCEFURYL', 'ERFULYN', 'NIFUROKSAZID', 'NIFUROXAZIDE'
+      ],
+      // Listeye kendiliğinden girmeyen, gerekirse elle eklenen ilaçlar (Dicetel grubu). Etken maddede de aranır.
+      listeDisi: [
+        'DICETEL', 'ARPIN', 'DISAVER', 'PINADES', 'PINGASTRO', 'PIVERTEL', 'SOLOPINA', 'UPSLACK', 'ZONPAS', 'PINAVERYUM', 'PINAVERIUM'
+      ],
       // Akut ilaç formları. Adında TABLET/KAPSÜL geçmeyen ilaçlarda aranır.
       akutForm: ['KREM', 'POMAD', 'MERHEM', 'JEL', 'LOSYON', 'GARGARA', 'SPREY', 'PASTIL', 'BURUN DAMLASI',
         'KULAK DAMLASI', 'VAJINAL', 'OVUL', 'AGIZ BAKIM', 'AGIZ YIKAMA']
@@ -146,7 +158,11 @@
       grip: ['R05X', 'R05D', 'R05F', 'R01B', 'J05AH', 'J05AX25'],
       // A03FA bulantı/mide boşaltıcı (metoklopramid, domperidon), A04A bulantı-kusma (ondansetron),
       // R06AA11/R06AA52 dimenhidrinat (Dramamine), R06AE55 meklizin karışımı (gebelik bulantısı)
-      akut: ['R05C', 'R01A', 'R02A', 'A01AD', 'D01A', 'M02A', 'S02', 'G01A', 'A03FA', 'A04A', 'R06AA11', 'R06AA52', 'R06AE55']
+      akut: ['R05C', 'R01A', 'R02A', 'A01AD', 'D01A', 'M02A', 'S02', 'G01A', 'A03FA', 'A04A', 'R06AA11', 'R06AA52', 'R06AE55'],
+      // A03AX13 otilonyum + simetikon ve simetikon (Pinix), A07DA difenoksilat ve loperamid (Lomotil), A07AX03 nifuroksazid (Diafuryl)
+      ucAyYok: ['A03AX13', 'A07DA', 'A07AX03'],
+      // A03AX04 pinaveryum (Dicetel)
+      listeDisi: ['A03AX04']
     },
 
     // Medula tablosundaki sütun başlıkları (Türkçe harf ve büyük/küçük harf farkı yok sayılır).

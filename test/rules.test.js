@@ -657,3 +657,44 @@ test('CYPLOS ARVOHALER dozlarının etken maddesi, ATC ve SGK kodu aynıdır', (
   assert.equal(c.length, 3);
   for (const r of c) assert.deepEqual([r[1], r[2], r[5]], ['salmeterol ksinofoat ve flutikazon propiyonat', 'R03AK06', 'SGKFNP'], r[0]);
 });
+
+test('Pinix, Lomotil, Diafuryl ve Dicetel grupları listeye girmez; ilk üçü elle eklenince 3 aylık yazılmaz', () => {
+  const db = Object.values(require('../data/ilaclar.json').ilaclar);
+  const bak = (x, ek) => R.evaluate([Object.assign({ dozText: '3 x 1', periyotText: 'Günde', raporlu: true, verilebilecek: d('10.12.2026'), satirlar: [] }, x, ek)],
+    { settings: S, mode: 'tum', today: d('15.12.2026') });
+  const f = ad => { const r = db.find(x => x[0].startsWith(ad)); assert.ok(r, ad); return { ad: r[0], etken: r[1], atc: r[2] }; };
+  for (const [ad, kutu] of [['PINIX', 3], ['SIMFLAT 30', 3], ['LOMOTIL 20', 5], ['LOPERMID', 5], ['DIAFURYL FORT 200 MG 16', 6], ['ERCEFURYL', 8]]) {
+    for (const x of [f(ad), { ad: f(ad).ad }]) {   // ATC ve etken madde bilinmese de addan bulunur
+      const i = bak(x).excluded[0];
+      assert.match(i ? i.neden : '', /Pinix, Lomotil, Diafuryl grubu/, ad);
+      assert.match(bak(x, { raporlu: false }).excluded[0].neden, /Diafuryl grubu/, ad);
+      assert.ok(i.surekli, ad);
+      assert.equal(i.gun, 30, ad);
+      assert.equal(i.kutu, kutu, ad);
+    }
+  }
+  // Şurup: son alımda 3 kutu alınmış olsa da 1 kutu
+  assert.equal(bak(f('DIAFURYL 200 MG/5 ML'), { sonAdet: 3 }).excluded[0].kutu, 1);
+  // Grupta olmayan ilaçlar eskisi gibi 90 günlük
+  for (const ad of ['CONCOR 5', 'SPASMOMEN', 'METEOSPASMYL']) assert.equal(bak(f(ad)).included[0].gun, 90, ad);
+  // Dicetel grubu: raporlu, raporsuz ve yalnız adı bilinirken
+  const dic = db.filter(x => x[2] === 'A03AX04' && x[3]);
+  assert.ok(dic.length > 20);
+  for (const r of dic) for (const x of [{ ad: r[0], etken: r[1], atc: r[2] }, { ad: r[0] }]) for (const raporlu of [true, false]) {
+    const e = bak(x, { raporlu }).excluded[0];
+    assert.match(e ? e.neden : '', /Dicetel grubu/, r[0]);
+  }
+  for (const ad of ['DICETEL 50', 'PINIX']) assert.ok(R.elleIlac(f(ad), { settings: S }).uyarilar.some(u => /elle eklendi/.test(u)));
+  // Yalnız bu gruplar etkilenir: SGK listesindeki öteki ilaçlardan hiçbiri adı yüzünden gruba girmez
+  for (const r of db.filter(x => x[3])) {
+    const e = bak({ ad: r[0], etken: r[1], atc: r[2] });
+    const o = e.included[0] || e.excluded[0];
+    assert.equal(o.ucAyYok, /^(A03AX13|A07DA|A07AX03)/.test(r[2]), r[0]);
+    assert.equal(o.listeDisi, /^A03AX04/.test(r[2]), r[0]);
+  }
+  // Kayıtlı eski ayarlara yeni listeler gelir
+  const eski = { listeSurum: 8, atc: { grip: ['R05X'] }, anahtarlar: { grip: ['GRIP'] } };
+  const a = R.mergeSettings(D, eski);
+  R.listeleriGuncelle(a, eski, D);
+  assert.ok(a.atc.ucAyYok.includes('A07AX03') && a.anahtarlar.listeDisi.includes('DICETEL'));
+});

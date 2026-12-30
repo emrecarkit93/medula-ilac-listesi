@@ -335,6 +335,7 @@ Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sü
 **Kutu sayısı**
 
 - "Verilebileceği tarih" son 3 ay içindeyse ilaç sürekli sayılır ve 90 günlük verilir. Değilse ilk alım sayılır ve 30 günlük verilir.
+- Pinix, Lomotil ve Diafuryl grubu ilaçlar listeye kendiliğinden girmez. Elle eklerseniz 3 aylık yazılmaz, raporlu ve sürekli kullanılsalar da 30 günlük yazılır. Şurup ve damlada kutudaki adet okunamazsa 1 kutu yazılır.
 - Kutu = (günlük doz × gün) ÷ kutudaki adet. Sonuç her zaman yukarı yuvarlanır.
 - Ateş düşürücü ağrı kesicilere (ör. Vermidon, Parol, Novalgin; ATC N02B), grip ve soğuk algınlığı ilaçlarına, akut ilaçlara (ör. Dramamine, Metpamid gibi bulantı ve kusma ilaçları, Rennie gibi antiasitler) ve antibiyotiklere her zaman 1 kutu yazılır. Program bu ilaçlarda dozu, kutudaki adedi ve 30/90 günü hesaba katmaz. Listede bu ilaçların yanında "Sabit · 1 kutu" yazar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
 - Öteki ağrı kesici ve kas gevşeticilere (ör. Arveles, Majezik, Muskazon) her zaman 2 kutu yazılır. Program bu ilaçlarda dozu ve kutudaki adedi hesaba katmaz. Raporlu ve sürekli olsalar da 3 aylık hesaplanmazlar. Kutu sayısını Ayarlar sekmesinden değiştirebilirsiniz.
@@ -351,6 +352,11 @@ Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sü
 - Grip ve soğuk algınlığı ilaçları (ör. Tylol Hot, Gripin, Theraflu, Brufen Cold&Flu, Sudafed, öksürük kesiciler). Bu ilaçlar raporlu olsa da listeye girmez. Program bu ilaçları ATC kodundan (R05X, R05D, R05F, R01B), adından ve etken maddeden (ör. psödoefedrin) bulur. Listeyi Ayarlar > İlaç grupları > "Grip / soğuk algınlığı" bölümünde değiştirebilirsiniz.
 - Grip antiviralleri (Enfluvir grubu: oseltamivir, zanamivir, peramivir ve baloksavir içeren ilaçlar). Raporlu olsalar da listeye girmez. Gerekirse "Ekle" ile elle ekleyin, 1 kutu yazılır.
 - Grip aşıları (Vaxigrip grubu, ATC J07BB; ör. Vaxigrip, Influvac, Fluarix, Efluelda). Gerekirse "Ekle" ile elle ekleyin, 1 kutu yazılır. Öteki aşılar listeye girer.
+- Dicetel grubu (pinaveryum içeren ilaçlar, ATC A03AX04; ör. Dicetel, Arpin, Disaver, Pinades, Pingastro, Pivertel, Solopina, Upslack, Zonpas). Raporlu olsalar da listeye girmez. Gerekirse "Ekle" ile elle ekleyin.
+- Pinix, Lomotil ve Diafuryl grupları. Raporlu olsalar da listeye girmez. Gerekirse "Ekle" ile elle ekleyin.
+  - Pinix grubu: otilonyum + simetikon ve yalnız simetikon içeren ilaçlar (ATC A03AX13; ör. Dolospas, Simflat, Spazolit, Metsil, Metigast).
+  - Lomotil grubu: difenoksilat ve loperamid (ATC A07DA; ör. Lopermid).
+  - Diafuryl grubu: nifuroksazid (ATC A07AX03; ör. Ercefuryl, Erfulyn, Diaridex).
 - Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, bulantı ve kusma ilaçları (ör. Dramamine, Metpamid, Zofran, Motilium), Bizmopen gibi çiğneme tabletleri, Rennie, Talcid, Maalox ve Gaviscon gibi antiasit ve reflü ilaçları (ATC A02A). Astım inhalerleri ve göz damlaları listeye girer.
 - Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.
 - Mide koruyucular raporsuz olsa da listeye girer.
@@ -391,7 +397,7 @@ Ayarlar sekmesinde şunları değiştirebilirsiniz:
 
 - Gün sayıları (4 iş günü, 15 gün, 3 ay, 30/90 gün, sabit kutu sayıları).
 - Resmi tatiller. 2027 dini bayram tarihlerini Diyanet takviminden kontrol edin.
-- İlaç grupları. Program bir ilacı yanlış gruba koyarsa, ilacın adını doğru listeye ekleyin.
+- İlaç grupları. Program bir ilacı yanlış gruba koyarsa, ilacın adını doğru listeye ekleyin. Listeye girmeyen ilaçların (Pinix, Lomotil, Diafuryl ve Dicetel grupları) listeleri de buradadır.
 - Medula girişi: kullanıcı adı ve şifre.
 - Hasta rehberi: Excel dosyasından içe aktarma, başka bilgisayara taşımak için yedek alma ve yükleme, otomatik kaydı kapatma, rehberi silme.
 - İleri düzey: Medula adresi ve tablo sütun başlıkları.
