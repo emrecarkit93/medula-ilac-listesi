@@ -18,7 +18,8 @@ Her yeni sürümün **ilk** açılışı daha uzun sürer. Program bu sırada do
 - Dosyalar şu klasördedir: `%LOCALAPPDATA%\MedulaIlacListesi\program` . Klasör yaklaşık 320 MB yer tutar.
 - Yeni sürümü açınca program eski sürümün dosyalarını siler.
 - Klasörü silerseniz bir şey kaybolmaz. Program sonraki açılışta dosyaları yeniden çıkarır. Hasta rehberi ve ayarlar bu klasörde durmaz.
-- Program klasöre yazamazsa eskisi gibi geçici klasörden çalışır. O zaman her açılış yavaş olur.
+- Program bu klasöre yazamazsa `%USERPROFILE%\MedulaIlacListesi\program` klasörünü kullanır. Oraya da yazamazsa geçici klasörden çalışır. O zaman her açılış yavaş olur.
+- "İlk açılış hazırlanıyor" yazısı her açılışta çıkıyorsa Ayarlar > İleri düzey > "Tanı bilgisini kopyala" butonuna basın ve bilgiyi geliştiriciye gönderin. Program son 10 açılışın süresini ve dosyaları neden yeniden çıkardığını bu bilgiye yazar.
 
 Programın simgesi kırmızı beyaz bir ilaç kapsülüdür. Yeni sürümü eski dosyanın üzerine kaydederseniz Windows eski simgeyi göstermeye devam edebilir. Windows simgeleri bir önbellekte saklar. Simgeyi yenilemek için:
 
@@ -203,12 +204,19 @@ SGK listesindeki bazı ilaçların kodu yok, bazılarında birden çok kod yazı
 2. Ayarlar > İlaç bilgileri bölümünü açın.
 3. "Kodları Medula'dan al" butonuna basın.
 
-Program her ilaç için "İlaç Ara" butonuna basar, ilacın adını yazar ve "İlaç Bilgi" ekranını açar. O ekrandaki etken madde kodunu kaydeder. "Kaydet", "Ekle" gibi reçeteyi değiştiren butonlara basmaz.
+Program her ilaç için şu adımları yapar:
+
+1. "İlaç Ara" butonuna basar.
+2. Çıkan kutucuğa ilacın adını yazar.
+3. "İlaç Bilgi" butonuna basar.
+4. Gelen ekrandaki etken madde kodunu kaydeder.
+
+Program yaptığı adımı butonların altına yazar. T.C., reçete ve hekim alanlarına yazmaz. "Kaydet", "Ekle" gibi reçeteyi değiştiren butonlara basmaz.
 
 - Program kodu yalnız ekrandaki ilaç aranan ilaçsa kaydeder. Bunu barkoddan, barkod yoksa ilacın tam adından anlar.
 - Ekranda birden çok kod okursa hiçbirini kaydetmez ve ilacı size gösterir.
 - "Durdur" butonu işi durdurur. Kaydedilen kodlar silinmez. Yeniden başlatınca program kodu kaydedilmiş ilaçlara bakmaz.
-- Ekran beklenen gibi değilse program birkaç ilaçtan sonra kendisi durur. O zaman Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.
+- Ekran beklenen gibi değilse program birkaç ilaçtan sonra kendisi durur ve hangi adımda kaldığını yazar. O zaman Ayarlar > İleri düzey > "Tanı bilgisini kopyala" ile bilgiyi geliştiriciye gönderin.
 - "Alınan kodları kopyala" barkod, ilaç adı ve kodu panoya kopyalar. Listeyi geliştiriciye gönderirseniz kodlar sonraki sürümde programın içinde gelir.
 - Kodun yanında "(Medula'dan alındı)" yazar. Kodlar bu bilgisayarda kayıtlıdır.
 

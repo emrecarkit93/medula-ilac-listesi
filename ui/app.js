@@ -1000,7 +1000,7 @@
 
   $('tani').onclick = async () => {
     const r = await api.oku();
-    const metin = JSON.stringify({ tarih: new Date().toISOString(), sayfalar: r.tani, rapor: r.raporTani, gunlukListe: r.gunluk, ilacKodu: r.ilacKodu }, null, 2);
+    const metin = JSON.stringify({ tarih: new Date().toISOString(), sayfalar: r.tani, rapor: r.raporTani, gunlukListe: r.gunluk, ilacKodu: r.ilacKodu, acilis: r.acilis }, null, 2);
     await api.panoYaz(metin);
     $('ayarDurum').textContent = 'Tanı bilgisi panoya kopyalandı.';
     $('ayarDurum').className = 'durum tamam';

@@ -19,6 +19,21 @@ const BAR_H = 46;
 
 let win = null;
 let medula = null;
+
+// Açılış süreleri: program yavaş açılırsa nedeni tanı bilgisinden görülür (son 10 açılış, kişisel bilgi yok)
+const acilis = { tarih: new Date().toISOString(), surum: '', baslatici: process.env.MEDULA_BASLATICI || '', ms: {} };
+const acilisDosyasi = () => path.join(app.getPath('userData'), 'acilis.json');
+const surecBasi = (process.getCreationTime && process.getCreationTime()) || Date.now();
+function acilisOku() { try { return JSON.parse(fs.readFileSync(acilisDosyasi(), 'utf8')).slice(0, 10); } catch { return []; } }
+let acilisYazildi = false;
+function acilisAni(ad) {
+  if (ad in acilis.ms) return;
+  acilis.ms[ad] = Math.round(Date.now() - surecBasi);
+  if (acilisYazildi || !('panel' in acilis.ms) || !('medula' in acilis.ms)) return;
+  acilisYazildi = true;
+  acilis.surum = SURUM;
+  try { fs.writeFileSync(acilisDosyasi(), JSON.stringify([acilis, ...acilisOku()].slice(0, 10), null, 1)); } catch {}
+}
 const popups = new Set(); // Medula'nın açtığı ek pencereler
 
 // ---------- Ayarlar ----------
@@ -261,6 +276,7 @@ function pencereAc() {
     backgroundColor: '#f4f6f8',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
+  win.webContents.once('did-finish-load', () => acilisAni('panel'));
   win.on('page-title-updated', e => e.preventDefault());  // başlık sayfanın <title> değeri ile değişmesin
   win.loadFile(path.join(__dirname, 'ui', 'index.html'));
 
@@ -283,6 +299,7 @@ function pencereAc() {
   const adresGonder = () => { if (win && !win.isDestroyed()) win.webContents.send('nav', wc.getURL()); };
   wc.on('did-navigate', adresGonder);
   wc.on('did-navigate-in-page', adresGonder);
+  wc.on('did-stop-loading', () => acilisAni('medula'));
   wc.on('did-finish-load', () => {
     if (!medulaAcik || wc.getURL().startsWith('about:')) return;
     const a = ayarlariOku();
@@ -441,7 +458,7 @@ ipcMain.handle('medula:oku', async () => {
       }
     }
   }
-  return { table: best, hasta, tcOnEk, imza, tani, raporTani, gunluk: gunlukKayit, ilacKodu: kodKayit };
+  return { table: best, hasta, tcOnEk, imza, tani, raporTani, gunluk: gunlukKayit, ilacKodu: kodKayit, acilis: acilisYazildi ? acilisOku() : [acilis, ...acilisOku()] };
 });
 
 // ---------- Rapor kontrolü ----------
@@ -842,33 +859,62 @@ function kodsuzIlaclar() {
     // Sıra: kodu olmayanlar, birden çok kodu olanlar, etken maddesi bilinmeyenler (beslenme ürünü, alerji aşısı)
     .sort((x, y) => (!x.etken - !y.etken) || (x.cok - y.cok) || x.ad.localeCompare(y.ad, 'tr'));
 }
-async function ilacKoduBul(d, yol, baslangicPopup) {
+async function ilacKoduBul(d, yol, baslangicPopup, adimYaz) {
   const tamAd = d.ad.split(' (')[0].trim();
-  const K = (islem, ad) => `(${P.pageIlacKod.toString()})(${JSON.stringify(islem)}, ${JSON.stringify({ ad, tamAd, barkodlar: d.barkodlar })})`;
+  // Kutucuk: "İlaç Ara" butonuna basınca çıkan yazı alanı. eski: butondan önce görünen alanlar
+  const kutucuk = { eski: null, kutu: yol.kutu || '', zorla: false };
+  const K = (islem, ad, ek) => `(${P.pageIlacKod.toString()})(${JSON.stringify(islem)}, ${JSON.stringify({ ad, tamAd, barkodlar: d.barkodlar, ...kutucuk, ...ek })})`;
   const dogruBilgi = r => r.bilgi && r.bilgi.dogru;
-  const aramaAc = async () => {
+  let adim = '', istem = false;
+  const adimaGec = x => { adim = x; adimYaz(x); };
+  // "İlaç Ara" butonuna basar ve kutucuğu bekler
+  const aramaAc = async ad => {
+    istem = false;
     if (await herSayfada(K('durum'), r => r.alan)) return true;
-    let b = await herSayfada(`(${P.pageButon.toString()})(['ILACARA','ILACARAMA'])`, r => r.ok);
+    adimaGec('"İlaç Ara" butonuna basılıyor');
+    const eski = [];
+    for (const wc of tumSayfalar()) for (const r of await tumCercevelerde(wc, K('isaretle'))) if (r) eski.push(...r.anahtarlar);
+    let b = await herSayfada(K('ilacara', ad), r => r.ok);
     if (!b && await herSayfada(K('geri'), r => r.ok)) {
-      if (await bekleSonuc(K('durum'), r => r.alan, 3000)) return true;
-      b = await bekleSonuc(`(${P.pageButon.toString()})(['ILACARA','ILACARAMA'])`, r => r.ok, 5000);
+      const x = await bekleSonuc(K('durum'), r => r.alan || r.ilacAra, 5000);
+      if (x && x.r.alan) return true;
+      if (x) b = await herSayfada(K('ilacara', ad), r => r.ok);
     }
-    return !!b && !!await bekleSonuc(K('durum'), r => r.alan, 12000);
+    if (!b) { adim = '"İlaç Ara" butonu bulunamadı'; return false; }
+    kutucuk.eski = eski;
+    adimaGec('kutucuk bekleniyor');
+    let x = await bekleSonuc(K('durum', ad), r => r.alan || r.istem, 8000);
+    // Yeni alan çıkmadı: ilaç adı alanı butona basmadan önce de görünüyor olabilir
+    if (!x) { kutucuk.zorla = true; x = await herSayfada(K('durum', ad), r => r.alan); }
+    if (!x) { adim = '"İlaç Ara" butonuna basıldı ama ilaç adı yazılacak kutucuk bulunamadı'; return false; }
+    istem = !x.r.alan;
+    return true;
   };
   // Önce tam ad, sonra ilk iki kelime, sonra marka adı ile aranır
   const kel = tamAd.split(/\s+/);
   const adlar = [...new Set([tamAd, kel.slice(0, 2).join(' '), kel[0]])].filter(x => x.length >= 3);
-  let bilgi = null, satirYok = true, ekranYok = false;
+  let bilgi = null, satirYok = true, ekranYok = false, uyari = '';
   for (const ad of adlar) {
     if (kodDur) return { durum: 'durdu' };
-    if (!await aramaAc()) { ekranYok = true; break; }
-    const yaz = await bekleSonuc(K('yaz', ad), r => r.ok, 4000);
-    if (!yaz) { ekranYok = true; break; }
-    await bekle(200);
-    // a) Ad yazılınca doğrudan "İlaç Bilgi"
-    if (yol.tur !== 'liste' && await herSayfada(K('bilgi'), r => r.ok)) {
-      const x = await bekleSonuc(K('durum'), r => dogruBilgi(r) || r.uyari, 5000);
-      if (x && dogruBilgi(x.r)) { bilgi = x.r.bilgi; yol.tur = 'dogrudan'; break; }
+    if (!await aramaAc(ad)) { ekranYok = true; break; }
+    if (!istem) {
+      adimaGec('ilaç adı kutucuğa yazılıyor');
+      const yaz = await bekleSonuc(K('yaz', ad), r => r.ok, 4000);
+      if (!yaz) { adim = 'ilaç adı kutucuğa yazılamadı'; ekranYok = true; break; }
+      if (yaz.r.kutu) kutucuk.kutu = yol.kutu = yaz.r.kutu;
+    }
+    await bekle(300);
+    // a) Ad yazılınca doğrudan "İlaç Bilgi". Önce kutucuğun olduğu sayfadaki buton, yoksa öteki sayfadaki
+    let bilgiBasildi = false;
+    if (yol.tur !== 'liste') {
+      adimaGec('"İlaç Bilgi" butonuna basılıyor');
+      bilgiBasildi = !!(await herSayfada(K('bilgi', ad, { yalnizKutu: true }), r => r.ok) || await herSayfada(K('bilgi', ad), r => r.ok));
+      if (bilgiBasildi) {
+        adimaGec('ilaç bilgi ekranı bekleniyor');
+        const x = await bekleSonuc(K('durum'), r => dogruBilgi(r) || r.uyari, 5000);
+        if (x && dogruBilgi(x.r)) { bilgi = x.r.bilgi; yol.tur = 'dogrudan'; break; }
+        if (x) uyari = x.r.uyari;
+      }
     }
     // b) "Ara" > sonuç satırını işaretle > "İlaç Bilgi"
     if (yol.tur !== 'dogrudan') {
@@ -877,22 +923,24 @@ async function ilacKoduBul(d, yol, baslangicPopup) {
       if (s) satirYok = false;
       if (s && s.r.ok) {
         await bekle(300);
-        if (!s.r.bilgi) await bekleSonuc(K('bilgi'), r => r.ok, 3000);
+        if (!s.r.bilgi) bilgiBasildi = !!await bekleSonuc(K('bilgi'), r => r.ok, 3000);
+        adimaGec('ilaç bilgi ekranı bekleniyor');
         const x = await bekleSonuc(K('durum'), dogruBilgi, 8000);
         if (x) { bilgi = x.r.bilgi; yol.tur = 'liste'; break; }
-      }
+      } else if (!bilgiBasildi && !ara) { adim = 'ilaç adı yazıldı ama "İlaç Bilgi" butonu bulunamadı'; ekranYok = true; break; }
     }
+    adim = 'ilaç bilgi ekranında aranan ilaç bulunamadı' + (uyari ? ` (Medula: ${uyari.replace(/\s+/g, ' ').slice(0, 80)})` : '');
   }
   let sonuc;
   if (bilgi) sonuc = bilgi.kod.length === 1 ? { durum: 'bulundu', kod: bilgi.kod[0] } : bilgi.kod.length ? { durum: 'cokKod', kod: bilgi.kod.join(' ') } : { durum: 'kodYok' };
-  else sonuc = { durum: ekranYok ? 'ekran' : satirYok ? 'yok' : 'acilamadi' };
+  else sonuc = { durum: ekranYok ? 'ekran' : satirYok ? 'yok' : 'acilamadi', adim };
   if (sonuc.durum !== 'bulundu' && kodKayit.sayfalar.length < 12) {
     for (const wc of tumSayfalar()) for (const r of await tumCercevelerde(wc, K('tani'))) if (r) kodKayit.sayfalar.push({ ilac: d.ad, durum: sonuc.durum, ...r });
   }
   // Bilgi penceresini kapat, arama penceresi açık kalsın
   for (const w of [...popups]) {
     if (baslangicPopup.has(w) || w.isDestroyed()) continue;
-    if (!(await tumCercevelerde(w, K('durum'))).some(r => r && r.alan)) { try { BrowserWindow.fromWebContents(w).close(); } catch {} }
+    if (!(await tumCercevelerde(w, K('durum'))).some(r => r && (r.alan || r.ilacAra))) { try { BrowserWindow.fromWebContents(w).close(); } catch {} }
   }
   return sonuc;
 }
@@ -920,18 +968,19 @@ ipcMain.handle('kodlar:al', async e => {
   try {
     for (const d of liste) {
       if (kodDur || !medulaAcik) break;
-      bildir(`${s.bakilan + 1} / ${s.toplam}: ${d.ad} aranıyor. Bulunan kod: ${s.bulundu}`);
-      const x = await ilacKoduBul(d, yol, baslangicPopup);
+      const yazi = `${s.bakilan + 1} / ${s.toplam}: ${d.ad} aranıyor. Bulunan kod: ${s.bulundu}`;
+      bildir(yazi);
+      const x = await ilacKoduBul(d, yol, baslangicPopup, adim => bildir(`${yazi}. Adım: ${adim}.`));
       if (x.durum === 'durdu') break;
       s.bakilan++;
-      kodKayit.adimlar.push(`${d.ad}: ${x.durum}${x.kod ? ' ' + x.kod : ''}`);
+      kodKayit.adimlar.push(`${d.ad}: ${x.durum}${x.kod ? ' ' + x.kod : ''}${x.adim ? ' - ' + x.adim : ''}`);
       if (x.durum === 'bulundu') { kodKaydet({ barkod: d.barkod, ad: d.ad, kod: x.kod, kaynak: 'medula' }); s.bulundu++; ustUste = 0; }
       else if (x.durum === 'cokKod') { s.cokKod.push(`${d.ad} (${x.kod})`); ustUste = 0; }
       else if (x.durum === 'kodYok') { s.kodYok.push(d.ad); ustUste = 0; }
       else { s.bulunamadi.push(d.ad); ustUste++; }
       // Ekran beklenen gibi değilse Medula'da boşuna işlem yapılmaz
-      if (x.durum === 'ekran' && ustUste >= 2) { s.durdu = 'Medula\'da "İlaç Ara" ekranı açılamadı.'; break; }
-      if (!s.bulundu && ustUste >= 5) { s.durdu = 'İlk 5 ilaçta "İlaç Bilgi" ekranı okunamadı.'; break; }
+      if (x.durum === 'ekran' && ustUste >= 2) { s.durdu = `Medula ekranı beklenen gibi değil: ${x.adim}.`; break; }
+      if (!s.bulundu && ustUste >= 5) { s.durdu = `İlk 5 ilaçta kod okunamadı: ${x.adim}.`; break; }
       if (ustUste >= 15) { s.durdu = 'Üst üste 15 ilaç bulunamadı.'; break; }
       await bekle(400);
     }
@@ -1099,7 +1148,9 @@ ipcMain.handle('rehber:sil', () => { rehberYaz({}); return 0; });
 
 // ---------- Uygulama ----------
 app.whenReady().then(() => {
+  acilisAni('hazir');
   pencereAc();
+  acilisAni('pencere');
   // Panodaki T.C. ile liste: Ctrl+Shift+L
   const kisayol = () => {
     if (!win) return;

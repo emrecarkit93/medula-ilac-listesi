@@ -2,6 +2,9 @@
 // Yerel bir sunucu iki farklı Medula ekranını taklit eder:
 //  A) ad yazılır, "İlaç Bilgi" aynı pencerede bilgi ekranını açar
 //  B) arama ayrı pencerededir, "Ara" sonrası satır işaretlenir, "İlaç Bilgi" yeni pencere açar
+//  C) "İlaç Ara" reçete ekranında yazısı olmayan bir kutucuk açar, "İlaç Bilgi" reçete ekranındadır, bilgi aynı sayfada kutuda açılır
+//  D) C gibi, ama "İlaç Ara" sayfayı yeniden yükler
+//  E) "İlaç Ara" tarayıcının kendi yazı kutusunu (prompt) açar
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -24,12 +27,24 @@ function bilgiSayfasi(b, geri) {
   return sayfa(`<h3>İlaç Bilgileri</h3>${geri}<table><tr><td>Barkod</td><td>${g}</td></tr><tr><td>İlaç Adı</td><td>${db[g][0]}</td></tr>
     <tr><td>Etken Madde Kodu</td><td><input readonly value="${g === kodsuzMedulada ? '' : g === ikiKodlu ? kod(g) + ' SGKZZZ' : kod(g)}"></td></tr></table><p>Eşdeğer: SGKAAA</p>`);
 }
+// C, D ve E: reçete ekranı. Hasta alanlarına yazılırsa veya hastanın ilaç tablosuna dokunulursa /yasak çağrılır
+const recete = q => sayfa(`<table><tr><td>T.C. Kimlik No</td><td><input type="text" id="f:t1" name="f:t1" value="${q.get('kutu') ? '' : '10000000146'}" onchange="fetch('/yasak?TC')"></td>
+    <td>Reçete No</td><td><input type="text" id="f:t2" name="f:t2" onchange="fetch('/yasak?ReceteNo')"></td><td><input type="button" value="Sorgula" onclick="fetch('/yasak?Sorgula')"></td></tr></table>
+  <table border="1"><tr><th></th><th>Barkod</th><th>İlaç Adı</th><th>Etken Madde</th></tr>${kodsuz.slice(0, 8).map(([b, r]) => `<tr><td><input type="checkbox" onclick="fetch('/yasak?Satir')"></td><td>${b}</td><td>${r[0]}</td><td></td></tr>`).join('')}</table>
+  <input type="button" value="İlaç Ara" onclick="${ekran === 'C' ? "document.getElementById('kutu').style.display='block'" : ekran === 'D' ? "location='/giris?kutu=1'" : "ad=prompt('İlaç adı')||''"}">
+  <input type="button" value="İlaç Bilgi" onclick="bilgi()"> ${yasak}
+  <div id="kutu" style="display:${q.get('kutu') ? 'block' : 'none'};position:absolute;top:50px;left:50px;background:#ffd;padding:20px"><input type="text" name="f:x9"></div>
+  <div id="modal" style="position:absolute;top:120px;left:80px;background:#dfd"></div>
+  <script>var ad=''; async function bilgi(){ const k=document.getElementById('kutu'); const q=k.style.display==='block'?k.querySelector('input').value:ad;
+    if(!q){alert('İlaç adı giriniz');return;} const t=await (await fetch('/parca?ad='+encodeURIComponent(q))).text(); if(!t){alert('İlaç bulunamadı');return;}
+    document.getElementById('modal').innerHTML=t; k.style.display='none'; k.querySelector('input').value=''; }</script>`);
 const ara = q => kodsuz.filter(([b, r]) => r[0].startsWith(q) && !(b === farkliAdli && q.length > 12));
 const sunucu = http.createServer((istek, cevap) => {
   const u = new URL(istek.url, 'http://x'), q = (u.searchParams.get('ad') || '').trim(), b = u.searchParams.get('b');
   if (u.pathname === '/yasak') { yasakBasilan.push(u.search); return cevap.end(); }
   let h;
   if (u.pathname === '/bilgi') h = bilgiSayfasi(b, u.searchParams.get('p') ? '' : '<input type="button" value="Geri Dön" onclick="location=\'/ara\'">');
+  else if (u.pathname === '/parca') { const l = q ? ara(q) : []; h = l.length ? bilgiSayfasi(l[0][0], '').replace(/^[\s\S]*<form[^>]*>|<\/form>[\s\S]*$/g, '') : ''; }
   else if (u.pathname === '/ara' && ekran === 'A') {
     if (q) { const l = ara(q); if (l.length) { cevap.writeHead(302, { Location: '/bilgi?b=' + l[0][0] }); return cevap.end(); } }
     h = sayfa(`<table><tr><td>İlaç Adı :</td><td><input type="text" id="ad"></td></tr></table><input type="button" value="İlaç Bilgi" onclick="location='/ara?ad='+encodeURIComponent(document.getElementById('ad').value)"> ${yasak}
@@ -40,6 +55,7 @@ const sunucu = http.createServer((istek, cevap) => {
       <input type="button" value="İlaç Bilgi" onclick="const s=document.querySelector('input[name=s]:checked'); if(!s) alert('İlaç seçiniz'); else window.open('/bilgi?p=1&b='+s.value,'bilgi'+Date.now())"> ${yasak}
       <table border="1"><tr><th></th><th>Barkod</th><th>İlaç Adı</th><th></th></tr>${q ? ara(q).map(([x, r]) => `<tr><td><input type="radio" name="s" value="${x}"></td><td>${x}</td><td>${r[0]}</td><td><a href="/yasak?Sec">Seç</a></td></tr>`).join('') : ''}</table>`);
   } else if (u.pathname === '/bos') h = sayfa('<p>Ana sayfa</p>');
+  else if ('CDE'.includes(ekran)) h = recete(u.searchParams);
   else h = sayfa(`<p>Reçete Giriş</p><input type="button" value="İlaç Ara" onclick="${ekran === 'A' ? "location='/ara'" : "window.open('/ara','ara')"}"> ${yasak}`);
   cevap.setHeader('Content-Type', 'text/html; charset=utf-8');
   cevap.end(h);
@@ -65,8 +81,8 @@ const bekleBitti = win => win.waitForFunction(() => document.getElementById('kod
 (async () => {
   await new Promise(r => sunucu.listen(0, '127.0.0.1', r));
   const kokAdres = 'http://127.0.0.1:' + sunucu.address().port;
-  for (const e of ['A', 'B']) {
-    ekran = e;
+  for (const e of (process.env.KODEKRAN || 'ABCDE')) {
+    ekran = e; yasakBasilan = [];
     await dene('Ekran ' + e, kokAdres + '/giris', async (win, app, kayit) => {
       assert.ok((await win.textContent('#kodlarSayi')).includes(`kodu olmayan 160 ilaç ve birden çok kodu olan ${cokSayi} ilaç`));
       await win.click('#kodlarAl');
@@ -100,7 +116,7 @@ const bekleBitti = win => win.waitForFunction(() => document.getElementById('kod
   await dene('İlaç Ara yok', kokAdres + '/bos', async win => {
     await win.click('#kodlarAl');
     await bekleBitti(win);
-    assert.match(await win.textContent('#kodlarDurum'), /"İlaç Ara" ekranı açılamadı.* 0 kod kaydedildi/);
+    assert.match(await win.textContent('#kodlarDurum'), /"İlaç Ara" butonu bulunamadı.* 0 kod kaydedildi/);
   });
   sunucu.close();
   process.exit(0);

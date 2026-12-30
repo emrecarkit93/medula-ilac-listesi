@@ -773,23 +773,26 @@
     if (!document.body) return null;
     // Uyarı kutuları programı durdurmasın: metin saklanır, onay sorusuna "Hayır" denir
     if (islem === 'birak') {
-      if (window.__milKutu) { window.alert = window.__milKutu.alert; window.confirm = window.__milKutu.confirm; delete window.__milKutu; delete window.__milUyari; }
+      if (window.__milKutu) { window.alert = window.__milKutu.alert; window.confirm = window.__milKutu.confirm; window.prompt = window.__milKutu.prompt; delete window.__milKutu; delete window.__milUyari; delete window.__milIstem; }
       return { ok: true };
     }
     if (!window.__milKutu) {
-      window.__milKutu = { alert: window.alert, confirm: window.confirm };
+      window.__milKutu = { alert: window.alert, confirm: window.confirm, prompt: window.prompt };
       window.alert = m => { window.__milUyari = String(m); };
       window.confirm = m => { window.__milUyari = String(m); return false; };
     }
+    // "İlaç Ara" tarayıcının kendi yazı kutusunu açarsa (prompt) ilaç adı doğrudan verilir
+    if (v.ad) window.prompt = () => { window.__milIstem = true; return v.ad; };
     const TIKLANIR = 'button,input[type=button],input[type=submit],input[type=image],a,[role=button]';
     const yazi = el => el.value || el.textContent || el.title || el.alt || '';
     const butonlar = (adlar, kok) => [...(kok || document).querySelectorAll(TIKLANIR)].filter(el => !el.disabled && adlar.includes(harf(yazi(el))) && visible(el));
     const bas = el => { setTimeout(() => el.click(), 60); return { ok: true, metin: yazi(el).trim() }; };
     const BILGI = ['ILACBILGI', 'ILACBILGISI', 'ILACBILGILERI'];
     const ARA = ['ARA', 'BUL', 'SORGULA', 'LISTELE'];
+    const ILACARA = ['ILACARA', 'ILACARAMA'];
     const metinAlani = i => i.matches('input:not([type]),input[type=text],input[type=search]') && !i.disabled && !i.readOnly && visible(i);
-    // İlaç adı alanı: yalnız arama ekranında (aynı sayfada "İlaç Bilgi" veya "Ara" butonu olmalı)
-    const alan = () => {
+    // Ayrı arama ekranındaki ilaç adı alanı (aynı sayfada "İlaç Bilgi" veya "Ara" butonu olmalı)
+    const ekranAlani = () => {
       const bilgi = butonlar(BILGI).length > 0;
       if (!bilgi && !butonlar(ARA).length) return null;
       const inputlar = [...document.querySelectorAll('input')].filter(metinAlani);
@@ -804,6 +807,39 @@
       const x = inputlar.find(i => /ILAC_?(ADI|ISMI|AD)/.test(buyuk([i.id, i.name, i.placeholder, i.title].join(' '))));
       return x || (bilgi && inputlar.length === 1 ? inputlar[0] : null);
     };
+    // "İlaç Ara" butonuna basınca çıkan kutucuk: basmadan önce görünmeyen yazı alanı.
+    // v.eski: butona basmadan önce görünen alanların anahtarları, v.kutu: daha önce bulunan kutucuğun anahtarı
+    const anahtar = i => i.id || i.name ? i.id + '|' + i.name : '';
+    const eskiMi = i => i.hasAttribute('data-mil-eski') || (!!anahtar(i) && (v.eski || []).includes(anahtar(i)));
+    const etiketi = i => {
+      const h = i.closest('td,th'), o = h ? h.previousElementSibling : i.previousElementSibling;
+      const l = i.id && [...document.querySelectorAll('label')].find(x => x.htmlFor === i.id);
+      return buyuk([i.id, i.name, i.placeholder, i.title, l ? l.textContent : '', o && o.textContent.length < 40 ? o.textContent : ''].join(' '));
+    };
+    const ilacAraVar = () => butonlar(ILACARA).length > 0;
+    const kutu = () => {
+      const hepsi = [...document.querySelectorAll('input')].filter(metinAlani);
+      const bilinen = hepsi.find(i => i.hasAttribute('data-mil-ara')) || (v.kutu && hepsi.find(i => anahtar(i) === v.kutu));
+      if (bilinen) return bilinen;
+      const anaEkran = ilacAraVar();
+      if (v.eski) {
+        // Hasta, reçete ve hekim alanlarına ve dolu alanlara hiçbir zaman yazılmaz
+        const yeni = hepsi.filter(i => !eskiMi(i) && !(anaEkran && i.value) && !/KIMLIK|TCK|T\.C|HASTA|HEKIM|DOKTOR|PROTOKOL|TESIS|SIFRE|TARIH|RECETE/.test(etiketi(i)));
+        const adli = yeni.find(i => /ILAC ?_?(ADI|ISMI|AD\b)|URUN ?_?ADI/.test(etiketi(i)));
+        const uygun = yeni.filter(i => !/BARKOD/.test(etiketi(i)));
+        const x = adli || uygun.find(i => i === document.activeElement) || uygun[0];
+        if (x) return x;
+      }
+      return !anaEkran || v.zorla ? ekranAlani() : null;
+    };
+    // Kutucuğun bulunduğu bölüm. Reçete ekranında, eski alanları içine almayan en geniş bölümdür.
+    const bolum = i => {
+      if (!ilacAraVar()) return document.body;
+      let p = i.parentElement;
+      while (p && p.parentElement && p.parentElement !== document.body && !butonlar(ILACARA, p.parentElement).length &&
+        ![...p.parentElement.querySelectorAll('input')].some(x => x !== i && metinAlani(x) && eskiMi(x))) p = p.parentElement;
+      return p || document.body;
+    };
     const barkodlar = t => t.match(/(?<!\d)\d{13}(?!\d)/g) || [];
     const bizim = b => (v.barkodlar || []).includes(b);
     const kodlar = t => [...new Set(buyuk(t).match(/\bSGK[A-Z0-9]{3}\b/g) || [])];
@@ -813,15 +849,29 @@
       .filter(i => !i.matches('[type=button],[type=submit],[type=image],[data-mil-ara]') && visible(i)).map(i => i.value).join(' ');
     // İlaç bilgi ekranı: "etken madde" yazısı var ve ekrandaki ilaç aranan ilaç
     const bilgiOku = () => {
-      const t = metin(document.body);
-      if (!ETKEN.test(buyuk(t))) return null;
-      const b = barkodlar(t);
+      if (!ETKEN.test(buyuk(metin(document.body)))) return null;
       const ad = yalin(v.tamAd);
-      const dogru = b.some(bizim) ? 'barkod' : !b.length && ad.length >= 8 && yalin(t).includes(ad) ? 'ad' : '';
+      // Bilgi, reçete ekranının üstünde bir kutuda açılabilir. "Etken madde" yazısından dışa doğru gidilir:
+      // ilaç barkodu veya adı bulunan ilk bölüm, bilgi bölümüdür. Başka ilacın bölümüyse kod alınmaz.
+      let kok = document.body, dogru = '';
+      for (const h of [...document.querySelectorAll('td,th,label,span,div,b,p,h1,h2,h3,h4,legend')].filter(h => (h.textContent || '').length < 80 && ETKEN.test(buyuk(h.textContent)) && visible(h))) {
+        for (let p = h; p; p = p === document.body ? null : p.parentElement) {
+          const pt = metin(p), pb = barkodlar(pt), adVar = ad.length >= 8 && yalin(pt).includes(ad);
+          if (!pb.length && !adVar) continue;
+          // Başka barkodlar da varsa (ör. hastanın ilaç tablosu) bilgi bölümü sayılmaz. Ayrı bilgi ekranında
+          // eşdeğer ilaçlar listelenebilir, bu yüzden orada kabul edilir.
+          dogru = pb.some(bizim) && (pb.every(bizim) || !ilacAraVar()) ? 'barkod' : !pb.length ? 'ad' : '';
+          kok = p;
+          break;
+        }
+        if (dogru) break;
+      }
+      if (!dogru) kok = document.body;
+      const t = metin(kok), b = barkodlar(t);
       // Kod yalnız "Etken Madde Kodu" etiketinin yanından (veya başlıksa altındaki hücreden) okunur.
       // Bu etiket var ama kod boşsa sayfadaki başka bir kod (ör. eşdeğer ilacın kodu) alınmaz.
       let kod = [], etiketVar = false;
-      for (const h of document.querySelectorAll('td,th,label,span,div,b,p')) {
+      for (const h of kok.querySelectorAll('td,th,label,span,div,b,p')) {
         const m = buyuk(h.innerText);
         if (m.length > 80 || !/ETKE?I?N ?MADDE.{0,15}KOD/.test(m) || !visible(h)) continue;
         etiketVar = true;
@@ -835,7 +885,7 @@
         if (yanKod.length) { kod.push(...yanKod); continue; }
         // Başlık satırı: altındaki satırda aynı sütun (satır başka ilacın değilse)
         const alt = tr.nextElementSibling;
-        if (alt && alt.cells && alt.cells.length === tr.cells.length && tr.cells.length > 2 && !barkodlar(metin(alt)).some(x => !bizim(x))) kod.push(...kodlar(metin(alt.cells[hucre.cellIndex])));
+        if (alt && alt.cells && alt.cells.length === tr.cells.length && (tr.cells.length > 2 || [...tr.cells].every(c => c.tagName === 'TH')) && !barkodlar(metin(alt)).some(x => !bizim(x))) kod.push(...kodlar(metin(alt.cells[hucre.cellIndex])));
       }
       kod = [...new Set(kod)];
       if (!etiketVar && !b.some(x => !bizim(x))) {
@@ -846,25 +896,48 @@
       return { dogru, kod, barkodVar: b.length > 0 };
     };
     if (islem === 'durum') {
-      return { alan: !!alan(), bilgiButonu: butonlar(BILGI).length > 0, araButonu: butonlar(ARA).length > 0, bilgi: bilgiOku(), uyari: window.__milUyari || '' };
+      const k = kutu();
+      return { alan: !!k, istem: !!window.__milIstem, ilacAra: ilacAraVar(), bilgiButonu: butonlar(BILGI).length > 0, bilgi: bilgiOku(), uyari: window.__milUyari || '' };
+    }
+    if (islem === 'isaretle') {
+      const l = [...document.querySelectorAll('input')].filter(i => metinAlani(i) && !i.hasAttribute('data-mil-ara') && !(v.kutu && anahtar(i) === v.kutu));
+      l.forEach(i => i.setAttribute('data-mil-eski', '1'));
+      window.__milUyari = ''; window.__milIstem = false;
+      return { anahtarlar: l.map(anahtar).filter(Boolean) };
+    }
+    if (islem === 'ilacara') {
+      const b = butonlar(ILACARA)[0];
+      return b ? bas(b) : { ok: false };
     }
     if (islem === 'yaz') {
-      const i = alan();
+      const i = kutu();
       if (!i) return { ok: false };
       window.__milUyari = '';
       i.setAttribute('data-mil-ara', '1');
       i.focus();
+      i.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true }));
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(i, v.ad);
-      for (const o of ['input', 'keyup', 'change']) i.dispatchEvent(new Event(o, { bubbles: true }));
-      return { ok: true };
+      i.dispatchEvent(new Event('input', { bubbles: true }));
+      i.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+      i.dispatchEvent(new Event('change', { bubbles: true }));
+      return { ok: true, kutu: anahtar(i) };
     }
     if (islem === 'ara') {
-      if (!alan()) return { ok: false };
-      const b = butonlar(ARA)[0];
+      const i = kutu();
+      const b = i && butonlar(ARA, bolum(i))[0];
       return b ? bas(b) : { ok: false };
     }
     if (islem === 'sec') {
-      const satirlar = [...document.querySelectorAll('tr')].filter(tr => !tr.querySelector('tr') && visible(tr) && !tr.querySelector('[data-mil-ara]'));
+      // Reçete ekranındaki hasta ilaçları tablosuna dokunulmaz: yalnız kutucuğun bölümüne bakılır
+      const i = kutu();
+      if (ilacAraVar() && !i) return { ok: false };
+      const yer = i ? bolum(i) : document.body;
+      const adT = yalin(v.tamAd);
+      for (const l of [...yer.querySelectorAll('select')].filter(visible)) {
+        const o = [...l.options].find(o => barkodlar(o.text).some(bizim)) || [...l.options].find(o => adT.length >= 8 && yalin(o.text) === adT);
+        if (o) { l.value = o.value; l.dispatchEvent(new Event('change', { bubbles: true })); return { ok: true }; }
+      }
+      const satirlar = [...yer.querySelectorAll('tr')].filter(tr => !tr.querySelector('tr') && visible(tr) && !tr.querySelector('[data-mil-ara]'));
       const ad = yalin(v.tamAd);
       const tr = satirlar.find(x => barkodlar(x.innerText).some(bizim)) ||
         satirlar.find(x => !barkodlar(x.innerText).length && ad.length >= 8 && [...x.cells].some(c => yalin(c.innerText) === ad));
@@ -877,11 +950,14 @@
       return { ok: true };
     }
     if (islem === 'bilgi') {
-      const b = butonlar(BILGI)[0];
+      // Önce kutucuğun yanındaki buton, sonra sayfadaki buton. v.yalnizKutu: kutucuk olmayan sayfaya bakılmaz
+      const i = kutu();
+      if (v.yalnizKutu && !i) return { ok: false };
+      const b = (i && butonlar(BILGI, bolum(i))[0]) || butonlar(BILGI)[0];
       return b ? bas(b) : { ok: false };
     }
     if (islem === 'geri') {
-      if (alan() || !bilgiOku()) return { ok: false };
+      if (kutu() || !bilgiOku()) return { ok: false };
       const b = butonlar(['GERIDON', 'GERI', 'KAPAT'])[0];
       return b ? bas(b) : { ok: false };
     }
@@ -892,7 +968,9 @@
       butonlar: [...document.querySelectorAll(TIKLANIR)].filter(visible).filter(el => el.tagName !== 'A').slice(0, 60).map(el => kisa(yazi(el))),
       alanlar: [...document.querySelectorAll('input,select')].filter(i => !i.matches('[type=hidden],[type=button],[type=submit],[type=image]') && visible(i)).slice(0, 40).map(i => [i.type, i.id, i.name].map(kisa).join('|')),
       basliklar: [...document.querySelectorAll('th')].filter(visible).slice(0, 40).map(x => kisa(x.innerText)),
-      etkenYazisi: ETKEN.test(buyuk(document.body.innerText)), ilacSayfasi: !!alan(), uyari: kisa(window.__milUyari)
+      etkenYazisi: ETKEN.test(buyuk(document.body.innerText)), kutucuk: (k => k ? kisa(anahtar(k)) || 'adsız' : '')(kutu()), yaziKutusu: !!window.__milIstem,
+      ilacLinkleri: [...document.querySelectorAll('a')].filter(visible).map(a => kisa(yazi(a))).filter(x => /^ILAC/.test(buyuk(x))).slice(0, 10),
+      etkenEtiketleri: [...document.querySelectorAll('td,th,label,span')].filter(h => h.textContent.length < 60 && ETKEN.test(buyuk(h.textContent))).slice(0, 5).map(h => kisa(h.textContent)), uyari: kisa(window.__milUyari)
     };
   }
 
