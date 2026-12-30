@@ -19,6 +19,16 @@ const db = JSON.parse(fs.readFileSync(dbYolu, 'utf8'));
 const ek = JSON.parse(fs.readFileSync(ekYolu, 'utf8'));
 const anahtar = r => (r[1] ? R.norm(r[1]) : '') + '|' + ilacFormu(r[0]);
 
+// Kaynak listede etken maddesi yanlış yazılmış ilaçlar: { barkod: [etken, atc, kod] }
+// CYPLOS ARVOHALER 50/250: "ramusirumab" yazıyordu, 50/100 ve 50/500 dozları ile aynı olmalı.
+const DUZELTME = {
+  '8680835550165': ['salmeterol ksinofoat ve flutikazon propiyonat', 'R03AK06', 'SGKFNP']
+};
+for (const [b, [etken, atc, kod]] of Object.entries(DUZELTME)) {
+  const r = db.ilaclar[b];
+  if (r) { r[1] = etken; r[2] = atc; r[5] = kod; }
+}
+
 let barkodla = 0, grupla = 0, gecersiz = 0, yok = 0;
 const grup = new Map();
 for (const [b, k] of Object.entries(ek)) {

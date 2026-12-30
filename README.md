@@ -172,7 +172,7 @@ Veritabanında ilaçların SGK etken madde kodları da var (ör. `SGKF98` = klop
 
 - Eczanede bulunup programa eklenen kodlar (2010'dan sonra çıkan ilaçlar, ör. empagliflozin `SGKGB1`, apiksaban `SGKG0H`, dapagliflozin `SGKG37`)
 
-SGK listesindeki 7475 aktif ilacın 7314'inin kodu var. Kodu olmayan ilaçlarda Rapor Kontrol etken madde adı ile yapılır. Program bu ilaçların kodunu rapordan öğrenir veya siz kodu elle yazabilirsiniz.
+SGK listesindeki 7475 aktif ilacın 7315'inin kodu var. Kodu olmayan ilaçlarda Rapor Kontrol etken madde adı ile yapılır. Program bu ilaçların kodunu rapordan öğrenir veya siz kodu elle yazabilirsiniz.
 
 İlacın kodu listede, ilacın adının altında "SGK kodu: SGKF98" gibi yazar. Kodun yanında ince çerçeveli bir kalem ikonu vardır. Bu ikona basarak kodu elle düzeltebilirsiniz. İkon her ilaçta çıkar, veritabanından gelen kodlar dahil. Yanlış bir kodu böyle düzeltirsiniz.
 

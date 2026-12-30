@@ -651,3 +651,9 @@ test('vitaminler Rapor Kontrol\'de birbirine karışmaz', () => {
   assert.equal(durum('kolekalsiferol', 'VITAMIN D3'), 'var');
   assert.equal(durum('vitamin b12', 'VITAMIN B12'), 'var');
 });
+
+test('CYPLOS ARVOHALER dozlarının etken maddesi, ATC ve SGK kodu aynıdır', () => {
+  const c = Object.values(require('../data/ilaclar.json').ilaclar).filter(r => r[0].startsWith('CYPLOS ARVOHALER'));
+  assert.equal(c.length, 3);
+  for (const r of c) assert.deepEqual([r[1], r[2], r[5]], ['salmeterol ksinofoat ve flutikazon propiyonat', 'R03AK06', 'SGKFNP'], r[0]);
+});
