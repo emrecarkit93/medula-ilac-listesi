@@ -7,9 +7,8 @@ contextBridge.exposeInMainWorld('api', {
   ayarlarVarsayilan: () => ipcRenderer.invoke('ayarlar:varsayilan'),
   doldur: tc => ipcRenderer.invoke('medula:doldur', tc),
   oku: () => ipcRenderer.invoke('medula:oku'),
-  adres: () => ipcRenderer.invoke('nav:adres'),
   medulaGoster: ac => ipcRenderer.invoke('medula:goster', ac),
-  nav: (cmd, url) => ipcRenderer.invoke('nav', cmd, url),
+  nav: cmd => ipcRenderer.invoke('nav', cmd),
   panoOku: () => ipcRenderer.invoke('pano:oku'),
   panoYaz: t => ipcRenderer.invoke('pano:yaz', t),
   txtKaydet: v => ipcRenderer.invoke('txt:kaydet', v),
@@ -25,7 +24,7 @@ contextBridge.exposeInMainWorld('api', {
   rehberYedekYukle: p => ipcRenderer.invoke('rehber:yedekYukle', p),
   rehberSil: () => ipcRenderer.invoke('rehber:sil'),
   yakinlik: cmd => ipcRenderer.invoke('yakinlik', cmd),
-  yazdir: t => ipcRenderer.invoke('yazdir', t),
+  yazdir: veri => ipcRenderer.invoke('yazdir', veri),
   onYakinlik: f => ipcRenderer.on('yakinlik', (_e, v) => f(v)),
   ilacBilgi: b => ipcRenderer.invoke('ilac:bilgi', b),
   ilacKaynak: () => ipcRenderer.invoke('ilac:kaynak'),
@@ -36,7 +35,7 @@ contextBridge.exposeInMainWorld('api', {
   kodOku: () => ipcRenderer.invoke('kod:oku'),
   kodKaydet: v => ipcRenderer.invoke('kod:kaydet', v),
   kodSil: ad => ipcRenderer.invoke('kod:sil', ad),
-  onNav: f => ipcRenderer.on('nav', (_e, url) => f(url)),
+  onNav: f => ipcRenderer.on('nav', () => f()),
   onNavHata: f => ipcRenderer.on('nav-hata', (_e, m) => f(m)),
   raporKontrol: tc => ipcRenderer.invoke('rapor:kontrol', tc),
   onRaporDurum: f => ipcRenderer.on('rapor:durum', (_e, m) => f(m)),
@@ -44,5 +43,5 @@ contextBridge.exposeInMainWorld('api', {
   onMedulaBilgi: f => ipcRenderer.on('medula:bilgi', (_e, m) => f(m)),
   isaretle: h => ipcRenderer.invoke('medula:isaretle', h),
   onSecim: f => ipcRenderer.on('medula:secim', (_e, id) => f(id)),
-  onKisayol: f => ipcRenderer.on('kisayol', (_e, mod) => f(mod))
+  onKisayol: f => ipcRenderer.on('kisayol', () => f())
 });

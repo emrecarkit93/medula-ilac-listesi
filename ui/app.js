@@ -43,8 +43,6 @@
 
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function durum(msg, tur) { const el = $('durum'); el.textContent = msg || ''; el.className = 'durum ' + (tur || ''); }
-  const mod = () => document.querySelector('input[name=mod]:checked').value;
-  function modSec(m) { const r = document.querySelector(`input[name=mod][value="${m}"]`); if (r) r.checked = true; }
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   // ---------- Üst çubuk ----------
@@ -62,7 +60,6 @@
     if (r && r.ok) durum(r.tam ? 'Tüm sayfanın görüntüsü panoya kopyalandı. İstediğiniz yere yapıştırabilirsiniz.' : 'Sayfanın tamamı alınamadı. Yalnız görünen kısım panoya kopyalandı.', r.tam ? 'tamam' : 'uyari');
     else if (r && r.hata) durum(r.hata === 'Medula sayfası kapalı.' ? 'Önce "Medula\'yı aç" butonuna basın.' : 'Ekran görüntüsü alınamadı: ' + r.hata, 'hata');
   };
-  $('adres').addEventListener('keydown', e => { if (e.key === 'Enter') api.nav('git', $('adres').value.trim()); });
   $('kucult').onclick = () => api.yakinlik('eksi');
   $('buyut').onclick = () => api.yakinlik('arti');
   $('sigdir').onclick = () => api.yakinlik('sigdir');
@@ -71,7 +68,7 @@
     $('sigdir').classList.toggle('aktif', v.otomatik);
     $('sigdir').title = v.otomatik ? 'Otomatik sığdırma açık' : 'Medula sayfasını pencereye sığdır';
   });
-  api.onNav(url => { $('adres').value = url; $('navHata').textContent = ''; });
+  api.onNav(() => { $('navHata').textContent = ''; });
   api.onNavHata(m => { $('navHata').textContent = 'Sayfa açılamadı: ' + m; });
 
   // ---------- Medula sayfasını kapat / aç ----------
@@ -181,7 +178,7 @@
     isle(r);
   }
 
-  function butonlar(acik) { ['listele', 'listeleUst', 'oku', 'yapistir'].forEach(id => $(id).disabled = !acik); }
+  function butonlar(acik) { ['listele', 'yapistir', 'oku'].forEach(id => $(id).disabled = !acik); }
 
   // Liste başlığındaki T.C.: yazılan numara, yoksa hasta adı ile rehberden bulunan numara.
   // Medula'daki gizli numaranın ilk haneleri tutmazsa T.C. yazılmaz.
@@ -310,12 +307,12 @@
       if (e) { d.etken = e.etken; d.etkenElle = true; }
       kodUygula(d);
     }
-    const res = R.evaluate(drugs, { settings: st.ayarlar, mode: mod() });
+    const res = R.evaluate(drugs, { settings: st.ayarlar, mode: 'tum' });
     st.sonuc = res;
     st.rapor = null;
     st.raporMeta = null;
     $('raporSonuc').classList.add('gizli');
-    // Önceki seçim (aynı Medula tablosu yeniden hesaplanırsa, ör. mod değişince) korunur
+    // Önceki seçim (aynı Medula tablosu yeniden hesaplanırsa, ör. ayar değişince) korunur
     const secili = st.secimTablo === st.sonTablo ? new Set(st.girenler.filter(x => !x.elle).flatMap(x => x.satirlar || [])) : new Set();
     st.secimTablo = st.sonTablo;
     const hepsi = res.included.concat(res.excluded).sort((a, b) => a.sira - b.sira);
@@ -545,7 +542,9 @@
 
   function cikti() {
     if (!st.sonuc) return;
-    $('cikti').textContent = R.formatList($('hasta').value, st.sonuc.today, st.girenler, st.ayarlar, st.hastaTc, $('listeNotu').value);
+    const veri = [$('hasta').value, st.sonuc.today, st.girenler, st.ayarlar, st.hastaTc, $('listeNotu').value];
+    $('cikti').textContent = R.formatList(...veri);
+    st.yazdirVeri = R.listeVerisi(...veri);
     $('kayitYolu').textContent = '';
     $('klasor').classList.add('gizli');
   }
@@ -864,9 +863,8 @@
   api.onRaporDurum(m => raporDurumu(m));
 
   // ---------- Olaylar ----------
+  // "Listele": kutuya elle yazılan numarayı veya adı listeler, panoyu kullanmaz
   $('listele').onclick = () => listele();
-  // T.C. kutusunun yanındaki "Listele": kutuya elle yazılan numarayı veya adı listeler, panoyu kullanmaz
-  $('listeleUst').onclick = () => listele();
   $('oku').onclick = () => acikListeyiOku();
   $('tc').addEventListener('keydown', e => { if (e.key === 'Enter') listele(); });
   $('tc').addEventListener('paste', () => setTimeout(() => {
@@ -874,7 +872,6 @@
     if (m) $('tc').value = m[0];
   }, 0));
   $('yapistir').onclick = async () => listele(await api.panoOku());
-  document.querySelectorAll('input[name=mod]').forEach(r => r.onchange = () => { if (st.sonTablo) hesapla(); });
   $('hasta').oninput = cikti;
   $('listeNotu').oninput = cikti;
 
@@ -900,16 +897,13 @@
   veresiyeSifirla();
   $('yazdir').onclick = async () => {
     if (!$('veresiye').checked) { durum('Yazdırmak için önce "Veresiyeye Bakıldı" kutusunu işaretleyin.', 'uyari'); return; }
-    const r = await api.yazdir($('cikti').textContent);
+    const r = await api.yazdir(st.yazdirVeri);
     if (r && r.ok) durum('Liste yazıcıya gönderildi.', 'tamam');
     else if (r && r.hata && !/cancel/i.test(r.hata)) durum('Yazdırılamadı: ' + r.hata, 'hata');
   };
   $('klasor').onclick = () => st.kayitYolu && api.dosyaGoster(st.kayitYolu);
 
-  api.onKisayol(async m => {
-    modSec(m);
-    listele(await api.panoOku());
-  });
+  api.onKisayol(async () => listele(await api.panoOku()));
 
   // ---------- Ayarlar ----------
   const satirlar = t => String(t || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
@@ -1039,7 +1033,6 @@
     st.elleKod = await api.kodOku();
     elleEtkenListesi();
     ayarlariDoldur();
-    $('adres').value = await api.adres();
     rehberSayiGoster();
     kaynakGoster();
     $('tc').focus();

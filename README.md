@@ -24,10 +24,10 @@ Görev çubuğuna eski sürümü sabitlediyseniz sabitlemeyi kaldırın. Sonra y
 - **Sol taraf:** Medula sayfası. Medula'ya her zamanki gibi giriş yapın.
 - **Üst çubuk:** Geri, ileri, yenile ve "Medula" (ana sayfa) butonları. Yanında Medula sayfasının boyutu için −, + ve "Sığdır" butonları var. "Sığdır" açıkken program sayfayı pencereye kendisi sığdırır, yatay kaydırma gerekmez. Program sayfayı yalnız sayfa pencereden taşarsa küçültür. Sayfa sığıyorsa boyut değişmez. Pencereyi büyütürseniz program sayfayı yeniden sığdırır. − veya + butonuna basınca otomatik sığdırma kapanır. Tekrar açmak için "Sığdır" butonuna basın.
 - **Yazdır:** "Medula" butonunun yanındaki buton. Soldaki Medula panelinde açık olan sayfayı yazdırır. Yazıcı seçme penceresi açılır. Yazıcıyı ve sayfa ayarlarını seçin, sonra "Yazdır" butonuna basın. Medula'nın ayrı pencerede açtığı sayfalar bu butonla yazdırılmaz.
-- **Ekran görüntüsü:** "Yazdır" butonunun yanındaki ince çerçeveli fotoğraf makinesi ikonu. Soldaki Medula sayfasının tamamının görüntüsünü alır ve panoya kopyalar. Ekranda görünmeyen, aşağı kaydırınca çıkan kısım da görüntüye girer. Çekim sırasında sayfa çok kısa bir süre değişir, sonra eski haline döner. Görüntüyü istediğiniz yere (ör. Word, e-posta veya WhatsApp) yapıştırabilirsiniz. Program görüntüyü dosyaya kaydetmez, yalnız panoya alır.
+- **Ekran görüntüsü:** "Medula'yı kapat" butonunun sağındaki ince çerçeveli fotoğraf makinesi ikonu. Soldaki Medula sayfasının tamamının görüntüsünü alır ve panoya kopyalar. Ekranda görünmeyen, aşağı kaydırınca çıkan kısım da görüntüye girer. Çekim sırasında sayfa çok kısa bir süre değişir, sonra eski haline döner. Görüntüyü istediğiniz yere (ör. Word, e-posta veya WhatsApp) yapıştırabilirsiniz. Program görüntüyü dosyaya kaydetmez, yalnız panoya alır.
 - **Sağ panel:** T.C. alanı, ilaç listesi ve ayarlar.
-- **Medula'yı kapat / Medula'yı aç:** Sağ panelin sağ üst köşesindeki buton. "Medula'yı kapat" soldaki Medula sayfasını kapatır. "Medula'yı aç" Medula'yı giriş sayfasından yeniden açar. Medula bir hata verip ilerlemezse bu butonla sayfayı kapatıp yeniden açın. Kapatınca program eski Medula oturumunu ve önbelleği siler. Açınca giriş sayfası temiz gelir ve yeni bir güvenlik kodu ister. Sayfa boyutu da sıfırlanır ve program sayfayı yeniden sığdırır. Kapatınca sağ paneldeki hasta bilgileri ve ilaç listesi de temizlenir. Ayarlar ve hasta rehberi silinmez.
-- **Medula'yı yenile:** "Medula'yı kapat" butonunun solundaki buton. Medula sayfasını kapatıp hemen yeniden açar. Kapatmadaki gibi oturum, önbellek ve sağ paneldeki hasta bilgileri silinir. Giriş sayfası temiz gelir.
+- **Medula'yı kapat / Medula'yı aç:** Üst çubukta "Medula'yı yenile" butonunun sağındaki buton. "Medula'yı kapat" soldaki Medula sayfasını kapatır. "Medula'yı aç" Medula'yı giriş sayfasından yeniden açar. Medula bir hata verip ilerlemezse bu butonla sayfayı kapatıp yeniden açın. Kapatınca program eski Medula oturumunu ve önbelleği siler. Açınca giriş sayfası temiz gelir ve yeni bir güvenlik kodu ister. Sayfa boyutu da sıfırlanır ve program sayfayı yeniden sığdırır. Kapatınca sağ paneldeki hasta bilgileri ve ilaç listesi de temizlenir. Ayarlar ve hasta rehberi silinmez.
+- **Medula'yı yenile:** Üst çubukta "Yazdır" butonunun sağındaki buton. Medula sayfasını kapatıp hemen yeniden açar. Kapatmadaki gibi oturum, önbellek ve sağ paneldeki hasta bilgileri silinir. Giriş sayfası temiz gelir.
 
 ## İlk açılışta: Medula girişi
 
@@ -280,21 +280,16 @@ Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sü
 
 1. Medula'da "Reçete Sahibi T.C." alanının olduğu ekranı açın.
 2. Hastanın T.C. numarasını kopyalayın.
-3. Panelde listenin türünü seçin:
-   - **Tüm İlaçları Listele:** "ilaç listesine bak", "ilaç listesi yap" için.
-   - **Sadece Raporlu İlaçlar:** yalnız raporlu ilaçlar için.
-4. "Yapıştır ve listele" butonuna basın. Program panodaki numarayı kutuya yazar ve listeler.
-   - Numarayı veya hasta adını kutuya elle yazdıysanız üstteki "Listele" butonuna basın. Bu buton panoyu kullanmaz. <kbd>Enter</kbd> tuşu da aynı işi yapar.
-5. Program numarayı Medula'daki alana yazar ve "İlaç" butonuna basar. Tablo gelince listeyi hazırlar.
-6. Listeyi kontrol edin. Gerekirse kutu sayısını değiştirin, × ile ilaç çıkarın veya "Listeye girmeyenler" bölümünden ilaç ekleyin.
+3. "Yapıştır ve listele" butonuna basın. Program panodaki numarayı kutuya yazar ve listeler.
+   - Numarayı veya hasta adını kutuya elle yazdıysanız "Listele" butonuna basın. Bu buton panoyu kullanmaz. <kbd>Enter</kbd> tuşu da aynı işi yapar.
+4. Program numarayı Medula'daki alana yazar ve "İlaç" butonuna basar. Tablo gelince listeyi hazırlar.
+5. Listeyi kontrol edin. Gerekirse kutu sayısını değiştirin, × ile ilaç çıkarın veya "Listeye girmeyenler" bölümünden ilaç ekleyin.
    - "Listeye girmeyenler" bölümünden "Ekle" ile eklenen ilaçta doz alanları açılır: [Günde ▼] [1x1]. Alanlarda Medula'daki doz yazar. Dozu değiştirince kutu sayısı yeniden hesaplanır. Medula'da doz yoksa "Günde 1x1" yazar.
-7. "Kopyala" ile listeyi panoya alın, "TXT kaydet" ile dosya yapın veya "Yazdır" ile yazıcıya gönderin.
+6. "Kopyala" ile listeyi panoya alın, "TXT kaydet" ile dosya yapın veya "Yazdır" ile yazıcıya gönderin.
    - "Yazdır" butonu, yanındaki "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Önce hastanın veresiye kaydına bakın, sonra işaretleyin. Her yeni hastada işaret kalkar. Yanlışlıkla işaretlerseniz bir daha tıklayın.
+   - Yazıcı çıktısında hasta adı, T.C. numarası ve tarih üstte yazar. İlaçlar tablo olarak çıkar: ilaç, kutu, kullanım. Yazılma tarihi bugünden sonra olan ilaç varsa tarih sütunu da çıkar. Liste notu en altta kutu içinde yazar.
 
-**Kısayollar** (program arkada açıkken de çalışır): T.C. numarasını kopyalayın, sonra:
-
-- `Ctrl+Shift+L`: tüm liste
-- `Ctrl+Shift+R`: yalnız raporlu ilaçlar
+**Kısayol** (program arkada açıkken de çalışır): T.C. numarasını kopyalayın, sonra `Ctrl+Shift+L` tuşlarına basın.
 
 İlaç tablosu ekranda zaten açıksa "Açık listeyi oku" butonuna basın.
 

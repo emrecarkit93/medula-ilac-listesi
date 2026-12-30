@@ -558,3 +558,18 @@ test('Rapor kontrol: kodu olmayan ilacın kodu rapordan öğrenilir', () => {
   // Kodu olan ilaçta öğrenme yapılmaz
   assert.equal(k({ ad: 'BRIMOLIX', etken: 'brimonidin', etkenKod: ['SGKEUK'], raporlu: false }).ogrenilenKod, '');
 });
+
+test('yazıcı çıktısı: tablo, not, tarih sütunu yalnız gerekince, özel karakterler zararsız', () => {
+  const { listeHtml } = require('../src/yazdir');
+  const bugun = new Date(2026, 11, 17);
+  const it = [{ ad: 'A <b>&', kutu: 3, doz: { etiket: 'Günde 1x1' }, efektif: bugun }, { ad: 'B', kutu: null }];
+  const h = listeHtml(R.listeVerisi('Ali Veli', bugun, it, S, '10000000146', 'Parasını ödedi\n<i>'));
+  assert.match(h, /<h1>ALİ VELİ<\/h1>/);
+  assert.match(h, /17\.12\.2026<\/b>TC: 10000000146/);
+  assert.match(h, /A &lt;b&gt;&amp;<\/td><td class="kutu"><b>3<\/b><\/td><td class="doz">Günde 1x1/);
+  assert.match(h, /<b>\?<\/b><\/td><td class="doz">Doz \?/);
+  assert.match(h, /NOT:<\/b> Parasını ödedi<br>&lt;i&gt;/);
+  assert.ok(!h.includes('Yazılma tarihi'));
+  it[1].efektif = new Date(2026, 11, 20);
+  assert.match(listeHtml(R.listeVerisi('Ali', bugun, it, S)), /Yazılma tarihi[\s\S]*20\.12\.2026/);
+});

@@ -434,19 +434,32 @@
 
   function trUpper(s) { return String(s || '').toLocaleUpperCase('tr-TR'); }
 
-  // tc verilirse hasta adının yanına yazılır: "AYŞE DENEME (12345678901) - İLAÇ LİSTESİ (16.12.2026)"
-  function formatList(hasta, tarih, items, s, tc, not) {
-    const kimlik = /^\d{11}$/.test(String(tc || '')) ? ` (TC: ${tc})` : '';
-    const lines = [`${trUpper(hasta) || 'HASTA'}${kimlik} - İLAÇ LİSTESİ (${fmt(tarih)})`];
-    for (const it of items) {
-      let l = `${it.ad} - ${it.kutu == null ? '?' : it.kutu} kutu - ${it.doz ? it.doz.etiket : (it.kategori === 'asi' ? 'Tek doz' : 'Doz ?')}`;
-      const show = s.tarihGoster === 'her-zaman' || (s.tarihGoster === 'gelecek' && it.efektif && it.efektif > tarih);
-      if (show && it.efektif) l += ` - (${fmt(it.efektif)})`;
-      lines.push(l);
-    }
+  // Listenin verisi: metin (formatList) ve yazıcı çıktısı (yazdir.js) bunu kullanır
+  function listeVerisi(hasta, tarih, items, s, tc, not) {
+    return {
+      hasta: trUpper(hasta) || 'HASTA',
+      tc: /^\d{11}$/.test(String(tc || '')) ? String(tc) : '',
+      tarih: fmt(tarih),
+      satirlar: items.map(it => {
+        const show = s.tarihGoster === 'her-zaman' || (s.tarihGoster === 'gelecek' && it.efektif && it.efektif > tarih);
+        return {
+          ad: it.ad,
+          kutu: it.kutu == null ? '?' : String(it.kutu),
+          doz: it.doz ? it.doz.etiket : (it.kategori === 'asi' ? 'Tek doz' : 'Doz ?'),
+          tarih: show && it.efektif ? fmt(it.efektif) : ''
+        };
+      }),
+      not: String(not || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean)
+    };
+  }
+
+  // tc verilirse hasta adının yanına yazılır: "AYŞE DENEME (TC: 12345678901) - İLAÇ LİSTESİ (16.12.2026)"
+  function formatList(...a) {
+    const v = listeVerisi(...a);
+    const lines = [`${v.hasta}${v.tc ? ` (TC: ${v.tc})` : ''} - İLAÇ LİSTESİ (${v.tarih})`];
+    for (const x of v.satirlar) lines.push(`${x.ad} - ${x.kutu} kutu - ${x.doz}${x.tarih ? ` - (${x.tarih})` : ''}`);
     // Liste notu: listenin altına "NOT:" ile eklenir
-    const notSatir = String(not || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-    if (notSatir.length) lines.push('', 'NOT: ' + notSatir[0], ...notSatir.slice(1));
+    if (v.not.length) lines.push('', 'NOT: ' + v.not[0], ...v.not.slice(1));
     return lines.join('\n');
   }
 
@@ -633,7 +646,7 @@
   const api = {
     norm, parseDate, addDays, addMonths, fmt, iso, gunAdi, today, ymd, parseHolidays, isWorkday,
     workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, tedaviAnahtari, evaluate,
-    formatList, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
+    formatList, listeVerisi, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
     fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKodlari, ilacKodlari, kodlariBul, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa,
     kutuHesapla, elleIlac, elleDoz, ilacAra
   };

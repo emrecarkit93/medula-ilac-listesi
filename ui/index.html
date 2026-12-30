@@ -13,6 +13,8 @@
     <button id="yenile" title="Yenile">&#10227;</button>
     <button id="ana" title="Medula ana sayfa">Medula</button>
     <button id="medulaYazdir" title="Medula'da açık sayfayı yazdır">Yazdır</button>
+    <button id="medulaYenile" title="Medula sayfasını kapatıp yeniden açar. Giriş sayfası temiz gelir.">Medula'yı yenile</button>
+    <button id="medulaAcKapat" class="medula-ac-kapat" title="Soldaki Medula sayfasını kapatır. Yeniden açınca giriş sayfası gelir.">Medula'yı kapat</button>
     <button id="medulaEkran" class="ekran-btn" title="Medula sayfasının tamamının görüntüsünü kopyala" aria-label="Ekran görüntüsü al"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg></button>
     <span class="yakinlik">
       <button id="kucult" title="Medula yazılarını küçült">−</button>
@@ -20,7 +22,6 @@
       <button id="buyut" title="Medula yazılarını büyüt">+</button>
       <button id="sigdir" title="Medula sayfasını pencereye sığdır">Sığdır</button>
     </span>
-    <input id="adres" spellcheck="false" aria-label="Adres">
     <span id="navHata" class="nav-hata"></span>
   </header>
 
@@ -33,30 +34,19 @@
     <nav class="sekmeler">
       <button class="sekme aktif" data-sekme="liste">İlaç listesi</button>
       <button class="sekme" data-sekme="ayarlar">Ayarlar</button>
-      <button id="medulaYenile" class="medula-yenile" title="Medula sayfasını kapatıp yeniden açar. Giriş sayfası temiz gelir.">Medula'yı yenile</button>
-      <button id="medulaAcKapat" class="medula-ac-kapat" title="Soldaki Medula sayfasını kapatır. Yeniden açınca giriş sayfası gelir.">Medula'yı kapat</button>
     </nav>
 
     <section id="sek-liste" class="sekme-icerik">
-      <div class="kart">
+      <div class="kart ana-kart">
         <label for="tc">Reçete sahibi T.C. veya hasta adı</label>
-        <div class="satir">
-          <input id="tc" maxlength="60" placeholder="11 haneli numara veya ad soyad" autocomplete="off">
-          <div class="tc-butonlar">
-            <button id="listeleUst" title="Kutudaki numarayı veya adı listele (yapıştırmaz)">Listele</button>
-            <button id="yapistir" title="Panodaki numarayı yapıştır ve listele">Yapıştır ve listele</button>
-          </div>
-        </div>
+        <input id="tc" maxlength="60" placeholder="11 haneli numara veya ad soyad" autocomplete="off">
         <div id="oneriler" class="oneriler gizli"></div>
-        <div class="mod" role="radiogroup">
-          <label><input type="radio" name="mod" value="tum" checked> Tüm İlaçları Listele</label>
-          <label><input type="radio" name="mod" value="raporlu"> Sadece Raporlu İlaçlar</label>
-        </div>
         <div class="satir">
-          <button id="listele" class="ana-buton">Listele</button>
+          <button id="listele" class="ana-buton" title="Kutudaki numarayı veya adı listele (yapıştırmaz)">Listele</button>
+          <button id="yapistir" class="ana-buton" title="Panodaki numarayı yapıştır ve listele">Yapıştır ve listele</button>
           <button id="oku">Açık listeyi oku</button>
         </div>
-        <p class="ipucu">Kısayol: numarayı kopyalayın, <kbd>Ctrl+Shift+L</kbd> tüm ilaçlar, <kbd>Ctrl+Shift+R</kbd> sadece raporlu ilaçlar.</p>
+        <p class="ipucu">Kısayol: numarayı kopyalayın, sonra <kbd>Ctrl+Shift+L</kbd> tuşlarına basın.</p>
         <p id="durum" class="durum"></p>
       </div>
 

@@ -56,7 +56,7 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(1000);
   await win.click('[data-sekme=liste]');
   await win.fill('#tc', '10000000146');
-  await win.click('#listeleUst'); // T.C. kutusunun yanındaki Listele (elle yazılan numara)
+  await win.click('#listele'); // elle yazılan numara
   await win.waitForFunction(() => document.getElementById('cikti').textContent.length > 0, null, { timeout: 30000 });
   await win.waitForTimeout(4500);
   console.log('DURUM:', await win.textContent('#durum'));
@@ -226,7 +226,19 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(2500);
   const olcu = await medulaJs(`[innerWidth, document.documentElement.scrollWidth]`);
   console.log('SIĞDIRMA:', await win.textContent('#yakinlikYuzde'), 'çerçeve genişlik/sayfa genişlik:', JSON.stringify(olcu));
-  console.log('ETİKETLER:', JSON.stringify(await win.$$eval('.mod label', ls => ls.map(l => l.textContent.trim()))), '| YAZDIR:', !!(await win.$('#yazdir')));
+  console.log('ÜST ÇUBUK:', JSON.stringify(await win.$$eval('.bar button', bs => bs.map(b => b.id))));
+  if (await win.$('#adres, #listeleUst, input[name=mod]')) throw new Error('Kaldırılan alanlar hâlâ ekranda');
+  // Yazdır: yazıcı yerine PDF üretilir
+  await app.evaluate(({ app }) => app.once('web-contents-created', (_e, wc) => {
+    wc.print = (o, bitti) => wc.printToPDF({ printBackground: o.printBackground, preferCSSPageSize: true }).then(b => { global.denemePdf = b.toString('base64'); bitti(true, ''); });
+  }));
+  if (!(await win.isChecked('#veresiye'))) await win.click('#veresiye');
+  await win.click('#yazdir');
+  await win.waitForFunction(() => /yazıcıya gönderildi|Yazdırılamadı/.test(document.getElementById('durum').textContent), null, { timeout: 15000 });
+  const pdf = Buffer.from(await app.evaluate(() => global.denemePdf || ''), 'base64');
+  console.log('YAZDIR:', await win.textContent('#durum'), '| PDF bayt:', pdf.length);
+  if (pdf.length < 2000) throw new Error('Yazıcı çıktısı üretilmedi');
+  fs.writeFileSync(path.join(out, 'liste.pdf'), pdf);
 
   // 3) Medula tablosundaki yeni sütun
   const sutun = await medulaJs(`[...document.querySelectorAll('.mil-ek:not(.mil-sec)')].map(c => c.innerText.replace(/\\n/g, ' '))`);

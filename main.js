@@ -9,6 +9,7 @@ const P = require('./src/page');
 const H = require('./src/rehber');
 const X = require('./src/xlsx');
 const Y = require('./src/yedek');
+const { listeHtml } = require('./src/yazdir');
 
 // Windows görev çubuğu programı bu kimlikle tanır ve exe simgesini gösterir
 if (process.platform === 'win32') app.setAppUserModelId('tr.eczane.medulailaclistesi');
@@ -361,24 +362,12 @@ ipcMain.handle('yakinlik', async (_e, cmd) => {
 });
 
 // ---------- Yazdırma ----------
-ipcMain.handle('yazdir', async (_e, metin) => {
-  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const [baslik, ...satirlar] = String(metin || '').split('\n');
-  const html = `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>${esc(baslik)}</title>
-<style>
-  @page { margin: 15mm; }
-  body { font-family: Arial, sans-serif; font-size: 12pt; color: #000; }
-  h1 { font-size: 14pt; margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid #000; }
-  ol { margin: 0; padding-left: 22px; }
-  li { margin: 7px 0; line-height: 1.35; }
-</style></head><body>
-<h1>${esc(baslik)}</h1>
-<ol>${satirlar.filter(x => x.trim()).map(x => `<li>${esc(x)}</li>`).join('')}</ol>
-</body></html>`;
+ipcMain.handle('yazdir', async (_e, veri) => {
+  const html = listeHtml(veri);
   const pw = new BrowserWindow({ show: false, webPreferences: { sandbox: true, contextIsolation: true } });
   try {
     await pw.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html));
-    return await new Promise(res => pw.webContents.print({ silent: false, printBackground: false }, (ok, hata) => res({ ok, hata })));
+    return await new Promise(res => pw.webContents.print({ silent: false, printBackground: true }, (ok, hata) => res({ ok, hata })));
   } finally {
     if (!pw.isDestroyed()) pw.close();
   }
@@ -633,7 +622,6 @@ ipcMain.handle('medula:goster', async (_e, ac) => {
   return false;
 });
 
-ipcMain.handle('nav:adres', () => (medula ? medula.webContents.getURL() : ''));
 // Sayfanın tamamı (ekranda görünmeyen kısım dahil). Sayfa kısa süre tam boya açılır, çekimden sonra eski haline döner.
 // Tam çekim yapılamazsa yalnız görünen kısım alınır (tam: false).
 let ekranMesgul = false;
@@ -673,7 +661,7 @@ async function tumSayfaGoruntusu(wc) {
   }
 }
 
-ipcMain.handle('nav', (_e, cmd, url) => {
+ipcMain.handle('nav', (_e, cmd) => {
   if (!medula) return;
   const wc = medula.webContents;
   // Tarayıcı geri tuşu Medula'da "yeniden giriş yapınız" hatası verir; önce Medula'nın Geri Dön butonu denenir.
@@ -698,7 +686,6 @@ ipcMain.handle('nav', (_e, cmd, url) => {
       return { ok: true, tam };
     }).catch(e => ({ ok: false, hata: String((e && e.message) || e) }));
   }
-  else if (cmd === 'git' && url) wc.loadURL(/^https?:\/\//i.test(url) ? url : 'https://' + url).catch(() => {});
 });
 
 // ---------- Ayarlar, pano, dosya ----------
@@ -967,15 +954,14 @@ ipcMain.handle('rehber:sil', () => { rehberYaz({}); return 0; });
 // ---------- Uygulama ----------
 app.whenReady().then(() => {
   pencereAc();
-  // Panodaki T.C. ile liste: Ctrl+Shift+L (tümü), Ctrl+Shift+R (yalnız raporlu)
-  const kisayol = mod => () => {
+  // Panodaki T.C. ile liste: Ctrl+Shift+L
+  const kisayol = () => {
     if (!win) return;
     if (win.isMinimized()) win.restore();
     win.show(); win.focus();
-    win.webContents.send('kisayol', mod);
+    win.webContents.send('kisayol');
   };
-  try { globalShortcut.register('CommandOrControl+Shift+L', kisayol('tum')); } catch {}
-  try { globalShortcut.register('CommandOrControl+Shift+R', kisayol('raporlu')); } catch {}
+  try { globalShortcut.register('CommandOrControl+Shift+L', kisayol); } catch {}
 });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', () => app.quit());
