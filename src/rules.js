@@ -138,6 +138,9 @@
   }
 
   // ---------- Sınıflandırma ----------
+  // Grip aşıları (Vaxigrip grubu): ATC J07BB. ATC bilinmiyorsa ilaç adına bakılır.
+  const GRIP_ASI_RE = /(^|[^A-Z0-9])(VAXIGRIP|INFLUVAC|FLUARIX|EFLUELDA|ANFLU|AGRIPPAL|INFLEXAL)/;
+  const gripAsisi = d => /^J07BB/.test(norm(d.atc).replace(/\s/g, '')) || GRIP_ASI_RE.test(norm(d.ad));
   function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
   function hasKeyword(nameN, list) {
     return (list || []).some(k => {
@@ -150,7 +153,7 @@
     const a = norm(atc).replace(/\s/g, '');
     const kw = s.anahtarlar || {}, at = s.atc || {};
     const atcIs = list => !!a && (list || []).some(p => p && a.startsWith(norm(p)));
-    if (/^J07/.test(a)) return 'asi';
+    if (/^J07/.test(a) || GRIP_ASI_RE.test(n)) return 'asi';
     const solid = /(^|[^A-Z])(TABLETI?|TBL?|TAB|FTB|KAPSULU?|KAP|DRAJE)(?![A-Z])/.test(n);
     // Antiasitler (Rennie gibi) akut mide ilacıdır: 3 aylık hesaplanmaz, 1 kutu
     if (atcIs(at.mideAkut) || hasKeyword(n, kw.antiasit)) return 'mideAkut';
@@ -310,6 +313,7 @@
     if (ctx.mode === 'raporlu' && !raporlu) out.neden = 'Raporsuz ("İlaçlara bak" yalnız raporluları gösterir)';
     // Tiyokolşikosid içeren ilaçlar listeye girmez; "Listeye girmeyenler" bölümünden elle eklenir (1 kutu)
     else if (out.tiyo) out.neden = 'Tiyokolşikosid (kas gevşetici), gerekirse elle ekleyin';
+    else if (kategori === 'asi' && gripAsisi(d)) out.neden = 'Grip aşısı, gerekirse elle ekleyin';
     else if (kategori === 'grip') out.neden = 'Grip / soğuk algınlığı ilacı';
     else if (kategori === 'mideAkut' || (kategori === 'akut' && !raporlu)) out.neden = 'Akut ilaç (gargara, sprey, krem, balgam söktürücü vb.)';
     // Ateş düşürücü (ates) raporsuz da listeye girer (1 kutu)
@@ -511,10 +515,22 @@
     'BISULFAT', 'HIDROJENSULFAT', 'MONOHIDRAT', 'DIHIDRAT', 'TRIHIDRAT', 'SESKIHIDRAT', 'SESKUIHIDRAT', 'HEMIHIDRAT', 'HIDRAT',
     'ANHIDR', 'ANHIDRAT', 'ANHIDRIT', 'ASIT', 'AKID', 'BROMUR', 'KLORUR', 'NITRAT', 'LAKTAT', 'GLUKONAT', 'PROPIONAT',
     'DIPROPIONAT', 'SILEKSETIL', 'MEDOKSOMIL', 'DISOPROKSIL', 'ERBUMIN', 'TOSILAT', 'OKSALAT', 'HIDROKSIT', 'KARBONAT',
-    'TABLET', 'KAPSUL', 'ORAL', 'FORM', 'KOMBINASION', 'KOMBINASIONS', 'KOMBINATIONS', 'EKSKL', 'BASKA', 'DIGER']);
+    'TABLET', 'KAPSUL', 'ORAL', 'FORM', 'KOMBINASION', 'KOMBINASIONS', 'KOMBINATIONS', 'VITAMIN', 'VITAMINI', 'EKSKL', 'BASKA', 'DIGER']);
+  // "VITAMIN D3" gibi adlarda harf ve rakam kısa olduğu için kaybolurdu, her vitamin birbirine benzerdi.
+  // Bu yüzden harf ve rakam kelimenin başına yazılır (D3 -> DVITAMIN, B12 -> BLVITAMIN). Kolekalsiferol = D vitamini.
+  function vitaminKelime(metin) {
+    const ad = v => {
+      const m = v.replace(/\s/g, '').match(/^([A-Z])(\d*)$/);
+      const harf = m[1] === 'C' ? 'S' : m[1];
+      return ` ${harf}${m[1] === 'B' && m[2] ? String.fromCharCode(64 + Math.min(26, Number(m[2]))) : ''}VITAMIN `;
+    };
+    return metin.replace(/\bVIT(?:AMIN)?\.?\s*(B\s?\d{1,2}|[ABCDEK]\d?)(?![A-Z0-9])/g, (_, v) => ad(v))
+      .replace(/\b(B\d{1,2}|D3)\s+VITAMINI?(?![A-Z])/g, (_, v) => ad(v))
+      .replace(/\b(?:KOLEKALSIFEROL|[CK]H?OLECALCIFEROL)\b/g, 'KOLEKALSIFEROL DVITAMIN');
+  }
   // Etken maddeyi bileşenlerine ayırır; her bileşen için asıl kelimeler (tuz adları hariç).
   function etkenParcalari(etken) {
-    return norm(etken).split(/\s*(?:[,+\/;]|\bVE\b|\bAND\b|\bILE\b)\s*/).map(p => {
+    return vitaminKelime(norm(etken)).split(/\s*(?:[,+\/;]|\bVE\b|\bAND\b|\bILE\b)\s*/).map(p => {
       const kel = p.split(/[^A-Z]+/).map(fonetik).filter(k => k.length >= 4);
       const asil = kel.filter(k => !TUZ.has(k));
       return asil.length ? asil : kel;
@@ -523,11 +539,67 @@
   const kelimeEs = (a, b) => a === b || (Math.min(a.length, b.length) >= 6 && (a.startsWith(b) || b.startsWith(a)));
   function raporKelimeleri(r) {
     const kaynak = (r.etkenler || []).join(' ') + ' ' + (r.metin || '');
-    return [...new Set(norm(kaynak).split(/[^A-Z]+/).map(fonetik).filter(k => k.length >= 4))];
+    return [...new Set(vitaminKelime(norm(kaynak)).split(/[^A-Z]+/).map(fonetik).filter(k => k.length >= 4))];
   }
   function raporIceriyor(r, parcalar, kelimeler) {
     kelimeler = kelimeler || raporKelimeleri(r);
     return parcalar.length > 0 && parcalar.every(p => p.some(k => kelimeler.some(x => kelimeEs(k, x))));
+  }
+
+  // ---------- Benzer ilaçlar: etken maddesi aynı veya ortak olan ilaçlar ----------
+  // SGK koduna bakılmaz: veritabanında ilgisiz iki ilaç aynı kodu taşıyabiliyor.
+  const VITAMIN_ADI = [
+    [/^(KOLEKALSIFEROL|ERGOKALSIFEROL)/, 'D'], [/^(TIAMIN|BENFOTIAMIN)/, 'B1'], [/^RIBOFLAVIN/, 'B2'], [/^PIRIDOKSIN/, 'B6'],
+    [/^(SIANOKOBALAMIN|HIDROKSOKOBALAMIN|METILKOBALAMIN|MEKOBALAMIN|KOBALAMIN)/, 'B12'], [/^ASKORBIK/, 'C'], [/^TOKOFEROL/, 'E']
+  ];
+  // Tek başına etken maddeyi belirtmeyen kelimeler
+  const GENEL = new Set(['VITAMIN', 'VITAMINI', 'VITAMINLER', 'INSULIN', 'ALFA', 'BETA', 'KOMBINATION', 'OTER', 'DRUGS', 'WIT', 'DIFERENT', 'SALTS',
+    'HEKSAHIDRAT', 'PENTAHIDRAT', 'TETRAHIDRAT', 'HEPTAHIDRAT', 'MIKRONISE', 'SOLUSION', 'SOSELTI', 'SUSPANSION', 'EKSTRE', 'EKSTRESI', 'KURU', 'ESDEGER', 'KOMPLEKS',
+    'INSAN', 'REKOMBINANT', 'INAKTIF', 'INAKTIV', 'ANTI', 'SUSUS', 'BENSIL', 'PROTEIN', 'MINERAL', 'MINERALS', 'PURIFIED', 'DISODIUM', 'TRISODIUM', 'HIDROLISE', 'SAFLASTIRILMIS']);
+  const MINERAL = ['KALSIUM', 'MAGNESIUM', 'POTASIUM'];
+  // -> [{ yazi, kel }]: kel ilk kelimesi asıl madde olan kelime listesi
+  function etkenBilesenleri(etken) {
+    const out = [];
+    const ekle = (yazi, kel) => { if (!out.some(x => x.kel.join() === kel.join())) out.push({ yazi, kel }); };
+    const vitamin = v => { v = /^D/.test(v) ? 'D' : v; ekle('vitamin ' + v, ['VIT_' + v]); return ' , '; };
+    const metin = norm(etken).replace(/ASETIL\s+(?=S[AI]|C[IY])/g, 'ASETIL')
+      .replace(/\bVIT(?:AMIN)?\.?\s*(B\s?\d{1,2}|[ACDEK]\d?)(?![A-Z0-9])/g, (_, v) => vitamin(v.replace(/\s/g, '')))
+      .replace(/(^|[^A-Z0-9])(B\d{1,2}|D3)\s+VITAMINI?(?![A-Z])/g, (_, bas, v) => bas + vitamin(v));
+    for (const p of metin.split(/[,+\/;()]|\s-\s|(?<=[A-Z0-9]{2})-(?=[A-Z]{4})|\b(?:VE|AND|OR|ILE|WITH)\b/)) {
+      const kel = p.split(/[^A-Z]+/).map(fonetik).filter(k => k.length >= 4 && !GENEL.has(k));
+      const asil = kel.filter(k => !TUZ.has(k)).map(k => (/^(FERIK|FEROS)$/.test(k) ? 'DEMIR' : k === 'SINK' ? 'SINKO' : k));
+      const vit = asil.length && VITAMIN_ADI.find(([rx]) => rx.test(asil[0]));
+      const yazi = p.replace(/^[\s%\d.]+/, '').replace(/\s+/g, ' ').trim().toLocaleLowerCase('en');
+      if (vit) vitamin(vit[1]);
+      else if (asil.length) ekle(yazi, asil);
+      else if (kel.length) ekle(yazi, [MINERAL.find(m => kel.includes(m)) || kel.join(' ')]);
+    }
+    return out;
+  }
+  // Aynı madde: birebir aynı ad veya tuz adı bitişik yazılmış uzun ad (ör. ROSUVASTATINKALSIUM). B1 ile B12 ayrıdır.
+  const maddeEs = (a, b) => a === b || (!/[_ ]/.test(a + b) && Math.min(a.length, b.length) >= 9 && (a.startsWith(b) || b.startsWith(a)));
+  // Ortak etken maddelerin adları. Ortak madde yoksa boş dizi.
+  function ortakEtken(a, b) {
+    const atc = d => norm(d.atc).replace(/\s/g, '');
+    const ayniAtc = atc(a).length >= 7 && atc(a) === atc(b);
+    if (a.malzeme || b.malzeme) return [];
+    if (/^J07/.test(atc(a)) || /^J07/.test(atc(b))) return ayniAtc ? [a.etken || atc(a)] : [];
+    const ba = etkenBilesenleri(a.etken), bb = etkenBilesenleri(b.etken);
+    const ortak = ba.filter(x => bb.some(y => maddeEs(x.kel[0], y.kel[0]))).map(x => x.yazi);
+    if (ortak.length) return ortak;
+    if (ayniAtc) return [a.etken || b.etken || atc(a)];
+    // Etken maddesi bilinmeyen ilaçta marka adına bakılır (ör. APIKOBAL ile APIKOBAL PLUS)
+    const marka = d => (norm(d.ad).match(/^(?=[A-Z-]{4})(?:[A-Z]{1,3}-)?[A-Z]{3,}/) || [''])[0];
+    return (!ba.length || !bb.length) && marka(a) && marka(a) === marka(b) ? ['aynı marka: ' + marka(a)] : [];
+  }
+  // Listedeki benzer ilaç çiftleri: [{ a, b, ortak }]
+  function benzerIlaclar(items) {
+    const out = [];
+    items.forEach((a, i) => items.slice(i + 1).forEach(b => {
+      const ortak = ortakEtken(a, b);
+      if (ortak.length) out.push({ a, b, ortak });
+    }));
+    return out;
   }
 
   // SGK etken madde kodları (SGKF98 gibi). O harfi ile 0 rakamı farklı kodlardır.
@@ -648,7 +720,7 @@
     workdayLimit, parseDose, parseBoxSize, classify, mapColumns, rowsToDrugs, dedupe, tedaviAnahtari, evaluate,
     formatList, listeVerisi, tcGecerli, mergeSettings, listeleriGuncelle, trUpper, KATEGORI_ADI,
     fonetik, etkenParcalari, raporIceriyor, raporKontrol, raporKodlari, ilacKodlari, kodlariBul, raporKelimeleri, MALZEME, malzemeTuru, etkenKisa,
-    kutuHesapla, elleIlac, elleDoz, ilacAra
+    etkenBilesenleri, benzerIlaclar, kutuHesapla, elleIlac, elleDoz, ilacAra
   };
   root.MedulaRules = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

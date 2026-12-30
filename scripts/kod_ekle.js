@@ -34,9 +34,20 @@ for (const r of Object.values(db.ilaclar)) {
   const g = grup.get(anahtar(r));
   if (g && g.size === 1) { r[5] = [...g][0]; grupla++; }
 }
+// 3) "vitamin d3" gibi adlarda harf ve rakam atılmıştı. Bu yüzden D, E, C ve K vitaminleri B vitamini
+//    kodlarını (SGKFVF, SGKFVG, SGKFVH) almıştı. D vitaminine eczanede bulunan kodlar yazılır
+//    (ağızdan katı SGKEVD SGKGCU, öteki formlar SGKEVD). E, C ve K vitamininde yanlış kod silinir.
+let vitaminDuzeltilen = 0;
+for (const r of Object.values(db.ilaclar)) {
+  if (!/^SGKFV[FGH]( |$)/.test(r[5] || '')) continue;
+  if (/^A11CC/.test(r[2])) r[5] = ilacFormu(r[0]) === 'katı' ? 'SGKEVD SGKGCU' : 'SGKEVD';
+  else if (/^(A11G|A11H|B02BA)/.test(r[2])) r.length = 5;
+  else continue;
+  vitaminDuzeltilen++;
+}
 db.alanlar = ['ad', 'etken', 'atc', 'sgk', 'pasif', 'kod'];
 db.kaynak = db.kaynak || {};
 db.kaynak.ekKod = `Eczanede bulunan kodlar: ${Object.keys(ek).length} barkod`;
 fs.writeFileSync(dbYolu, JSON.stringify(db));
 const sgk = Object.values(db.ilaclar).filter(r => r[3] && !r[4]);
-console.log({ barkodla, grupla, gecersiz, veritabanindaYok: yok, sgkAktif: sgk.length, sgkKodlu: sgk.filter(r => r[5]).length });
+console.log({ barkodla, grupla, vitaminDuzeltilen, gecersiz, veritabanindaYok: yok, sgkAktif: sgk.length, sgkKodlu: sgk.filter(r => r[5]).length });

@@ -331,8 +331,12 @@ test('Tıbbi malzeme: şeker çubuğu ve iğne ucu raporda SGK kodu ile aranır;
   const by = Object.fromEntries(res.included.map(x => [x.ad, x]));
   assert.equal(by['ACCU CHEK PERFORMA 50 STRIP'].kategori, 'malzeme');
   assert.equal(by['ACCU CHEK PERFORMA 50 STRIP'].kutuBoyu, 50);
-  assert.equal(by['VAXIGRIP 0.5 ML'].kutu, 1);
-  assert.equal(by['VAXIGRIP 0.5 ML'].uyarilar.length, 0);
+  // Grip aşısı kendiliğinden listeye girmez, "Listeye girmeyenler" bölümünden 1 kutu eklenir
+  assert.ok(!by['VAXIGRIP 0.5 ML']);
+  const asi = res.excluded.find(x => x.ad === 'VAXIGRIP 0.5 ML');
+  assert.match(asi.neden, /Grip aşısı/);
+  assert.equal(asi.kutu, 1);
+  assert.equal(asi.uyarilar.length, 0);
   const raporlar = [{ takip: '1', bitis: '01/02/2027', etkenler: ['SGKFOA SEKER OLCUM CIHAZ VE CUBUKLARI'] },
     { takip: '2', bitis: '01/12/2027', etkenler: ['SGKF5M IGNE UCU', 'SGKF1A INSULIN GLARJIN'] }];
   const k = Object.fromEntries(R.raporKontrol(res.included, raporlar, { today: t }).map(x => [x.ad, x]));
@@ -572,4 +576,78 @@ test('yazıcı çıktısı: tablo, not, tarih sütunu yalnız gerekince, özel k
   assert.ok(!h.includes('Yazılma tarihi'));
   it[1].efektif = new Date(2026, 11, 20);
   assert.match(listeHtml(R.listeVerisi('Ali', bugun, it, S)), /Yazılma tarihi[\s\S]*20\.12\.2026/);
+});
+
+test('Enfluvir ve Vaxigrip grupları listeye girmez, öteki aşılar girer', () => {
+  const db = require('../data/ilaclar.json').ilaclar;
+  const t = d('16.12.2026');
+  const ilac = (ad, atc, etken, raporlu) => ({ ad, atc, etken: etken || '', raporlu: !!raporlu, verilebilecek: t, dozText: 'Günde 2 x 1', periyotText: '', kutuBoyuText: '10' });
+  const bak = x => R.evaluate([x], { settings: S, mode: 'tum', today: t });
+  let antiviral = 0, asi = 0;
+  for (const r of Object.values(db)) {
+    const av = /^J05A(H|X25)/.test(r[2]), as = /^J07BB/.test(r[2]);
+    if (!av && !as) continue;
+    if (av) antiviral++; else asi++;
+    const res = bak(ilac(r[0], r[2], R.etkenKisa(r[1], r[2]), true));
+    assert.equal(res.included.length, 0, r[0]);
+    assert.match(res.excluded[0].neden, av ? /^Grip \/ soğuk/ : /^Grip aşısı/, r[0]);
+    assert.equal(res.excluded[0].kutu, 1, r[0]);
+  }
+  assert.ok(antiviral > 20 && asi > 10);
+  // ATC bilinmiyorsa addan bulunur
+  assert.equal(bak(ilac('ENFLUVIR 75 MG 10 KAP', '')).excluded.length, 1);
+  assert.equal(bak(ilac('VAXİGRİP TETRA 0,5 ML', '')).excluded.length, 1);
+  // Grip aşısı olmayan aşı ve grip dışı antiviral listeye girer
+  assert.equal(bak(ilac('PREVENAR 13', 'J07AL02')).included.length, 1);
+  assert.equal(bak(ilac('ASIVIRAL 800 MG 25 TABLET', 'J05AB01', 'asiklovir')).included.length, 1);
+  // Kayıtlı eski ayarlara yeni kelimeler eklenir
+  const D = require('../src/defaults');
+  const eski = { listeSurum: 7, atc: { grip: ['R05X'] }, anahtarlar: { grip: ['GRIP'] } };
+  const a = R.mergeSettings(D, eski);
+  R.listeleriGuncelle(a, eski, D);
+  assert.ok(a.atc.grip.includes('J05AH') && a.anahtarlar.grip.includes('ENFLUVIR'));
+});
+
+test('benzer ilaç uyarısı: ortak etken madde bulunur, ilgisiz ilaçlar eşleşmez', () => {
+  const db = Object.values(require('../data/ilaclar.json').ilaclar);
+  const f = ad => { const r = db.find(x => x[0].startsWith(ad)); assert.ok(r, ad); return { ad: r[0], etken: R.etkenKisa(r[1], r[2]), atc: r[2], etkenKod: String(r[5] || '').split(' ') }; };
+  const ortak = (a, b) => { const x = R.benzerIlaclar([f(a), f(b)]); return x.length ? x[0].ortak.join(', ') : ''; };
+  assert.equal(ortak('APIKOBAL 30', 'APIKOBAL PLUS'), 'vitamin B1, vitamin B6, vitamin B12');
+  assert.equal(ortak('D-COLEFOR 50.000 I.U. YUM', 'DEVIT-3 20.000'), 'vitamin D');
+  assert.equal(ortak('DEVIT-3 50000', 'D-COLEFOR 20.000 IU 14'), 'vitamin D');  // colecalciferol = vitamin d3
+  assert.match(ortak('ATOR 20', 'ALVASTIN 40'), /atorvastatin/);
+  assert.match(ortak('CORASPIN 100', 'ECOPIRIN 150'), /asetilsalisilik/);
+  assert.match(ortak('NOVORAPID', 'NOVOMIX'), /aspart/);
+  // Aynı SGK kodu (SGKFVF) ama ilgisiz; iki ayrı insülin; iki ayrı vitamin; iki ayrı tuzu ortak ilaç
+  assert.equal(ortak('D-COLEFOR 20.000 IU 14', 'APIKOBAL PLUS'), '');
+  assert.equal(ortak('LANTUS', 'NOVORAPID'), '');
+  assert.equal(ortak('APIKOBAL 30', 'DEVIT-3 50.000'), '');
+  assert.equal(ortak('CONCOR', 'BELOC'), '');
+  const b = (a, c) => R.benzerIlaclar([a, c]).length;
+  assert.equal(b({ ad: 'A', etken: 'losartan potasyum' }, { ad: 'B', etken: 'diklofenak potasyum' }), 0);
+  assert.equal(b({ ad: 'A', etken: 'valsartan/hidroklorotiyazid' }, { ad: 'B', etken: 'hydrochlorothiazide' }), 1);
+  assert.equal(b({ ad: 'A', etken: 'vitamin b1' }, { ad: 'B', etken: 'vitamin b12' }), 0);
+  assert.equal(b({ ad: 'A', etken: 'rosuvastatin' }, { ad: 'B', etken: 'rosuvastatinkalsiyum' }), 1);
+  // Etken maddesi bilinmiyorsa markaya bakılır; bilinmeyen iki farklı ilaç eşleşmez
+  assert.equal(b({ ad: 'APIKOBAL 30 FTB', etken: '' }, { ad: 'APIKOBAL PLUS', etken: '' }), 1);
+  assert.equal(b({ ad: 'TRENTAL CR 600 MG', etken: '' }, { ad: 'TRENTAL-CR 600 MG', etken: 'pentoksifilin' }), 1);
+  assert.equal(b({ ad: 'D-COLEFOR 20.000', etken: '' }, { ad: 'D-VITANOL', etken: '' }), 0);
+  assert.equal(b({ ad: 'XYZA 30 FTB', etken: '' }, { ad: 'QWER 20 TB', etken: '' }), 0);
+  assert.equal(b({ ad: 'STRIP', malzeme: 'seker' }, { ad: 'STRIP', malzeme: 'seker' }), 0);
+});
+
+test('vitaminler Rapor Kontrol\'de birbirine karışmaz', () => {
+  const db = Object.values(require('../data/ilaclar.json').ilaclar);
+  // D, E, C ve K vitamini B vitamini kodunu (SGKFVF, SGKFVG, SGKFVH) taşımaz
+  assert.deepEqual(db.filter(r => /^(A11CC|A11G|A11H|B02BA)/.test(r[2]) && /SGKFV[FGH]/.test(r[5] || '')).map(r => r[0]), []);
+  assert.equal(db.find(r => r[0].startsWith('D-COLEFOR 20.000 IU 14'))[5], 'SGKEVD SGKGCU');
+  assert.equal(db.find(r => r[0].startsWith('APIKOBAL PLUS'))[5], 'SGKFVF');
+  const t = d('16.12.2026');
+  const durum = (etken, rapor) => R.raporKontrol([{ ad: 'X', etken, raporlu: true }], [{ takip: '1', bitis: '01/12/2027', etkenler: [rapor] }], { today: t })[0].durum;
+  assert.equal(durum('vitamin d3', 'VITAMIN B12'), 'yok');
+  assert.equal(durum('kolekalsiferol (vitamin d3)', 'VITAMIN B1'), 'yok');
+  assert.equal(durum('vitamin b1', 'VITAMIN B12'), 'yok');
+  assert.equal(durum('vitamin d3', 'KOLEKALSIFEROL'), 'var');
+  assert.equal(durum('kolekalsiferol', 'VITAMIN D3'), 'var');
+  assert.equal(durum('vitamin b12', 'VITAMIN B12'), 'var');
 });

@@ -93,11 +93,15 @@ table.liste { width: 100%; border-collapse: collapse; background: #fff; border: 
 .liste th { text-align: left; font-weight: 600; color: var(--turuncu-koyu); background: var(--turuncu-acik); padding: 6px; border-bottom: 1px solid var(--turuncu); }
 .liste td { padding: 6px; border-bottom: 1px solid #f0e9df; vertical-align: top; }
 .liste tr:last-child td { border-bottom: none; }
-.liste .ad { font-weight: 600; }
+.liste .ad { font-weight: 600; overflow-wrap: anywhere; }
 .liste .etiketler { margin-top: 2px; display: flex; flex-wrap: wrap; gap: 4px; }
 .etiket { font-size: 11px; padding: 0 6px; border-radius: 4px; background: #f0e9df; color: var(--soluk); }
 .etiket.rapor { background: #e3f4ee; color: var(--vurgu-koyu); }
 .gun-uyari { font-size: 12px; font-weight: 600; color: var(--hata); margin-top: 2px; }
+.benzer-uyari { margin: 0 0 8px; padding: 8px 10px; border: 1px solid #e0b252; border-left: 4px solid #d98e04; border-radius: 6px; background: #fff3d1; font-size: 13px; overflow-wrap: anywhere; }
+.benzer-uyari b { color: #7a4b00; }
+.benzer-uyari div { margin-top: 3px; }
+.benzer-not { font-size: 12px; font-weight: 600; color: #8a5a00; margin-top: 2px; }
 .uyari-yazi { font-size: 12px; color: var(--uyari); margin-top: 2px; }
 .liste input.kutu { width: 56px; padding: 3px 6px; text-align: right; }
 .liste input.kutu.bos { border-color: var(--uyari); background: #fff8e6; }
@@ -171,10 +175,10 @@ details > summary { cursor: pointer; font-weight: 600; }
 .ilac-sonuc:disabled { opacity: .6; cursor: default; background: #fdfaf6; }
 .etiket.dikkat { background: #fff1d6; color: var(--uyari); }
 .etiket.hasta { background: #e3f4ee; color: var(--vurgu-koyu); }
-/* Elle eklenen ilaç: [Günde ▼] [1x1] */
-.doz-hucre { display: flex; gap: 4px; align-items: center; }
-.liste select.mdoz { width: auto; padding: 3px 2px; font-size: 13px; }
-.liste input.mdoz.doz { width: 52px; padding: 3px 5px; }
+/* Elle eklenen ilaç: [Günde ▼] üstte, [1x1] altta (yan yana olunca tablo panele sığmaz) */
+.doz-hucre { display: flex; flex-direction: column; gap: 4px; align-items: stretch; width: 78px; }
+.liste select.mdoz { width: 100%; padding: 3px 2px; font-size: 13px; }
+.liste input.mdoz.doz { width: 100%; padding: 3px 5px; }
 .liste .mdoz.bos { border-color: var(--uyari); background: #fff8e6; }
 
 /* Veresiye kontrolü */

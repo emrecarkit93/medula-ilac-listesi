@@ -58,6 +58,7 @@
         </div>
 
         <h3>Listeye girenler <span id="adet" class="rozet"></span></h3>
+        <div id="benzerUyari" class="benzer-uyari gizli" role="alert"></div>
         <table class="liste">
           <thead><tr><th>İlaç</th><th>Verilebileceği / Raporlu giriş</th><th>Doz</th><th>Kutu</th><th></th></tr></thead>
           <tbody id="girenler"></tbody>
@@ -79,12 +80,10 @@
         <pre id="cikti" class="cikti"></pre>
         <div class="satir">
           <button id="kopyala" class="ana-buton" title="Önce &quot;Veresiyeye Bakıldı&quot; kutusunu işaretleyin">Kopyala</button>
-          <button id="kaydet">TXT kaydet</button>
+          <button id="belge" title="Listeyi yeni bir metin penceresinde açar, dosya kaydetmez. Önce &quot;Veresiyeye Bakıldı&quot; kutusunu işaretleyin">Metin belgesi</button>
           <button id="yazdir" title="Önce &quot;Veresiyeye Bakıldı&quot; kutusunu işaretleyin">Yazdır</button>
           <label class="veresiye"><input type="radio" id="veresiye" name="veresiye"> Veresiyeye Bakıldı</label>
-          <button id="klasor" class="gizli">Dosyayı göster</button>
         </div>
-        <p id="kayitYolu" class="ipucu"></p>
         <button id="raporKontrol" class="rapor-buton" title="Medula'da hastanın raporlarını açar ve listedeki ilaçların etken maddelerini kontrol eder">Rapor Kontrol</button>
         <div id="raporSonuc" class="kart rapor-sonuc gizli">
           <h3>Rapor kontrolü</h3>

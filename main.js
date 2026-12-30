@@ -1,6 +1,6 @@
 // Medula İlaç Listesi: ana süreç.
 // Solda Medula sayfası (gömülü tarayıcı), sağda ilaç listesi paneli.
-const { app, BrowserWindow, WebContentsView, ipcMain, clipboard, ClipboardItem, globalShortcut, shell, Menu, safeStorage, dialog } = require('electron');
+const { app, BrowserWindow, WebContentsView, ipcMain, clipboard, ClipboardItem, globalShortcut, Menu, safeStorage, dialog } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const DEFAULTS = require('./src/defaults');
@@ -9,7 +9,7 @@ const P = require('./src/page');
 const H = require('./src/rehber');
 const X = require('./src/xlsx');
 const Y = require('./src/yedek');
-const { listeHtml } = require('./src/yazdir');
+const { listeHtml, belgeHtml } = require('./src/yazdir');
 
 // Windows görev çubuğu programı bu kimlikle tanır ve exe simgesini gösterir
 if (process.platform === 'win32') app.setAppUserModelId('tr.eczane.medulailaclistesi');
@@ -299,7 +299,8 @@ function pencereAc() {
   });
   wc.loadURL(process.env.MEDULA_ADRES || ayarlar.medulaAdres).catch(() => {});
 
-  win.on('closed', () => { win = null; medula = null; });
+  // Ana pencere kapanınca metin pencereleri de kapanır, yoksa program açık kalır
+  win.on('closed', () => { win = null; medula = null; for (const b of belgeler) b.destroy(); });
 }
 
 // ---------- Yakınlık: Medula sayfasını pencereye sığdırma ----------
@@ -695,15 +696,26 @@ ipcMain.handle('ayarlar:varsayilan', () => { try { fs.unlinkSync(ayarDosyasi());
 ipcMain.handle('pano:oku', () => clipboard.readText());
 ipcMain.handle('pano:yaz', (_e, t) => clipboard.writeText(String(t)));
 
-ipcMain.handle('txt:kaydet', (_e, { hasta, tarih, icerik }) => {
-  const klasor = path.join(app.getPath('documents'), 'İlaç Listeleri');
-  fs.mkdirSync(klasor, { recursive: true });
-  const ad = (String(hasta || 'HASTA').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'HASTA') + ` - İLAÇ LİSTESİ ${tarih}.txt`;
-  const dosya = path.join(klasor, ad);
-  fs.writeFileSync(dosya, '﻿' + String(icerik).replace(/\r?\n/g, '\r\n'), 'utf8');
-  return dosya;
+// Listeyi ayrı bir metin penceresinde açar. Diske hiçbir şey yazılmaz, pencere kapanınca metin kaybolur.
+const belgeler = new Set();
+ipcMain.handle('belge:ac', async (_e, { baslik, metin }) => {
+  const b = new BrowserWindow({
+    width: 760, height: 640, show: false, title: String(baslik || 'Metin belgesi'),
+    icon: path.join(__dirname, 'ui', 'simge.png'), autoHideMenuBar: true, backgroundColor: '#ffffff',
+    webPreferences: { sandbox: true, contextIsolation: true, javascript: false, spellcheck: false, partition: 'belge' } // "persist:" yok: yalnız bellekte
+  });
+  belgeler.add(b);
+  b.on('closed', () => belgeler.delete(b));
+  b.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  b.webContents.on('context-menu', () => Menu.buildFromTemplate([
+    { role: 'undo', label: 'Geri al' }, { type: 'separator' },
+    { role: 'cut', label: 'Kes' }, { role: 'copy', label: 'Kopyala' }, { role: 'paste', label: 'Yapıştır' }, { type: 'separator' },
+    { role: 'selectAll', label: 'Tümünü seç' }
+  ]).popup({ window: b }));
+  await b.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(belgeHtml(baslik, metin)));
+  if (!b.isDestroyed()) b.show();
+  return true;
 });
-ipcMain.handle('dosya:goster', (_e, p) => shell.showItemInFolder(p));
 
 // ---------- İlaç veritabanı (TİTCK + SGK EK-4/A) ve kullanım bilgisi ----------
 let ilacDb = null;

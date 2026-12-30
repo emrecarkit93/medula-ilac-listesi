@@ -55,7 +55,7 @@
 
     // İlaç grupları, ATC kodları ve sütun başlıkları listelerinin sürümü.
     // Artınca yeni kelimeler kullanıcının kayıtlı listelerine eklenir.
-    listeSurum: 7,
+    listeSurum: 8,
 
     // Medula sayfasının yakınlığı ve pencereye otomatik sığdırma.
     medulaYakinlik: 0.85,
@@ -111,7 +111,10 @@
         'COLD', 'IBUCOLD', 'MULTICOLD', 'MEDICOLD', 'TRICOLD', 'PENCOLD', 'DAYCOLD', 'COLDREX',
         'DEFLU', 'DROFLU', 'FORFLU', 'CETAFLU', 'PAFEFLU', 'SUDAFED', 'ACTIFED', 'VICKS', 'TYLOL HOT', 'TYLOLHOT',
         'TYLOLFEN HOT', 'PAROL HOT', 'VERMIDON HOT', 'MAXIHOT', 'GERALGINE-HOT', 'SINECOD', 'SOGUK ALGINLIGI',
-        'PSODOEFEDRIN', 'PSEUDOEFEDRIN', 'PSEUDOEPHEDRINE', 'DEKSTROMETORFAN', 'BUTAMIRAT', 'LEVODROPROPIZIN'
+        'PSODOEFEDRIN', 'PSEUDOEFEDRIN', 'PSEUDOEPHEDRINE', 'DEKSTROMETORFAN', 'BUTAMIRAT', 'LEVODROPROPIZIN',
+        // Grip antiviralleri (Enfluvir grubu)
+        'OSELTAMIVIR', 'ZANAMIVIR', 'PERAMIVIR', 'BALOKSAVIR', 'ENFLUVIR', 'TAMIFLU', 'CYOVEL', 'ENZAFLU', 'ETAMIVIR',
+        'FLUZAVIR', 'NOVAVIR', 'OSEFLU', 'OSELMIR', 'RELIFLU', 'SELTAVIR', 'OVIREFLU', 'FLUSELTA', 'RELENZA', 'XOFLUZA', 'INFLUVIRAN'
       ],
       // Akut ilaçlar (balgam söktürücü vb.). Listeye girmez.
       akut: [
@@ -139,7 +142,8 @@
       // R05C balgam söktürücü, R01A burun spreyi/damlası, R02A boğaz, A01AD ağız/gargara,
       // D01A deri mantar, M02A ağrı jeli/spreyi, S02 kulak, G01A vajinal
       // R05X soğuk algınlığı karışımları, R05D öksürük kesici, R05F karışımlar, R01B ağızdan burun açıcı
-      grip: ['R05X', 'R05D', 'R05F', 'R01B'],
+      // J05AH ve J05AX25 grip antiviralleri (oseltamivir, zanamivir, peramivir, baloksavir)
+      grip: ['R05X', 'R05D', 'R05F', 'R01B', 'J05AH', 'J05AX25'],
       // A03FA bulantı/mide boşaltıcı (metoklopramid, domperidon), A04A bulantı-kusma (ondansetron),
       // R06AA11/R06AA52 dimenhidrinat (Dramamine), R06AE55 meklizin karışımı (gebelik bulantısı)
       akut: ['R05C', 'R01A', 'R02A', 'A01AD', 'D01A', 'M02A', 'S02', 'G01A', 'A03FA', 'A04A', 'R06AA11', 'R06AA52', 'R06AE55']

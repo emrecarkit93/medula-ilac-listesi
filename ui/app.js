@@ -13,7 +13,6 @@
     girmeyenler: [],
     mesgul: false,
     sonTani: null,
-    kayitYolu: '',
     sonTc: '',
     elle: [],         // arama ile elle eklenen ilaçlar
     elleEtken: {},    // kullanıcının yazdığı etken maddeler (barkod/ad -> etken)
@@ -83,7 +82,7 @@
   function panelTemizle() {
     Object.assign(st, { sonTablo: null, sonuc: null, girenler: [], girmeyenler: [], sonTani: null, sonTc: '', hastaTc: '', elle: [], rapor: null, raporMeta: null });
     for (const id of ['tc', 'hasta', 'ilacAra', 'listeNotu']) $(id).value = '';
-    for (const id of ['girenler', 'girmeyenler', 'cikti', 'sinir', 'adet', 'disAdet', 'raporListe', 'raporOzet', 'raporDurum']) $(id).textContent = '';
+    for (const id of ['girenler', 'girmeyenler', 'benzerUyari', 'cikti', 'sinir', 'adet', 'disAdet', 'raporListe', 'raporOzet', 'raporDurum']) $(id).textContent = '';
     onerileriGizle();
     ilacSonucGizle();
     veresiyeSifirla();
@@ -346,6 +345,16 @@
       `Bugün ${R.fmt(res.today)} ${R.gunAdi(res.today)}. Raporsuz ilaçlarda sınır ${R.fmt(res.limit)} ${R.gunAdi(res.limit)}, ` +
       `raporlu ilaçlarda verilebileceği tarih ${R.fmt(res.raporluLimit)} ve öncesi.`;
 
+    // Benzer ilaçlar (ortak etken madde): üstte özet, her ilacın altında uyarı. Listeden ilaç çıkarılmaz.
+    const benzer = R.benzerIlaclar(st.girenler);
+    const bu = $('benzerUyari');
+    bu.classList.toggle('gizli', !benzer.length);
+    bu.textContent = '';
+    if (benzer.length) {
+      bu.append(el('b', null, 'Dikkat: listede benzer ilaçlar var'));
+      for (const x of benzer) bu.append(el('div', null, `${x.a.ad} ↔ ${x.b.ad} (${/^aynı marka/.test(x.ortak[0]) ? '' : 'ortak: '}${x.ortak.join(', ')})`));
+    }
+
     const tb = $('girenler');
     tb.textContent = '';
     st.girenler.forEach((it, i) => {
@@ -362,6 +371,8 @@
       if (!it.malzeme && it.kategori !== 'asi') ad.append(kodSatiri(it));
       const gun = gunuGelmedi(it);
       if (gun) ad.append(el('div', 'gun-uyari', `Günü gelmedi, yazılabileceği tarih: ${R.fmt(gun)} ${R.gunAdi(gun)}`));
+      const es = benzer.filter(x => x.a === it || x.b === it).map(x => (x.a === it ? x.b : x.a).ad);
+      if (es.length) ad.append(el('div', 'benzer-not', 'Benzer ilaç var: ' + es.join(', ')));
       it.uyarilar.forEach(u => ad.append(el('div', 'uyari-yazi', u)));
       const rk = st.rapor && st.rapor.find(x => x.ad === it.ad);
       if (rk && (rk.uyari || rk.durum === 'var')) ad.append(el('div', 'rapor-not ' + (rk.uyari ? 'uyari' : 'tamam'), rk.not));
@@ -545,8 +556,6 @@
     const veri = [$('hasta').value, st.sonuc.today, st.girenler, st.ayarlar, st.hastaTc, $('listeNotu').value];
     $('cikti').textContent = R.formatList(...veri);
     st.yazdirVeri = R.listeVerisi(...veri);
-    $('kayitYolu').textContent = '';
-    $('klasor').classList.add('gizli');
   }
 
   // ---------- İlaç ekle (arama) ----------
@@ -880,14 +889,12 @@
     await api.panoYaz($('cikti').textContent);
     durum('Liste panoya kopyalandı.', 'tamam');
   };
-  $('kaydet').onclick = async () => {
-    const yol = await api.txtKaydet({ hasta: $('hasta').value, tarih: R.fmt(st.sonuc.today), icerik: $('cikti').textContent });
-    st.kayitYolu = yol;
-    $('kayitYolu').textContent = 'Kaydedildi: ' + yol;
-    $('klasor').classList.remove('gizli');
+  $('belge').onclick = async () => {
+    if (!$('veresiye').checked) { durum('Metin belgesini açmak için önce "Veresiyeye Bakıldı" kutusunu işaretleyin.', 'uyari'); return; }
+    await api.belgeAc({ baslik: `Metin belgesi - ${st.yazdirVeri.hasta}`, metin: $('cikti').textContent });
   };
-  // Kopyala ve Yazdır, "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Her yeni hastada işaret kalkar.
-  function veresiyeButonlari() { for (const id of ['kopyala', 'yazdir']) $(id).disabled = !$('veresiye').checked; }
+  // Kopyala, Metin belgesi ve Yazdır, "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Her yeni hastada işaret kalkar.
+  function veresiyeButonlari() { for (const id of ['kopyala', 'belge', 'yazdir']) $(id).disabled = !$('veresiye').checked; }
   function veresiyeSifirla() { $('veresiye').checked = false; veresiyeButonlari(); }
   let veresiyeOnce = false;
   $('veresiye').addEventListener('mousedown', () => { veresiyeOnce = $('veresiye').checked; });
@@ -903,7 +910,6 @@
     if (r && r.ok) durum('Liste yazıcıya gönderildi.', 'tamam');
     else if (r && r.hata && !/cancel/i.test(r.hata)) durum('Yazdırılamadı: ' + r.hata, 'hata');
   };
-  $('klasor').onclick = () => st.kayitYolu && api.dosyaGoster(st.kayitYolu);
 
   api.onKisayol(async () => listele(await api.panoOku()));
 

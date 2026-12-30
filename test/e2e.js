@@ -5,6 +5,7 @@ const { _electron: electron } = require('playwright-core');
 
 (async () => {
   const out = process.argv[2] || '/tmp';
+  fs.mkdirSync(out, { recursive: true });
   const app = await electron.launch({
     args: ['--no-sandbox', path.join(__dirname, '..')],
     env: { ...process.env, MEDULA_ADRES: 'file://' + path.join(__dirname, 'mock', 'login.html') }
@@ -115,6 +116,14 @@ const { _electron: electron } = require('playwright-core');
   console.log('ELLE EKLENEN SATIRLAR:', JSON.stringify(await win.$$eval('#girenler tr', trs => trs.filter(t => t.innerText.includes('Elle eklendi')).map(t => t.innerText.replace(/\s+/g, ' ')))));
   console.log('--- EKLEMELİ ÇIKTI ---\n' + await win.textContent('#cikti'));
   console.log('GÜNÜ GELMEDİ UYARILARI:', JSON.stringify(await win.$$eval('#girenler tr', t => t.filter(r => r.querySelector('.gun-uyari')).map(r => r.querySelector('.ad').textContent.slice(0, 20) + ' | ' + r.querySelector('.gun-uyari').textContent))));
+  // Benzer ilaç uyarısı: listedeki TRENTAL yanına aramadan ikinci TRENTAL eklendi
+  const benzer = await win.textContent('#benzerUyari');
+  console.log('BENZER İLAÇ:', benzer, '| satır uyarısı:', await win.$$eval('#girenler .benzer-not', x => x.length));
+  if (!/TRENTAL.*↔.*TRENTAL/.test(benzer) || (await win.textContent('#cikti')).includes('Benzer')) throw new Error('Benzer ilaç uyarısı yanlış');
+  if (process.env.EKRAN2) {
+    await win.evaluate(() => document.getElementById('benzerUyari').scrollIntoView());
+    await win.screenshot({ path: process.env.EKRAN2.replace('.png', '-benzer.png') });
+  }
   await win.fill('#listeNotu', 'Parasını ödedi');
   console.log('LİSTE NOTU SON SATIR:', (await win.textContent('#cikti')).split('\n').slice(-2).join(' | '));
   if (process.env.EKRAN9) { await win.evaluate(() => document.getElementById('listeNotu').scrollIntoView({ block: 'start' })); await win.screenshot({ path: process.env.EKRAN9, clip: { x: 800, y: 90, width: 480, height: 520 } }); }
@@ -123,8 +132,8 @@ const { _electron: electron } = require('playwright-core');
   await win.waitForTimeout(4000);
   console.log('YENİDEN GİRİŞ SONRASI:', JSON.stringify(await medulaJs(`window.name === 'icerik' ? [location.pathname.split('/').pop(), (document.getElementById('form1:tcNo') || {}).value] : null`)), '|', await win.textContent('#durum'));
   // 2d) Yazdır, "Veresiyeye Bakıldı" işaretlenmeden çalışmaz
-  const yazdirDurum = async () => win.evaluate(() => [document.getElementById('veresiye').checked, document.getElementById('yazdir').disabled, document.getElementById('kopyala').disabled]);
-  const veresiyeBekle = async (isaret, ad) => { const d = await yazdirDurum(); if (d[0] !== isaret || d[1] === isaret || d[2] === isaret) throw new Error('Veresiye durumu yanlış (' + ad + '): ' + JSON.stringify(d)); };
+  const yazdirDurum = async () => win.evaluate(() => [document.getElementById('veresiye').checked, document.getElementById('yazdir').disabled, document.getElementById('kopyala').disabled, document.getElementById('belge').disabled]);
+  const veresiyeBekle = async (isaret, ad) => { const d = await yazdirDurum(); if (d[0] !== isaret || d.slice(1).includes(isaret)) throw new Error('Veresiye durumu yanlış (' + ad + '): ' + JSON.stringify(d)); };
   console.log('VERESİYE (önce):', JSON.stringify(await yazdirDurum()));
   await veresiyeBekle(false, 'önce');
   await win.click('#veresiye');
@@ -132,10 +141,36 @@ const { _electron: electron } = require('playwright-core');
   await veresiyeBekle(true, 'işaretli');
   await win.click('#kopyala');
   await win.waitForFunction(() => document.getElementById('durum').textContent.includes('panoya kopyalandı'), null, { timeout: 5000 });
+  // Metin belgesi: ayrı pencere, düzenlenebilir, Belgeler klasörüne dosya yazmaz
+  const belgelerKlasoru = await app.evaluate(({ app }) => app.getPath('documents'));
+  await win.click('#belge');
+  let belge = null;
+  for (let i = 0; i < 50 && !belge; i++) { belge = app.windows().find(w => w.url().startsWith('data:text/html')); if (!belge) await win.waitForTimeout(100); }
+  if (!belge) throw new Error('Metin belgesi penceresi açılmadı');
+  const belgeBilgi = await app.evaluate(async ({ BrowserWindow }) => {
+    const b = BrowserWindow.getAllWindows().find(x => x.webContents.getURL().startsWith('data:text/html'));
+    for (let i = 0; i < 50 && !b.isVisible(); i++) await new Promise(r => setTimeout(r, 100));
+    b.focus(); b.webContents.focus();
+    await b.webContents.insertText('EK YAZI ');
+    b.webContents.selectAll(); b.webContents.copy();
+    await new Promise(r => setTimeout(r, 400));
+    return { baslik: b.getTitle(), gorunur: b.isVisible(), resim: (await b.webContents.capturePage()).toPNG().toString('base64') };
+  });
+  const kopya = (await win.evaluate(() => api.panoOku())).replace(/\r/g, '');
+  const beklenenMetin = await win.textContent('#cikti');
+  console.log('METİN BELGESİ:', belgeBilgi.baslik, '| görünür:', belgeBilgi.gorunur, '| ilk satır:', kopya.split('\n')[0]);
+  if (kopya !== 'EK YAZI ' + beklenenMetin && kopya !== beklenenMetin + 'EK YAZI ') throw new Error('Metin belgesinin içeriği listeyle aynı değil: ' + kopya.slice(0, 200));
+  if (fs.existsSync(path.join(belgelerKlasoru, 'İlaç Listeleri'))) throw new Error('Belgeler klasörüne dosya yazıldı');
+  if (process.env.EKRANBELGE) fs.writeFileSync(process.env.EKRANBELGE, Buffer.from(belgeBilgi.resim, 'base64'));
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(x => x.webContents.getURL().startsWith('data:text/html')).close());
   await win.click('#veresiye');
   console.log('VERESİYE (ikinci tık):', JSON.stringify(await yazdirDurum()));
   await veresiyeBekle(false, 'ikinci tık');
   await win.click('#veresiye');
+  // Elle eklenen ilaçlar varken de sağ panel yatay taşmamalı
+  const tasma = await win.evaluate(() => { const p = document.getElementById('sek-liste'); return [p.scrollWidth, p.clientWidth]; });
+  console.log('PANEL GENİŞLİĞİ (içerik / alan):', JSON.stringify(tasma));
+  if (tasma[0] > tasma[1]) throw new Error('Sağ panel yatay taşıyor');
   if (process.env.EKRAN2) {
     await win.evaluate(() => document.querySelector('#girenler .doz-hucre').closest('tr').scrollIntoView());
     await win.waitForTimeout(300);

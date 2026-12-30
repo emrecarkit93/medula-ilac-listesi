@@ -1,4 +1,4 @@
-// Yazıcı çıktısı: ilaç listesinin HTML sayfası. Siyah beyaz yazıcıda da okunur (renk yalnız süstür).
+// Yazıcı çıktısı ve metin penceresi. Yazıcı çıktısı ilaç listesinin HTML sayfasıdır. Siyah beyaz yazıcıda da okunur (renk yalnız süstür).
 'use strict';
 const esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -43,4 +43,15 @@ ${not.length ? `<div class="not"><b>NOT:</b> ${not.map(esc).join('<br>')}</div>`
 </body></html>`;
 }
 
-module.exports = { listeHtml };
+// "Metin belgesi" penceresi: düzenlenebilen düz metin
+function belgeHtml(baslik, metin) {
+  return `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><title>${esc(baslik)}</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  textarea { display: block; box-sizing: border-box; width: 100%; height: 100%; padding: 14px 16px; border: 0; outline: 0; resize: none;
+    font: 16px/1.6 Calibri, Carlito, "Segoe UI", sans-serif; color: #1f1b18; background: #fff; }
+</style></head><body><textarea spellcheck="false" autofocus aria-label="Liste metni">
+${esc(metin)}</textarea></body></html>`;
+}
+
+module.exports = { listeHtml, belgeHtml };

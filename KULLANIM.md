@@ -172,7 +172,7 @@ Veritabanında ilaçların SGK etken madde kodları da var (ör. `SGKF98` = klop
 
 - Eczanede bulunup programa eklenen kodlar (2010'dan sonra çıkan ilaçlar, ör. empagliflozin `SGKGB1`, apiksaban `SGKG0H`, dapagliflozin `SGKG37`)
 
-SGK listesindeki 7475 aktif ilacın 7315'inin kodu var. Kodu olmayan ilaçlarda Rapor Kontrol etken madde adı ile yapılır. Program bu ilaçların kodunu rapordan öğrenir veya siz kodu elle yazabilirsiniz.
+SGK listesindeki 7475 aktif ilacın 7314'inin kodu var. Kodu olmayan ilaçlarda Rapor Kontrol etken madde adı ile yapılır. Program bu ilaçların kodunu rapordan öğrenir veya siz kodu elle yazabilirsiniz.
 
 İlacın kodu listede, ilacın adının altında "SGK kodu: SGKF98" gibi yazar. Kodun yanında ince çerçeveli bir kalem ikonu vardır. Bu ikona basarak kodu elle düzeltebilirsiniz. İkon her ilaçta çıkar, veritabanından gelen kodlar dahil. Yanlış bir kodu böyle düzeltirsiniz.
 
@@ -285,15 +285,15 @@ Program, Medula'daki ilaç tablosunun sonuna "Raporlu Reçete Giriş Tarihi" sü
 4. Program numarayı Medula'daki alana yazar ve "İlaç" butonuna basar. Tablo gelince listeyi hazırlar.
 5. Listeyi kontrol edin. Gerekirse kutu sayısını değiştirin, × ile ilaç çıkarın veya "Listeye girmeyenler" bölümünden ilaç ekleyin.
    - "Listeye girmeyenler" bölümünden "Ekle" ile eklenen ilaçta doz alanları açılır: [Günde ▼] [1x1]. Alanlarda Medula'daki doz yazar. Dozu değiştirince kutu sayısı yeniden hesaplanır. Medula'da doz yoksa "Günde 1x1" yazar.
-6. "Kopyala" ile listeyi panoya alın, "TXT kaydet" ile dosya yapın veya "Yazdır" ile yazıcıya gönderin.
-   - "Kopyala" ve "Yazdır" butonları, yanlarındaki "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Önce hastanın veresiye kaydına bakın, sonra işaretleyin. Her yeni hastada işaret kalkar. Yanlışlıkla işaretlerseniz bir daha tıklayın.
+6. "Kopyala" ile listeyi panoya alın, "Metin belgesi" ile yeni bir metin penceresinde açın veya "Yazdır" ile yazıcıya gönderin.
+   - "Kopyala", "Metin belgesi" ve "Yazdır" butonları, yanlarındaki "Veresiyeye Bakıldı" işaretlenmeden çalışmaz. Önce hastanın veresiye kaydına bakın, sonra işaretleyin. Her yeni hastada işaret kalkar. Yanlışlıkla işaretlerseniz bir daha tıklayın.
    - Yazıcı çıktısında hasta adı, T.C. numarası ve tarih üstte yazar. İlaçlar tablo olarak çıkar: ilaç, kutu, kullanım. Yazılma tarihi bugünden sonra olan ilaç varsa tarih sütunu da çıkar. Liste notu en altta kutu içinde yazar.
 
 **Kısayol** (program arkada açıkken de çalışır): T.C. numarasını kopyalayın, sonra `Ctrl+Shift+L` tuşlarına basın.
 
 İlaç tablosu ekranda zaten açıksa "Açık listeyi oku" butonuna basın.
 
-TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
+"Metin belgesi" penceresindeki yazıyı değiştirebilir ve kopyalayabilirsiniz. Değişiklikler sağ paneldeki listeye geçmez. Program bu metni hiçbir yere kaydetmez: pencereyi veya programı kapatınca metin kaybolur. Eski sürümlerin `Belgeler\İlaç Listeleri` klasörüne kaydettiği dosyalar silinmez, isterseniz elle silin.
 
 ## Uygulanan kurallar
 
@@ -321,11 +321,23 @@ TXT dosyaları `Belgeler\İlaç Listeleri` klasörüne kaydedilir.
 - Raporsuz antibiyotik, ağrı kesici ve kas gevşetici. Ateş düşürücüler (ör. Vermidon, Parol, Novalgin) bu kurala girmez: raporsuz da listeye girer ve 1 kutu yazılır.
 - Tiyokolşikosid içeren ilaçlar (ör. Muscoril, Muscoflex Duo, Dexcoril). Raporlu olsalar da listeye girmez. Gerekirse "Ekle" ile elle ekleyin, 1 kutu yazılır.
 - Grip ve soğuk algınlığı ilaçları (ör. Tylol Hot, Gripin, Theraflu, Brufen Cold&Flu, Sudafed, öksürük kesiciler). Bu ilaçlar raporlu olsa da listeye girmez. Program bu ilaçları ATC kodundan (R05X, R05D, R05F, R01B), adından ve etken maddeden (ör. psödoefedrin) bulur. Listeyi Ayarlar > İlaç grupları > "Grip / soğuk algınlığı" bölümünde değiştirebilirsiniz.
+- Grip antiviralleri (Enfluvir grubu: oseltamivir, zanamivir, peramivir ve baloksavir içeren ilaçlar). Raporlu olsalar da listeye girmez. Gerekirse "Ekle" ile elle ekleyin, 1 kutu yazılır.
+- Grip aşıları (Vaxigrip grubu, ATC J07BB; ör. Vaxigrip, Influvac, Fluarix, Efluelda). Gerekirse "Ekle" ile elle ekleyin, 1 kutu yazılır. Öteki aşılar listeye girer.
 - Akut ilaçlar: gargara, ağız ve burun spreyi, pastil, kulak damlası, vajinal ilaç, balgam söktürücü, krem, bulantı ve kusma ilaçları (ör. Dramamine, Metpamid, Zofran, Motilium), Bizmopen gibi çiğneme tabletleri, Rennie, Talcid, Maalox ve Gaviscon gibi antiasit ve reflü ilaçları (ATC A02A). Astım inhalerleri ve göz damlaları listeye girer.
 - Raporlu bir sprey veya krem listede kalır, ama yanında "Akut ilaç olabilir" uyarısı çıkar.
 - Mide koruyucular raporsuz olsa da listeye girer.
 - Aynı ilaç birden çok satırda varsa en son tarihli satır kullanılır.
 - Aynı ilacın farklı kutu boyutu (ör. TRIBEKSOL 30 FTB ve TRIBEKSOL 50 FTB) aynı ilaç sayılır. Etken madde ve doz (mg, mcg) aynıysa program yalnız en son alınan kutunun tarihine bakar. Doz farklıysa (ör. EUTHYROX 25 MCG ve 50 MCG) ilaçlar ayrı sayılır.
+
+**Benzer ilaç uyarısı**
+
+- Listede etken maddesi aynı veya ortak olan ilaçlar varsa listenin üstünde sarı bir uyarı çıkar. Uyarı iki ilacın adını ve ortak etken maddeyi yazar. İlaçların altında da "Benzer ilaç var: ..." yazar.
+- Marka, doz veya kutu farklı olsa da uyarı çıkar. Örnekler: Apikobal ile Apikobal Plus, D-Colefor ile Devit-3, Ator 20 mg ile Alvastin 40 mg.
+- Program hiçbir ilacı bu nedenle listeden çıkarmaz. Gerekirse × ile siz çıkarın.
+- Uyarı yalnız listeye giren ilaçlara bakar. "Listeye girmeyenler" bölümündeki ilaçlara bakmaz. Bir ilacı listeye eklerseniz program yeniden bakar.
+- Etken maddesi farklı ama aynı gruptan olan ilaçlarda (ör. atorvastatin ile rosuvastatin) uyarı çıkmaz.
+- Etken maddesi bilinmeyen ilaçta program yalnız marka adına bakar (ör. Trental ile Trental-CR). Bu ilaçlarda farklı markalı benzer ilacı bulamayabilir.
+- Uyarı kopyalanan metinde ve yazıcı çıktısında yer almaz.
 
 **Liste biçimi**
 
@@ -337,7 +349,7 @@ HASTA ADI (TC: KİMLİK NO) - İLAÇ LİSTESİ (tarih)
 NOT: liste notu
 ```
 
-"İlaç ekle" bölümünün altındaki "Liste notu" alanına yazdığınız not, listenin en altına "NOT:" ile eklenir. Kopyala, Kaydet ve Yazdır butonları notu da alır. Yeni bir hastayı listelediğinizde veya Medula'yı kapattığınızda bu alan boşalır.
+"İlaç ekle" bölümünün altındaki "Liste notu" alanına yazdığınız not, listenin en altına "NOT:" ile eklenir. Kopyala, Metin belgesi ve Yazdır butonları notu da alır. Yeni bir hastayı listelediğinizde veya Medula'yı kapattığınızda bu alan boşalır.
 
 T.C. numarası, listeyi T.C. numarası ile veya kutuya hastanın adını yazarak yaptığınızda yazılır. Kutuda numara yoksa program hastanın adını hasta rehberinde arar. Ad rehberde tek bir hasta ile tutarsa o numarayı yazar. Medula ekranındaki numara bu numara ile tutmazsa program numarayı yazmaz.
 
