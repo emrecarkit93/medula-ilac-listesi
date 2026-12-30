@@ -15,6 +15,11 @@
   "build": {
     "appId": "tr.eczane.medulailaclistesi",
     "productName": "Medula Ilac Listesi",
+    "beforePack": "scripts/baslatici_kur.js",
+    "electronLanguages": [
+      "tr",
+      "en-US"
+    ],
     "files": [
       "main.js",
       "preload.js",

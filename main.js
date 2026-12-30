@@ -952,7 +952,17 @@ ipcMain.handle('kodlar:al', async e => {
 //  2) Windows kullanıcı klasöründeki şifreli kopya: dosya yoksa veya yazılamazsa kayıp olmaz.
 const rehberDosyasi = () => path.join(app.getPath('userData'), 'hasta-rehberi.dat');
 // PORTABLE_EXECUTABLE_DIR: taşınabilir .exe'nin bulunduğu klasör (electron-builder verir)
-const yanDosya = process.env.PORTABLE_EXECUTABLE_DIR ? path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'hasta-rehberi.json') : '';
+// Program görev çubuğuna sabitlenip oradan açılırsa bu bilgi gelmez. Başlatıcı (build/baslatici.nsi) klasörü dosyaya da yazar.
+function exeKlasoru() {
+  if (process.env.PORTABLE_EXECUTABLE_DIR) return process.env.PORTABLE_EXECUTABLE_DIR;
+  if (!app.isPackaged) return '';
+  try {
+    const k = fs.readFileSync(path.join(path.dirname(process.execPath), '..', 'exe-klasoru.txt'), 'utf16le').replace(/^\uFEFF/, '').trim();
+    return k && fs.existsSync(k) ? k : '';
+  } catch { return ''; }
+}
+const yanKlasor = exeKlasoru();
+const yanDosya = yanKlasor ? path.join(yanKlasor, 'hasta-rehberi.json') : '';
 let yanHata = '';
 let yanOkunamadi = false; // dosya var ama okunamadı: üzerine yazılmaz
 let rehberOnbellek = null;

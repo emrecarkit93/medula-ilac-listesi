@@ -11,6 +11,15 @@ Her sürümün dosya adında sürüm numarası vardır, ör. `MedulaIlacListesiv
 
 3. Windows "Bilinmeyen yayımcı" uyarısı gösterebilir. "Ek bilgi" ve sonra "Yine de çalıştır" seçin. Program imzalı olmadığı için bu uyarı çıkar.
 
+### Açılış süresi
+
+Her yeni sürümün **ilk** açılışı daha uzun sürer. Program bu sırada dosyalarını bilgisayara çıkarır ve "İlk açılış hazırlanıyor, lütfen bekleyin..." yazar. Sonraki açılışlarda program bu işi yapmaz ve hemen açılır.
+
+- Dosyalar şu klasördedir: `%LOCALAPPDATA%\MedulaIlacListesi\program` . Klasör yaklaşık 320 MB yer tutar.
+- Yeni sürümü açınca program eski sürümün dosyalarını siler.
+- Klasörü silerseniz bir şey kaybolmaz. Program sonraki açılışta dosyaları yeniden çıkarır. Hasta rehberi ve ayarlar bu klasörde durmaz.
+- Program klasöre yazamazsa eskisi gibi geçici klasörden çalışır. O zaman her açılış yavaş olur.
+
 Programın simgesi kırmızı beyaz bir ilaç kapsülüdür. Yeni sürümü eski dosyanın üzerine kaydederseniz Windows eski simgeyi göstermeye devam edebilir. Windows simgeleri bir önbellekte saklar. Simgeyi yenilemek için:
 
 1. <kbd>Windows</kbd> + <kbd>R</kbd> tuşlarına basın.
